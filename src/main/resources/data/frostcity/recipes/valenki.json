@@ -1,0 +1,19 @@
+{
+ "type": "minecraft:crafting_shaped",
+ "pattern": [
+  "W W",
+  "W W",
+  "L L"
+ ],
+ "key": {
+  "W": {
+   "tag": "minecraft:wool"
+  },
+  "L": {
+   "item": "minecraft:leather"
+  }
+ },
+ "result": {
+  "item": "frostcity:valenki"
+ }
+}

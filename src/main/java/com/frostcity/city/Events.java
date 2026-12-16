@@ -44,6 +44,7 @@ public final class Events {
         if (ticks % 10 == 0) c.quarters.guard(c, e.getServer());
         if (ticks % 20 == 0) {
             c.tick(l);
+            com.frostcity.weather.Weather.tick(l, c);
             for (ServerPlayer p : e.getServer().getPlayerList().getPlayers()) {
                 float feel = Body.update(p, c);
                 if (ticks % 40 == 0) Net.CH.send(PacketDistributor.PLAYER.with(() -> p), Net.Hud.of(c, feel, Body.body(p)));
@@ -53,7 +54,24 @@ public final class Events {
 
     @SubscribeEvent
     public static void playerTick(TickEvent.PlayerTickEvent e) {
-        if (e.phase == TickEvent.Phase.END && e.player instanceof ServerPlayer p) Body.frost(p);
+        if (e.phase == TickEvent.Phase.END && e.player instanceof ServerPlayer p) {
+            Body.frost(p);
+            if (p.tickCount % 10 == 0) com.frostcity.weather.Weather.trample(p);
+        }
+    }
+
+    /** Обмороженные пальцы плохо держат кирку. */
+    @SubscribeEvent
+    public static void breakSpeed(net.minecraftforge.event.entity.player.PlayerEvent.BreakSpeed e) {
+        var fx = e.getEntity().getEffect(com.frostcity.Reg.FROSTBITE.get());
+        if (fx != null) e.setNewSpeed(e.getNewSpeed() * (1 - 0.22F * (fx.getAmplifier() + 1)));
+    }
+
+    /** На третьей стадии раны не заживают сами. */
+    @SubscribeEvent
+    public static void heal(net.minecraftforge.event.entity.living.LivingHealEvent e) {
+        var fx = e.getEntity().getEffect(com.frostcity.Reg.FROSTBITE.get());
+        if (fx != null && fx.getAmplifier() >= 2 && e.getEntity() instanceof net.minecraft.world.entity.player.Player) e.setCanceled(true);
     }
 
     /** Первый вход в город: пролог, книга «Устав Предела» и карта. */

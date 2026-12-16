@@ -1,0 +1,32 @@
+{
+ "wind_light": {
+  "category": "ambient",
+  "subtitle": "subtitles.frostcity.wind",
+  "sounds": [
+   {
+    "name": "frostcity:wind_light",
+    "stream": true
+   }
+  ]
+ },
+ "wind_strong": {
+  "category": "ambient",
+  "subtitle": "subtitles.frostcity.wind",
+  "sounds": [
+   {
+    "name": "frostcity:wind_strong",
+    "stream": true
+   }
+  ]
+ },
+ "wind_blizzard": {
+  "category": "ambient",
+  "subtitle": "subtitles.frostcity.wind",
+  "sounds": [
+   {
+    "name": "frostcity:wind_blizzard",
+    "stream": true
+   }
+  ]
+ }
+}

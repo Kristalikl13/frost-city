@@ -1,0 +1,18 @@
+{
+ "type": "minecraft:crafting_shaped",
+ "pattern": [
+  "LWL",
+  "W W"
+ ],
+ "key": {
+  "L": {
+   "item": "minecraft:leather"
+  },
+  "W": {
+   "tag": "minecraft:wool"
+  }
+ },
+ "result": {
+  "item": "frostcity:ushanka"
+ }
+}

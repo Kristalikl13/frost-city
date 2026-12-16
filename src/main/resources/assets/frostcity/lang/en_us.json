@@ -10,5 +10,11 @@
   "key.frostcity.hud": "Toggle city panel",
   "key.frostcity.council": "Council hall",
   "key.frostcity.ideas": "Idea tree",
-  "key.frostcity.wastes": "Frostland"
+  "key.frostcity.wastes": "Frostland",
+  "item.frostcity.ushanka": "Fur Hat",
+  "item.frostcity.tulup": "Sheepskin Coat",
+  "item.frostcity.vatniki": "Quilted Trousers",
+  "item.frostcity.valenki": "Felt Boots",
+  "effect.frostcity.frostbite": "Frostbite",
+  "subtitles.frostcity.wind": "Wind howls"
 }

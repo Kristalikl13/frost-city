@@ -1,0 +1,19 @@
+{
+ "type": "minecraft:crafting_shaped",
+ "pattern": [
+  "WSW",
+  "W W",
+  "W W"
+ ],
+ "key": {
+  "W": {
+   "tag": "minecraft:wool"
+  },
+  "S": {
+   "item": "minecraft:string"
+  }
+ },
+ "result": {
+  "item": "frostcity:vatniki"
+ }
+}

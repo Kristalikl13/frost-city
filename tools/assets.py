@@ -165,7 +165,7 @@ def main():
                                                  "north": {"texture": "#wood"}, "south": {"texture": "#wood"}, "east": {"texture": "#wood"}, "west": {"texture": "#wood"}}}] + legs})
     for b in ("frozen_crust", "city_depot", "steward_desk"):
         wjson(f"models/item/{b}.json", {"parent": f"frostcity:block/{b}"})
-    for i in ("heatstamp", "city_map"):
+    for i in ("heatstamp", "city_map", "ushanka", "tulup", "vatniki", "valenki"):
         wjson(f"models/item/{i}.json", {"parent": "minecraft:item/generated", "textures": {"layer0": f"frostcity:item/{i}"}})
 
     ru = {
@@ -181,6 +181,12 @@ def main():
         "key.frostcity.council": "Зал Совета",
         "key.frostcity.ideas": "Древо идей",
         "key.frostcity.wastes": "Пустошь",
+        "item.frostcity.ushanka": "Ушанка",
+        "item.frostcity.tulup": "Тулуп",
+        "item.frostcity.vatniki": "Ватные штаны",
+        "item.frostcity.valenki": "Валенки",
+        "effect.frostcity.frostbite": "Обморожение",
+        "subtitles.frostcity.wind": "Воет ветер",
     }
     en = {
         "itemGroup.frostcity": "Frost City",
@@ -195,6 +201,12 @@ def main():
         "key.frostcity.council": "Council hall",
         "key.frostcity.ideas": "Idea tree",
         "key.frostcity.wastes": "Frostland",
+        "item.frostcity.ushanka": "Fur Hat",
+        "item.frostcity.tulup": "Sheepskin Coat",
+        "item.frostcity.vatniki": "Quilted Trousers",
+        "item.frostcity.valenki": "Felt Boots",
+        "effect.frostcity.frostbite": "Frostbite",
+        "subtitles.frostcity.wind": "Wind howls",
     }
     wjson("lang/ru_ru.json", ru)
     wjson("lang/en_us.json", en)

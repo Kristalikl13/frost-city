@@ -45,6 +45,7 @@ public final class Body {
             } else t += (sky ? 12 : 34) * heat;                     // улицы греет город, в домах тепло, если генератор справляется
         } else if (tile.state != City.TState.ICE) t += 4;
         if (!sky) t += 6;                                           // под крышей нет ветра
+        else t -= 4 * c.story.stormLevel;                           // в бурю ветер выдувает тепло
         t += nearFire(p) ? 30 : 0;
         t += clothes(p);
         return (float) t;
@@ -65,7 +66,8 @@ public final class Body {
         float w = 0;
         for (EquipmentSlot s : new EquipmentSlot[]{EquipmentSlot.HEAD, EquipmentSlot.CHEST, EquipmentSlot.LEGS, EquipmentSlot.FEET}) {
             ItemStack it = p.getItemBySlot(s);
-            if (it.getItem() instanceof ArmorItem a) w += a.getMaterial() == ArmorMaterials.LEATHER ? 7 : 2;
+            if (it.getItem() instanceof com.frostcity.weather.WinterClothes wc) w += wc.warmth;
+            else if (it.getItem() instanceof ArmorItem a) w += a.getMaterial() == ArmorMaterials.LEATHER ? 7 : 2;
         }
         return w;
     }
@@ -78,6 +80,7 @@ public final class Body {
         else if (feel >= 5) b = Math.min(100, b + 4F);
         else if (feel < 0) b = Math.max(0, b + feel * 0.025F * RATE);
         p.getPersistentData().putFloat(KEY, b);
+        com.frostcity.weather.Weather.frostbite(p, b, feel);
         return feel;
     }
 

@@ -22,6 +22,9 @@ public final class Reg {
 
     public static final DeferredRegister<Block> BLOCKS = DeferredRegister.create(ForgeRegistries.BLOCKS, FrostCity.MODID);
     public static final DeferredRegister<Item> ITEMS = DeferredRegister.create(ForgeRegistries.ITEMS, FrostCity.MODID);
+    public static final DeferredRegister<net.minecraft.world.effect.MobEffect> EFFECTS = DeferredRegister.create(ForgeRegistries.MOB_EFFECTS, FrostCity.MODID);
+    public static final DeferredRegister<net.minecraft.core.particles.ParticleType<?>> PARTICLES = DeferredRegister.create(ForgeRegistries.PARTICLE_TYPES, FrostCity.MODID);
+    public static final DeferredRegister<net.minecraft.sounds.SoundEvent> SOUNDS = DeferredRegister.create(ForgeRegistries.SOUND_EVENTS, FrostCity.MODID);
     public static final DeferredRegister<CreativeModeTab> TABS = DeferredRegister.create(Registries.CREATIVE_MODE_TAB, FrostCity.MODID);
 
     /** Вековой лёд: снять можно только ледоломом города. */
@@ -37,6 +40,23 @@ public final class Reg {
     public static final RegistryObject<Item> HEATSTAMP = ITEMS.register("heatstamp", () -> new Item(new Item.Properties()));
     public static final RegistryObject<Item> CITY_MAP = ITEMS.register("city_map", () -> new MapItem(new Item.Properties().stacksTo(1)));
 
+    // ---- зима: одежда, обморожение, снег, ветер
+    public static final RegistryObject<Item> USHANKA = ITEMS.register("ushanka", () -> new com.frostcity.weather.WinterClothes(net.minecraft.world.item.ArmorItem.Type.HELMET, 8, "Меховая шапка с ушами"));
+    public static final RegistryObject<Item> TULUP = ITEMS.register("tulup", () -> new com.frostcity.weather.WinterClothes(net.minecraft.world.item.ArmorItem.Type.CHESTPLATE, 14, "Овчинный тулуп до колен"));
+    public static final RegistryObject<Item> VATNIKI = ITEMS.register("vatniki", () -> new com.frostcity.weather.WinterClothes(net.minecraft.world.item.ArmorItem.Type.LEGGINGS, 9, "Стёганые ватные штаны"));
+    public static final RegistryObject<Item> VALENKI = ITEMS.register("valenki", () -> new com.frostcity.weather.WinterClothes(net.minecraft.world.item.ArmorItem.Type.BOOTS, 9, "Валенки с галошами"));
+    public static final RegistryObject<net.minecraft.world.effect.MobEffect> FROSTBITE = EFFECTS.register("frostbite", com.frostcity.weather.Frostbite::new);
+    public static final RegistryObject<net.minecraft.core.particles.SimpleParticleType> SNOWFLAKE = PARTICLES.register("snowflake", () -> new net.minecraft.core.particles.SimpleParticleType(true));
+    public static final RegistryObject<net.minecraft.core.particles.SimpleParticleType> DRIFT = PARTICLES.register("drift", () -> new net.minecraft.core.particles.SimpleParticleType(true));
+    public static final RegistryObject<net.minecraft.core.particles.SimpleParticleType> BREATH = PARTICLES.register("breath", () -> new net.minecraft.core.particles.SimpleParticleType(false));
+    public static final RegistryObject<net.minecraft.sounds.SoundEvent> WIND_LIGHT = sound("wind_light");
+    public static final RegistryObject<net.minecraft.sounds.SoundEvent> WIND_STRONG = sound("wind_strong");
+    public static final RegistryObject<net.minecraft.sounds.SoundEvent> WIND_BLIZZARD = sound("wind_blizzard");
+
+    private static RegistryObject<net.minecraft.sounds.SoundEvent> sound(String n) {
+        return SOUNDS.register(n, () -> net.minecraft.sounds.SoundEvent.createVariableRangeEvent(FrostCity.id(n)));
+    }
+
     public static final RegistryObject<CreativeModeTab> TAB = TABS.register("main", () -> CreativeModeTab.builder()
             .title(Component.translatable("itemGroup.frostcity"))
             .icon(() -> new ItemStack(CITY_MAP.get()))
@@ -46,6 +66,10 @@ public final class Reg {
                 out.accept(DEPOT.get());
                 out.accept(DESK.get());
                 out.accept(FROZEN_CRUST.get());
+                out.accept(USHANKA.get());
+                out.accept(TULUP.get());
+                out.accept(VATNIKI.get());
+                out.accept(VALENKI.get());
             }).build());
 
     private static <B extends Block> RegistryObject<B> block(String n, java.util.function.Supplier<B> s) {

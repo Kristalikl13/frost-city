@@ -10,5 +10,11 @@
   "key.frostcity.hud": "Панель города вкл/выкл",
   "key.frostcity.council": "Зал Совета",
   "key.frostcity.ideas": "Древо идей",
-  "key.frostcity.wastes": "Пустошь"
+  "key.frostcity.wastes": "Пустошь",
+  "item.frostcity.ushanka": "Ушанка",
+  "item.frostcity.tulup": "Тулуп",
+  "item.frostcity.vatniki": "Ватные штаны",
+  "item.frostcity.valenki": "Валенки",
+  "effect.frostcity.frostbite": "Обморожение",
+  "subtitles.frostcity.wind": "Воет ветер"
 }
