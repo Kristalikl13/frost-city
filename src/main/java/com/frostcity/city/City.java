@@ -112,6 +112,8 @@ public final class City extends SavedData {
     public String stewardName = "";
     public final Map<UUID, Double> merit = new HashMap<>();   // заслуги игроков (сдано на склад)
     long lastMs;
+    /** Общество: фракции, законы, Совет, выборы. */
+    public final Society soc = new Society();
 
     /** Мгновенные расчёты (не хранятся): потоки в неделю и показатели. */
     public final double[] rate = new double[Res.values().length];
@@ -133,6 +135,7 @@ public final class City extends SavedData {
         genPower = 2;
         genLevel = 1;
         java.util.Arrays.fill(trouble, 0);
+        soc.reset();
         stock[Res.FUEL.ordinal()] = 6000;
         stock[Res.FOOD.ordinal()] = 5000;
         stock[Res.MATERIALS.ordinal()] = 2500;
@@ -311,8 +314,9 @@ public final class City extends SavedData {
     /** Пересчитать потоки (в неделю) по текущему состоянию. */
     public void compute() {
         java.util.Arrays.fill(rate, 0);
+        Law.Effects e = soc.effects();
         double sick = trouble[3] / 100.0;
-        workforce = pop * 0.55 * (1 - 0.3 * sick);
+        workforce = pop * 0.55 * (1 - 0.3 * sick) * e.workMul * (soc.tension > 80 ? 0.9 : 1);
         workNeed = 0;
         heatDemand = 0;
         shelter = 0;
@@ -328,7 +332,8 @@ public final class City extends SavedData {
             upkeep += d.type.upkeep;
             if (d.type == DType.HOUSING) shelter += DType.SHELTER;
         }
-        heatDemand *= coldFactor();
+        heatDemand *= coldFactor() * e.heatMul;
+        shelter *= e.shelterMul;
         workEff = workNeed <= 0 ? 1 : Math.min(1, workforce / workNeed);
         boolean fuel = stock[Res.FUEL.ordinal()] > 0;
         fuelBurn = genBurn(genPower, genLevel);
@@ -353,10 +358,11 @@ public final class City extends SavedData {
                 default -> {}
             }
         }
-        rate[Res.MATERIALS.ordinal()] -= upkeep;
-        rate[Res.FOOD.ordinal()] -= pop * 0.12;
+        rate[Res.MATERIALS.ordinal()] -= upkeep - e.matAdd;
+        rate[Res.FOOD.ordinal()] -= pop * 0.12 * e.foodMul;
         rate[Res.GOODS.ordinal()] -= pop * 0.015;
-        rate[Res.HEATSTAMPS.ordinal()] += pop * 0.008 * (1 - trouble[4] / 200.0);
+        rate[Res.FUEL.ordinal()] += e.fuelAdd;
+        rate[Res.HEATSTAMPS.ordinal()] += pop * 0.008 * (1 - trouble[4] / 200.0) * e.stampsMul + e.stampsAdd;
     }
 
     // ================================================================== ход времени
@@ -401,26 +407,29 @@ public final class City extends SavedData {
             }
         }
         troubles(dw);
+        soc.tick(this, l.getServer(), dw);
         weekFrac += dw;
         if (weekFrac >= 1) {
             weekFrac -= 1;
             week++;
             weekly();
+            soc.weekly(this, l.getServer());
         }
         setDirty();
     }
 
     private void troubles(double dw) {
         double homeless = pop <= 0 ? 0 : Math.max(0, pop - shelter) / pop;
-        double food = stock[Res.FOOD.ordinal()] > 1 ? 1 : ratio(Res.FOOD, pop * 0.12);
+        Law.Effects e = soc.effects();
+        double food = stock[Res.FOOD.ordinal()] > 1 ? 1 : ratio(Res.FOOD, pop * 0.12 * e.foodMul);
         double goods = stock[Res.GOODS.ordinal()] > 1 ? 1 : ratio(Res.GOODS, pop * 0.015);
         double mats = stock[Res.MATERIALS.ordinal()] > 1 ? 1 : 0.3;
         double[] target = new double[5];
-        target[0] = clamp(100 * (1 - heatRatio) * 1.2 + 100 * homeless * 0.8);
+        target[0] = clamp((100 * (1 - heatRatio) * 1.2 + 100 * homeless * 0.8) * e.coldMul + e.coldAdd);
         target[1] = clamp(100 * (1 - food) * 1.3);
-        target[2] = clamp(100 * (1 - goods) * 0.8 + 100 * (1 - mats) * 0.6 + 40 * homeless);
-        target[3] = clamp((trouble[0] + trouble[2]) * 0.5);
-        target[4] = clamp((trouble[1] + trouble[2]) * 0.55);
+        target[2] = clamp(100 * (1 - goods) * 0.8 + 100 * (1 - mats) * 0.6 + 40 * homeless + e.squalorAdd);
+        target[3] = clamp((trouble[0] + trouble[2]) * 0.5 * e.diseaseMul + e.diseaseAdd);
+        target[4] = clamp(((trouble[1] + trouble[2]) * 0.55 + soc.tension * 0.2) * e.crimeMul + e.crimeAdd);
         double k = Math.min(1, dw * 3.5);
         for (int i = 0; i < 5; i++) trouble[i] += (target[i] - trouble[i]) * k;
         // люди: смерти от холода, голода, болезней; прирост, когда спокойно
@@ -429,6 +438,7 @@ public final class City extends SavedData {
         if (trouble[1] > 40) die += (trouble[1] - 40) / 60 * 0.04;
         if (trouble[3] > 50) die += (trouble[3] - 50) / 50 * 0.02;
         double grow = (trouble[0] < 25 && trouble[1] < 20 && homeless < 0.05) ? 0.012 : 0;
+        soc.deaths(pop * die * dw);
         pop = Math.max(0, pop * (1 + (grow - die) * dw));
     }
 
@@ -476,6 +486,7 @@ public final class City extends SavedData {
         CompoundTag m = new CompoundTag();
         merit.forEach((k, v) -> m.putDouble(k.toString(), v));
         t.put("merit", m);
+        t.put("soc", soc.save());
         return t;
     }
 
@@ -503,6 +514,7 @@ public final class City extends SavedData {
         for (String k : m.getAllKeys()) {
             try { c.merit.put(UUID.fromString(k), m.getDouble(k)); } catch (Exception e) { FrostCity.LOG.warn("bad merit key {}", k); }
         }
+        c.soc.load(t.getCompound("soc"));
         return c;
     }
 }

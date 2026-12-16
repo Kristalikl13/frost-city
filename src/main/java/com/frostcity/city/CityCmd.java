@@ -68,6 +68,51 @@ public final class CityCmd {
                                     city.setDirty();
                                     return 1;
                                 }))))
+                .then(Commands.literal("vote")
+                        .then(Commands.literal("yes").executes(c -> { City city = City.get(c.getSource().getServer()); city.soc.vote(city, c.getSource().getPlayerOrException(), true); return 1; }))
+                        .then(Commands.literal("no").executes(c -> { City city = City.get(c.getSource().getServer()); city.soc.vote(city, c.getSource().getPlayerOrException(), false); return 1; })))
+                .then(Commands.literal("join")
+                        .then(Commands.argument("faction", StringArgumentType.word())
+                                .suggests((c, b) -> { for (Faction f : Faction.values()) b.suggest(f.name().toLowerCase(Locale.ROOT)); return b.buildFuture(); })
+                                .executes(c -> {
+                                    City city = City.get(c.getSource().getServer());
+                                    Faction f = parseFaction(StringArgumentType.getString(c, "faction"));
+                                    if (f != null) city.soc.join(city, c.getSource().getPlayerOrException(), f);
+                                    return 1;
+                                })))
+                .then(Commands.literal("leave").executes(c -> { City city = City.get(c.getSource().getServer()); city.soc.leave(city, c.getSource().getPlayerOrException()); return 1; }))
+                .then(Commands.literal("run").executes(c -> { City city = City.get(c.getSource().getServer()); city.soc.run(city, c.getSource().getPlayerOrException()); return 1; }))
+                .then(Commands.literal("elect")
+                        .then(Commands.argument("player", EntityArgument.player()).executes(c -> {
+                            City city = City.get(c.getSource().getServer());
+                            city.soc.elect(city, c.getSource().getPlayerOrException(), EntityArgument.getPlayer(c, "player").getUUID());
+                            return 1;
+                        })))
+                .then(Commands.literal("election").requires(s -> s.hasPermission(2)).executes(c -> {
+                    City city = City.get(c.getSource().getServer());
+                    city.soc.startElection(city, "объявлены администрацией.");
+                    return 1;
+                }))
+                .then(Commands.literal("propose")
+                        .then(Commands.argument("law", StringArgumentType.word())
+                                .suggests((c, b) -> { for (Law l : Law.values()) b.suggest(l.name().toLowerCase(Locale.ROOT)); return b.buildFuture(); })
+                                .executes(c -> {
+                                    City city = City.get(c.getSource().getServer());
+                                    ServerPlayer p = c.getSource().getPlayerOrException();
+                                    if (!city.canAct(p)) { City.say(p, "Вносить законы может только распорядитель.", ChatFormatting.RED); return 0; }
+                                    try { city.soc.propose(city, p, Law.valueOf(StringArgumentType.getString(c, "law").toUpperCase(Locale.ROOT)), null); }
+                                    catch (IllegalArgumentException ex) { City.say(p, "Нет такого закона.", ChatFormatting.RED); }
+                                    return 1;
+                                })))
+                .then(Commands.literal("council").executes(CityCmd::council))
+                .then(Commands.literal("sessionminutes").requires(s -> s.hasPermission(2))
+                        .then(Commands.argument("m", DoubleArgumentType.doubleArg(0.2, 600)).executes(c -> {
+                            City city = City.get(c.getSource().getServer());
+                            city.soc.sessionMs = (long) (DoubleArgumentType.getDouble(c, "m") * 60_000);
+                            city.soc.electionMs = city.soc.sessionMs * 3;
+                            city.setDirty();
+                            return 1;
+                        })))
                 .then(Commands.literal("budget").requires(s -> s.hasPermission(2))
                         .then(Commands.argument("blocks", IntegerArgumentType.integer(100, 200000)).executes(c -> {
                             Builder.BUDGET = IntegerArgumentType.getInteger(c, "blocks");
@@ -98,6 +143,31 @@ public final class CityCmd {
         city.stewardName = p.getGameProfile().getName();
         city.setDirty();
         city.broadcast("Распорядитель города — " + city.stewardName, ChatFormatting.GOLD);
+        return 1;
+    }
+
+    static Faction parseFaction(String s) {
+        for (Faction f : Faction.values()) if (f.name().equalsIgnoreCase(s) || f.ru.equalsIgnoreCase(s)) return f;
+        return null;
+    }
+
+    static int council(CommandContext<CommandSourceStack> c) {
+        City city = City.get(c.getSource().getServer());
+        Society so = city.soc;
+        StringBuilder s = new StringBuilder("Напряжение " + Math.round(so.tension) + "%, доверие Совета " + Math.round(so.avgTrust()) + "%\n");
+        for (int i = 0; i < 3; i++) s.append(Faction.AXIS[i][so.zeit[i] >= 0 ? 0 : 1]).append(' ').append(Math.round(Math.abs(so.zeit[i]))).append("  ");
+        s.append('\n');
+        for (Faction f : Faction.values()) if (so.active.get(f))
+            s.append(f.ru).append(": мест ").append(so.seats(f)).append(", доверие ").append(Math.round(so.trust.get(f))).append("%").append(so.promises.containsKey(f) ? ", ждёт обещанного" : "").append('\n');
+        s.append("Законы: ");
+        if (so.laws.isEmpty()) s.append("нет");
+        for (Law l : so.laws.values()) s.append(l.ru).append("; ");
+        if (so.session != null) {
+            Society.Tally t = so.tally(so.effects());
+            s.append("\nЗаседание: «").append(so.session.ru).append("» — за ").append(t.yes).append(", против ").append(t.no).append(", сомневаются ").append(t.undecided);
+        }
+        String out = s.toString();
+        c.getSource().sendSuccess(() -> Component.literal(out), false);
         return 1;
     }
 

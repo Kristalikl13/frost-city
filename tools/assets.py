@@ -178,6 +178,7 @@ def main():
         "key.categories.frostcity": "Город Стужи",
         "key.frostcity.map": "Карта города",
         "key.frostcity.hud": "Панель города вкл/выкл",
+        "key.frostcity.council": "Зал Совета",
     }
     en = {
         "itemGroup.frostcity": "Frost City",
@@ -189,6 +190,7 @@ def main():
         "key.categories.frostcity": "Frost City",
         "key.frostcity.map": "City map",
         "key.frostcity.hud": "Toggle city panel",
+        "key.frostcity.council": "Council hall",
     }
     wjson("lang/ru_ru.json", ru)
     wjson("lang/en_us.json", en)
