@@ -85,7 +85,7 @@ public final class Builder {
             if (t.state == City.TState.ICE) depositMark(l, c, t);
             if (t.state == City.TState.BUILT) {
                 City.District dd = c.districtOf(t);
-                if (dd != null) placeAll(l, c, t, dd.type);
+                if (dd != null) { placeAll(l, c, t, dd.type); Signs.update(l, c, t); }
             }
             t.prepared = true;
             c.setDirty();

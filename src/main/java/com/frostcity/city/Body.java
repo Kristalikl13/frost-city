@@ -85,9 +85,8 @@ public final class Body {
     public static void frost(ServerPlayer p) {
         if (p.isCreative() || p.isSpectator()) return;
         float b = body(p);
-        if (b >= 30) return;
+        if (b > 0) return;   // иней на экране рисует сам мод; на нуле — ванильное обморожение с уроном
         int need = p.getTicksRequiredToFreeze();
-        int want = b <= 0 ? need + 20 : (int) (need * (1 - b / 30F));
-        if (p.getTicksFrozen() < want) p.setTicksFrozen(want);
+        if (p.getTicksFrozen() < need + 20) p.setTicksFrozen(need + 20);
     }
 }

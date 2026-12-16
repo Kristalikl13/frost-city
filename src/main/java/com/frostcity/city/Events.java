@@ -23,6 +23,15 @@ public final class Events {
         ticks = 0;
         City c = City.get(e.getServer());
         Builder.resume(e.getServer().overworld(), c);
+        // мир «Город Стужи»: город основывается сам у точки появления
+        var l = e.getServer().overworld();
+        if (!c.founded && l.getChunkSource().getGenerator().getBiomeSource() instanceof com.frostcity.world.FrozenBiomeSource) {
+            var sp = l.getSharedSpawnPos();
+            int y = l.getHeight(net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, sp.getX(), sp.getZ()) - 1;
+            c.found(l, new net.minecraft.core.BlockPos(sp.getX(), y, sp.getZ()), 5);
+            l.setDefaultSpawnPos(new net.minecraft.core.BlockPos(sp.getX() + 5, y + 1, sp.getZ() + 18), 0);
+            FrostCity.LOG.info("Город Стужи основан у точки появления {}", sp);
+        }
     }
 
     @SubscribeEvent
@@ -32,6 +41,7 @@ public final class Events {
         City c = City.get(e.getServer());
         ticks++;
         if (c.founded) Builder.work(l, c);
+        if (ticks % 10 == 0) c.quarters.guard(c, e.getServer());
         if (ticks % 20 == 0) {
             c.tick(l);
             for (ServerPlayer p : e.getServer().getPlayerList().getPlayers()) {
@@ -44,6 +54,17 @@ public final class Events {
     @SubscribeEvent
     public static void playerTick(TickEvent.PlayerTickEvent e) {
         if (e.phase == TickEvent.Phase.END && e.player instanceof ServerPlayer p) Body.frost(p);
+    }
+
+    /** Первый вход в город: пролог, книга «Устав Предела» и карта. */
+    @SubscribeEvent
+    public static void login(net.minecraftforge.event.entity.player.PlayerEvent.PlayerLoggedInEvent e) {
+        if (!(e.getEntity() instanceof ServerPlayer p)) return;
+        City c = City.get(p.server);
+        if (!c.founded || p.getPersistentData().getBoolean("frostcity_intro")) return;
+        p.getPersistentData().putBoolean("frostcity_intro", true);
+        Guide.give(p);
+        Net.intro(p);
     }
 
     @SubscribeEvent

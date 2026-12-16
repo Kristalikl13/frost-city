@@ -114,7 +114,7 @@ public final class Net {
     }
 
     public static final class TileInfo {
-        public int q, r, state, dep, district, dtype, mode, hub = -1;
+        public int q, r, state, dep, district, dtype, mode, hub = -1, owner = -1;
         public float progress, depLeft;
         public String dname = "";
     }
@@ -134,7 +134,7 @@ public final class Net {
             b.writeVarInt(radius); b.writeBoolean(canAct); b.writeVarInt(tiles.size());
             for (TileInfo t : tiles) {
                 b.writeVarInt(t.q); b.writeVarInt(t.r); b.writeByte(t.state); b.writeByte(t.dep); b.writeVarInt(t.district);
-                b.writeByte(t.dtype); b.writeByte(t.mode); b.writeFloat(t.progress); b.writeFloat(t.depLeft); b.writeUtf(t.dname); b.writeByte(t.hub);
+                b.writeByte(t.dtype); b.writeByte(t.mode); b.writeFloat(t.progress); b.writeFloat(t.depLeft); b.writeUtf(t.dname); b.writeByte(t.hub); b.writeByte(t.owner);
             }
         }
 
@@ -147,7 +147,7 @@ public final class Net {
             for (int i = 0; i < n; i++) {
                 TileInfo t = new TileInfo();
                 t.q = b.readVarInt(); t.r = b.readVarInt(); t.state = b.readByte(); t.dep = b.readByte(); t.district = b.readVarInt();
-                t.dtype = b.readByte(); t.mode = b.readByte(); t.progress = b.readFloat(); t.depLeft = b.readFloat(); t.dname = b.readUtf(); t.hub = b.readByte();
+                t.dtype = b.readByte(); t.mode = b.readByte(); t.progress = b.readFloat(); t.depLeft = b.readFloat(); t.dname = b.readUtf(); t.hub = b.readByte(); t.owner = b.readByte();
                 m.tiles.add(t);
             }
             return m;
@@ -183,13 +183,14 @@ public final class Net {
             i.progress = (float) t.progress;
             i.depLeft = (float) t.depLeft;
             i.hub = t.hub == null ? -1 : t.hub.ordinal();
+            i.owner = t.owner == null ? -1 : t.owner.ordinal();
             m.tiles.add(i);
         }
         CH.send(PacketDistributor.PLAYER.with(() -> p), m);
     }
 
     // ------------------------------------------------------------------ приказ с карты (клиент → сервер)
-    public static final int A_BREAK = 1, A_BUILD = 2, A_DEMOLISH = 3, A_MODE = 4, A_POWER = 5, A_HUB = 6, A_RESEARCH = 7;
+    public static final int A_BREAK = 1, A_BUILD = 2, A_DEMOLISH = 3, A_MODE = 4, A_POWER = 5, A_HUB = 6, A_RESEARCH = 7, A_OWNER = 8;
 
     public record MapAct(int action, int q, int r, int arg) {
         void write(FriendlyByteBuf b) { b.writeVarInt(action); b.writeVarInt(q); b.writeVarInt(r); b.writeVarInt(arg); }
@@ -214,6 +215,7 @@ public final class Net {
                     case A_MODE -> city.toggleMode(p, t);
                     case A_POWER -> city.power(p, arg);
                     case A_HUB -> { if (arg >= 0 && arg < com.frostcity.city.Hub.values().length) city.buildHub(p, t, com.frostcity.city.Hub.values()[arg]); }
+                    case A_OWNER -> city.quarters.assign(city, p, t, arg >= 0 && arg < com.frostcity.city.Faction.values().length ? com.frostcity.city.Faction.values()[arg] : null);
                     case A_RESEARCH -> { if (q >= 0 && q < com.frostcity.city.Idea.values().length) city.startResearch(p, com.frostcity.city.Idea.values()[q], r); }
                     default -> {}
                 }
@@ -254,9 +256,15 @@ public final class Net {
         public String myBallot = "";
         public int dilemma = -1;
         public long dilemmaLeft;
+        public final String[] leaders = new String[8];
+        public boolean iAmLeader, gatesOpen;
+        public final List<String[]> passes = new ArrayList<>();   // uuid, имя, осталось мин (−1 навсегда)
 
         void write(FriendlyByteBuf b) {
             b.writeVarInt(dilemma); b.writeLong(dilemmaLeft);
+            for (String l : leaders) b.writeUtf(l == null ? "" : l);
+            b.writeBoolean(iAmLeader); b.writeBoolean(gatesOpen);
+            b.writeVarInt(passes.size()); for (String[] x : passes) { b.writeUtf(x[0]); b.writeUtf(x[1]); b.writeUtf(x[2]); }
             b.writeFloat(tension); b.writeFloat(avgTrust);
             for (float z : zeit) b.writeFloat(z);
             for (int i = 0; i < 8; i++) {
@@ -274,6 +282,9 @@ public final class Net {
         static CouncilData read(FriendlyByteBuf b) {
             CouncilData d = new CouncilData();
             d.dilemma = b.readVarInt(); d.dilemmaLeft = b.readLong();
+            for (int i = 0; i < 8; i++) d.leaders[i] = b.readUtf();
+            d.iAmLeader = b.readBoolean(); d.gatesOpen = b.readBoolean();
+            int np = b.readVarInt(); for (int i = 0; i < np; i++) d.passes.add(new String[]{b.readUtf(), b.readUtf(), b.readUtf()});
             d.tension = b.readFloat(); d.avgTrust = b.readFloat();
             for (int i = 0; i < 3; i++) d.zeit[i] = b.readFloat();
             for (int i = 0; i < 8; i++) {
@@ -330,10 +341,21 @@ public final class Net {
         d.myBallot = mb == null ? "" : mb.toString();
         d.dilemma = c.story.dilemma;
         d.dilemmaLeft = Math.max(0, c.story.dilemmaEnd - now);
+        for (var f : com.frostcity.city.Faction.values()) d.leaders[f.ordinal()] = c.quarters.leader.containsKey(f) ? c.quarters.leaderName(c, f) : "";
+        if (mf != null) {
+            d.iAmLeader = p.getUUID().equals(c.quarters.leader.get(mf));
+            d.gatesOpen = c.quarters.open.getOrDefault(mf, false);
+            for (var e : c.quarters.passes.getOrDefault(mf, java.util.Map.of()).entrySet()) {
+                long left = e.getValue() == Long.MAX_VALUE ? -1 : (e.getValue() - now) / 60000;
+                if (e.getValue() != Long.MAX_VALUE && e.getValue() < now) continue;
+                d.passes.add(new String[]{e.getKey().toString(), s.names.getOrDefault(e.getKey(), "?"), String.valueOf(left)});
+            }
+        }
         CH.send(PacketDistributor.PLAYER.with(() -> p), d);
     }
 
-    public static final int C_PROPOSE = 0, C_VOTE = 1, C_NEGOTIATE = 2, C_JOIN = 3, C_LEAVE = 4, C_RUN = 5, C_ELECT = 6, C_DILEMMA = 7;
+    public static final int C_PROPOSE = 0, C_VOTE = 1, C_NEGOTIATE = 2, C_JOIN = 3, C_LEAVE = 4, C_RUN = 5, C_ELECT = 6, C_DILEMMA = 7,
+            C_PASS = 8, C_UNPASS = 9, C_GATES = 10, C_LEADER = 11;
 
     public record CouncilAct(int kind, int a, int b, String s) {
         void write(FriendlyByteBuf buf) { buf.writeVarInt(kind); buf.writeVarInt(a); buf.writeVarInt(b); buf.writeUtf(s); }
@@ -358,6 +380,16 @@ public final class Net {
                     case C_RUN -> so.run(city, p);
                     case C_ELECT -> { try { so.elect(city, p, java.util.UUID.fromString(s)); } catch (Exception ignored) {} }
                     case C_DILEMMA -> city.story.choose(city, p, a);
+                    case C_PASS, C_UNPASS, C_LEADER -> {
+                        try {
+                            var who = java.util.UUID.fromString(s);
+                            ServerPlayer target = p.server.getPlayerList().getPlayer(who);
+                            if (kind == C_UNPASS) city.quarters.unpass(city, p, who);
+                            else if (target != null && kind == C_PASS) city.quarters.pass(city, p, target, a);
+                            else if (target != null) city.quarters.voteLeader(city, p, target);
+                        } catch (Exception ignored) {}
+                    }
+                    case C_GATES -> city.quarters.gates(city, p, a == 1);
                     default -> {}
                 }
                 city.setDirty();
@@ -470,6 +502,91 @@ public final class Net {
         }
     }
 
+
+    // ------------------------------------------------------------------ пролог для новичка (сервер → клиент)
+    public static final class Shot {
+        public double ax, ay, az, bx, by, bz, lx, ly, lz;
+        public int icon;
+        public String title = "", text = "";
+    }
+
+    public static final class Intro {
+        public final List<Shot> shots = new ArrayList<>();
+
+        void write(FriendlyByteBuf b) {
+            b.writeVarInt(shots.size());
+            for (Shot s : shots) {
+                for (double v : new double[]{s.ax, s.ay, s.az, s.bx, s.by, s.bz, s.lx, s.ly, s.lz}) b.writeDouble(v);
+                b.writeVarInt(s.icon); b.writeUtf(s.title); b.writeUtf(s.text);
+            }
+        }
+
+        static Intro read(FriendlyByteBuf b) {
+            Intro in = new Intro();
+            int n = b.readVarInt();
+            for (int i = 0; i < n; i++) {
+                Shot s = new Shot();
+                s.ax = b.readDouble(); s.ay = b.readDouble(); s.az = b.readDouble(); s.bx = b.readDouble(); s.by = b.readDouble(); s.bz = b.readDouble();
+                s.lx = b.readDouble(); s.ly = b.readDouble(); s.lz = b.readDouble();
+                s.icon = b.readVarInt(); s.title = b.readUtf(); s.text = b.readUtf();
+                in.shots.add(s);
+            }
+            return in;
+        }
+
+        void handle(Supplier<NetworkEvent.Context> c) {
+            c.get().enqueueWork(() -> DistExecutor.unsafeRunWhenOn(Dist.CLIENT, () -> () -> com.frostcity.client.ClientState.intro(this)));
+            c.get().setPacketHandled(true);
+        }
+    }
+
+    static Shot shot(double[] a, double[] b, double[] l, int icon, String title, String text) {
+        Shot s = new Shot();
+        s.ax = a[0]; s.ay = a[1]; s.az = a[2]; s.bx = b[0]; s.by = b[1]; s.bz = b[2]; s.lx = l[0]; s.ly = l[1]; s.lz = l[2];
+        s.icon = icon; s.title = title; s.text = text;
+        return s;
+    }
+
+    /** Показать игроку пролог: заставка, пролёт по городу, «что делать». */
+    public static void intro(ServerPlayer p) {
+        City c = City.get(p.server);
+        if (!c.founded) return;
+        Intro in = new Intro();
+        double x = c.center.getX() + 0.5, y = c.center.getY(), z = c.center.getZ() + 0.5;
+        java.util.function.Function<City.Tile, double[]> tc = t -> new double[]{x + Hex.cx(t.q, t.r), y, z + Hex.cz(t.q, t.r)};
+        City.Tile house = null, ice = null, extr = null;
+        for (City.Tile t : c.tiles.values()) {
+            City.District d = c.districtOf(t);
+            if (house == null && t.state == City.TState.BUILT && d != null && d.type == DType.HOUSING) house = t;
+            if (extr == null && t.state == City.TState.BUILT && d != null && d.type == DType.EXTRACTION) extr = t;
+            if (t.state == City.TState.ICE && (ice == null || (ice.dep == com.frostcity.city.Dep.NONE && t.dep != com.frostcity.city.Dep.NONE && Hex.dist(t.q, t.r) == 2))) ice = t;
+        }
+        in.shots.add(shot(new double[]{x + 62, y + 40, z + 38}, new double[]{x - 44, y + 34, z + 58}, new double[]{x, y + 18, z}, 18, "Генератор",
+                "Сердце Предела. Он жжёт уголь и греет весь город. Пока горит генератор — город жив."));
+        if (house != null) {
+            double[] t = tc.apply(house);
+            in.shots.add(shot(new double[]{t[0] - 30, y + 30, t[2] - 22}, new double[]{t[0] + 24, y + 26, t[2] + 20}, new double[]{t[0], y + 8, t[2]}, 19, "Жилые кварталы",
+                    "Здесь живут люди. Город — это гексы: каждая клетка — свой квартал, со своей мостовой."));
+        }
+        if (ice != null) {
+            double[] t = tc.apply(ice);
+            in.shots.add(shot(new double[]{t[0] + 32, y + 26, t[2] + 30}, new double[]{t[0] - 26, y + 20, t[2] + 30}, new double[]{t[0], y + 2, t[2]}, 25, "Вековой лёд",
+                    "Вокруг — лёд. Киркой его не взять: только ледоломом по приказу распорядителя. Под ним — уголь, нефть, руины."));
+        }
+        if (extr != null) {
+            double[] t = tc.apply(extr);
+            in.shots.add(shot(new double[]{t[0] + 28, y + 30, t[2] - 26}, new double[]{t[0] - 20, y + 26, t[2] - 30}, new double[]{t[0], y + 8, t[2]}, 21, "Шахты и заводы",
+                    "Районы дают топливо, еду, материалы, товары. Им нужны рабочие руки, тепло и материалы на починку."));
+        }
+        in.shots.add(shot(new double[]{x + 16, y + 7, z + 32}, new double[]{x - 16, y + 7, z + 32}, new double[]{x, y + 5, z + 15}, 2, "Склад — твоя работа",
+                "Неси на городской склад уголь, лес, металл, еду. Это общий запас, а тебе платят теплоталонами."));
+        double[] look = {x + 300, y + 20, z};
+        for (var s : c.wastes.sites) if (s.known) { look = new double[]{s.x, y + 12, s.z}; break; }
+        in.shots.add(shot(new double[]{x, y + 58, z}, new double[]{x + 4, y + 66, z + 4}, look, 31, "Пустошь",
+                "На горизонте — сигнальные дымы мест Пустоши. Там добыча, но мороз убивает. А скоро придёт Белая мгла…"));
+        CH.send(PacketDistributor.PLAYER.with(() -> p), in);
+    }
+
     public static void init() {
         int i = 0;
         CH.registerMessage(i++, Hud.class, Hud::write, Hud::read, Hud::handle, Optional.of(NetworkDirection.PLAY_TO_CLIENT));
@@ -482,6 +599,7 @@ public final class Net {
         CH.registerMessage(i++, WastesReq.class, WastesReq::write, WastesReq::read, WastesReq::handle, Optional.of(NetworkDirection.PLAY_TO_SERVER));
         CH.registerMessage(i++, WastesData.class, WastesData::write, WastesData::read, WastesData::handle, Optional.of(NetworkDirection.PLAY_TO_CLIENT));
         CH.registerMessage(i++, WastesAct.class, WastesAct::write, WastesAct::read, WastesAct::handle, Optional.of(NetworkDirection.PLAY_TO_SERVER));
+        CH.registerMessage(i++, Intro.class, Intro::write, Intro::read, Intro::handle, Optional.of(NetworkDirection.PLAY_TO_CLIENT));
     }
 
     static { Hex.CELL.size(); }

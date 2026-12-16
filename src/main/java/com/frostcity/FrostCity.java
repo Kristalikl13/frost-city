@@ -20,6 +20,7 @@ public final class FrostCity {
         Reg.BLOCKS.register(bus);
         Reg.ITEMS.register(bus);
         Reg.TABS.register(bus);
+        com.frostcity.world.WorldGen.BIOME_SOURCES.register(bus);
         com.frostcity.net.Net.init();
     }
 }

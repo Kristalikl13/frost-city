@@ -43,6 +43,8 @@ public final class City extends SavedData {
         public int variant;           // вариант постройки и зеркало
         public boolean prepared;      // мир под клеткой подготовлен (выровнен, заморожен)
         public Hub hub;               // хаб на клетке (вместо района)
+        public Faction owner;         // квартал фракции (null — общая клетка)
+        public UUID sign;             // табличка над клеткой
 
         public long key() { return Hex.key(q, r); }
 
@@ -53,6 +55,8 @@ public final class City extends SavedData {
             t.putBoolean("prep", prepared);
             if (pending != null) t.putString("pe", pending.name());
             if (hub != null) t.putString("hub", hub.name());
+            if (owner != null) t.putString("own", owner.name());
+            if (sign != null) t.putUUID("sign", sign);
             return t;
         }
 
@@ -64,6 +68,8 @@ public final class City extends SavedData {
             x.prepared = t.getBoolean("prep");
             if (t.contains("pe")) x.pending = DType.valueOf(t.getString("pe"));
             if (t.contains("hub")) try { x.hub = Hub.valueOf(t.getString("hub")); } catch (Exception ignored) {}
+            if (t.contains("own")) try { x.owner = Faction.valueOf(t.getString("own")); } catch (Exception ignored) {}
+            if (t.hasUUID("sign")) x.sign = t.getUUID("sign");
             return x;
         }
     }
@@ -124,6 +130,8 @@ public final class City extends SavedData {
     /** Пустошь вокруг города и сюжет сезона. */
     public final Wastes wastes = new Wastes();
     public final Story story = new Story();
+    /** Кварталы фракций: главы, пропуска, ворота. */
+    public final Quarters quarters = new Quarters();
     /** Общество: фракции, законы, Совет, выборы. */
     public final Society soc = new Society();
 
@@ -486,10 +494,11 @@ public final class City extends SavedData {
                     DType ty = t.pending == null ? DType.HOUSING : t.pending;
                     int days = t.hub != null ? t.hub.days : ty.days;
                     t.progress += dw * daysPerWeek / days * workEff;
-                    if (t.progress >= 1) { t.progress = 1; if (Builder.buildDone(l, this, t)) { t.state = TState.BUILT; t.pending = null; District d = districtOf(t); broadcast("Построено: " + (t.hub != null ? t.hub.ru : d != null ? d.name : ty.ru) + " (клетка " + t.q + ":" + t.r + ")", ChatFormatting.GREEN); } }
+                    if (t.progress >= 1) { t.progress = 1; if (Builder.buildDone(l, this, t)) { t.state = TState.BUILT; t.pending = null; Signs.update(l, this, t); District d = districtOf(t); broadcast("Построено: " + (t.hub != null ? t.hub.ru : d != null ? d.name : ty.ru) + " (клетка " + t.q + ":" + t.r + ")", ChatFormatting.GREEN); } }
                 }
                 case DEMOLISH -> {
                     t.progress += dw * daysPerWeek / 0.5;
+                    if (t.sign != null) Signs.remove(l, t);
                     if (t.progress >= 1) { t.progress = 1; if (Builder.demolishDone(l, this, t)) { t.state = TState.CLEAR; t.progress = 0; } }
                 }
                 default -> {}
@@ -596,6 +605,7 @@ public final class City extends SavedData {
         t.put("soc", soc.save());
         t.put("wastes", wastes.save());
         t.put("story", story.save());
+        t.put("quarters", quarters.save());
         CompoundTag id = new CompoundTag();
         ideas.forEach((k, v) -> id.putInt(k.name(), v));
         t.put("ideas", id);
@@ -630,6 +640,7 @@ public final class City extends SavedData {
         c.soc.load(t.getCompound("soc"));
         c.wastes.load(t.getCompound("wastes"));
         c.story.load(t.getCompound("story"));
+        c.quarters.load(t.getCompound("quarters"));
         CompoundTag id = t.getCompound("ideas");
         for (String k : id.getAllKeys()) try { c.ideas.put(Idea.valueOf(k), id.getInt(k)); } catch (Exception ignored) {}
         if (t.contains("res")) try { c.research = Idea.valueOf(t.getString("res")); c.researchWay = t.getInt("resW"); c.researchProg = t.getDouble("resP"); } catch (Exception ignored) {}

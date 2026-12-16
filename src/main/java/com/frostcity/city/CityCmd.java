@@ -146,6 +146,49 @@ public final class CityCmd {
                     c.getSource().sendSuccess(() -> Component.literal(out), false);
                     return 1;
                 }))
+                .then(Commands.literal("leader")
+                        .then(Commands.argument("player", EntityArgument.player()).executes(c -> {
+                            City city = City.get(c.getSource().getServer());
+                            city.quarters.voteLeader(city, c.getSource().getPlayerOrException(), EntityArgument.getPlayer(c, "player"));
+                            return 1;
+                        })))
+                .then(Commands.literal("pass")
+                        .then(Commands.argument("player", EntityArgument.player())
+                                .executes(c -> { City city = City.get(c.getSource().getServer()); city.quarters.pass(city, c.getSource().getPlayerOrException(), EntityArgument.getPlayer(c, "player"), 0); return 1; })
+                                .then(Commands.argument("minutes", DoubleArgumentType.doubleArg(1, 60 * 24 * 30)).executes(c -> {
+                                    City city = City.get(c.getSource().getServer());
+                                    city.quarters.pass(city, c.getSource().getPlayerOrException(), EntityArgument.getPlayer(c, "player"), DoubleArgumentType.getDouble(c, "minutes"));
+                                    return 1;
+                                }))))
+                .then(Commands.literal("unpass")
+                        .then(Commands.argument("player", EntityArgument.player()).executes(c -> {
+                            City city = City.get(c.getSource().getServer());
+                            city.quarters.unpass(city, c.getSource().getPlayerOrException(), EntityArgument.getPlayer(c, "player").getUUID());
+                            return 1;
+                        })))
+                .then(Commands.literal("gates")
+                        .then(Commands.literal("open").executes(c -> { City city = City.get(c.getSource().getServer()); city.quarters.gates(city, c.getSource().getPlayerOrException(), true); return 1; }))
+                        .then(Commands.literal("close").executes(c -> { City city = City.get(c.getSource().getServer()); city.quarters.gates(city, c.getSource().getPlayerOrException(), false); return 1; })))
+                .then(Commands.literal("quarter")
+                        .then(Commands.argument("faction", StringArgumentType.word())
+                                .suggests((c, b) -> { b.suggest("none"); for (Faction f : Faction.values()) b.suggest(f.name().toLowerCase(Locale.ROOT)); return b.buildFuture(); })
+                                .executes(c -> {
+                                    City city = City.get(c.getSource().getServer());
+                                    ServerPlayer p = c.getSource().getPlayerOrException();
+                                    if (!city.canAct(p)) { City.say(p, "Кварталы раздаёт распорядитель.", ChatFormatting.RED); return 0; }
+                                    String a = StringArgumentType.getString(c, "faction");
+                                    Faction f = a.equalsIgnoreCase("none") ? null : parseFaction(a);
+                                    long k = Hex.at(p.getBlockX() - city.center.getX(), p.getBlockZ() - city.center.getZ());
+                                    city.quarters.assign(city, p, city.tiles.get(k), f);
+                                    return 1;
+                                })))
+                .then(Commands.literal("intro")
+                        .executes(c -> { com.frostcity.net.Net.intro(c.getSource().getPlayerOrException()); return 1; })
+                        .then(Commands.literal("reset").requires(s -> s.hasPermission(2))
+                                .then(Commands.argument("player", EntityArgument.player()).executes(c -> {
+                                    EntityArgument.getPlayer(c, "player").getPersistentData().remove("frostcity_intro");
+                                    return 1;
+                                }))))
                 .then(Commands.literal("budget").requires(s -> s.hasPermission(2))
                         .then(Commands.argument("blocks", IntegerArgumentType.integer(100, 200000)).executes(c -> {
                             Builder.BUDGET = IntegerArgumentType.getInteger(c, "blocks");

@@ -31,6 +31,8 @@ public final class ClientState {
 
     public static void hud(Net.Hud h) { hud = h; }
 
+    public static void intro(Net.Intro d) { Minecraft.getInstance().setScreen(new IntroScreen(d)); }
+
     public static void map(Net.MapData m) { map = m; mapVersion++; }
 
     public static void openMap() {

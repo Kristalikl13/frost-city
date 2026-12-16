@@ -185,12 +185,18 @@ public final class Society {
 
     public void join(City c, ServerPlayer p, Faction f) {
         if (!active.get(f)) { City.say(p, "Фракции «" + f.ru + "» сейчас нет в городе.", ChatFormatting.RED); return; }
-        member.put(p.getUUID(), f);
+        Faction old = member.put(p.getUUID(), f);
         names.put(p.getUUID(), p.getGameProfile().getName());
         c.broadcast(p.getGameProfile().getName() + " вступает во фракцию «" + f.ru + "».", ChatFormatting.LIGHT_PURPLE);
+        if (old != null && old != f) c.quarters.recount(c, old);
+        c.quarters.recount(c, f);
     }
 
-    public void leave(City c, ServerPlayer p) { member.remove(p.getUUID()); City.say(p, "Вы вышли из фракции.", ChatFormatting.GRAY); }
+    public void leave(City c, ServerPlayer p) {
+        Faction old = member.remove(p.getUUID());
+        City.say(p, "Вы вышли из фракции.", ChatFormatting.GRAY);
+        if (old != null) c.quarters.recount(c, old);
+    }
 
     public void run(City c, ServerPlayer p) {
         candidates.put(p.getUUID(), p.getGameProfile().getName());
