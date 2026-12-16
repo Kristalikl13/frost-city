@@ -119,15 +119,18 @@ public class CouncilScreen extends Screen {
         // напряжение и доверие
         bar(g, width / 2 - 150, 20, 140, "Напряжение " + Math.round(d.tension) + "%", d.tension / 100F, d.tension > 60 ? 0xE05040 : 0xE0A040);
         bar(g, width / 2 + 10, 20, 140, "Доверие Совета " + Math.round(d.avgTrust) + "%", d.avgTrust / 100F, d.avgTrust < 30 ? 0xE05040 : 0x70C070);
-        // дух времени
-        int zy = 34;
+        // дух времени — компактно между колонками
+        int zy = 32, zx = width / 2 - 78;
         for (int i = 0; i < 3; i++) {
-            int x = width / 2 - 150 + i * 102;
-            g.drawString(font, Faction.AXIS[i][0].substring(0, 4) + "◀▶" + Faction.AXIS[i][1].substring(0, 4), x, zy, 0xFF908878, false);
-            int mid = x + 40;
-            g.fill(x, zy + 10, x + 80, zy + 12, 0xFF403830);
-            int p = mid - (int) (d.zeit[i] / 100F * 40);
-            g.fill(p - 1, zy + 8, p + 2, zy + 14, 0xFFFFE070);
+            int x = zx + i * 53;
+            g.pose().pushPose();
+            g.pose().translate(x, zy, 0);
+            g.pose().scale(0.6F, 0.6F, 1);
+            g.drawString(font, Faction.AXIS[i][0].substring(0, 4) + "–" + Faction.AXIS[i][1].substring(0, 4), 0, 0, 0xFF908878, false);
+            g.pose().popPose();
+            g.fill(x, zy + 7, x + 48, zy + 9, 0xFF403830);
+            int p = x + 24 - (int) (d.zeit[i] / 100F * 24);
+            g.fill(p - 1, zy + 5, p + 2, zy + 11, 0xFFFFE070);
         }
         hemicycle(g, d);
         // фракции
@@ -184,11 +187,10 @@ public class CouncilScreen extends Screen {
 
     /** 100 мест полукругом: цвет фракции; на заседании — яркие «за», тёмные «против», серые — сомневаются. */
     void hemicycle(GuiGraphics g, Net.CouncilData d) {
-        int cx = width / 2, cy = height / 2 - 14;
-        int rows = 5, seat = 0;
+        int cx = width / 2, cy = height / 2 - 12;
+        int rows = 5;
         int[] perRow = {14, 17, 20, 23, 26};
-        int total = 0;
-        for (int n : perRow) total += n;
+        double sx = Math.max(0.9, Math.min(1.5, (width - 2 * colW() - 24) / 2.0 / 50.0));
         // список мест по фракциям
         List<int[]> seats = new ArrayList<>();
         for (Faction f : Faction.values()) {
@@ -203,10 +205,10 @@ public class CouncilScreen extends Screen {
         // сортировка по углу: заполняем по колонкам слева направо
         List<double[]> pos = new ArrayList<>();
         for (int r = 0; r < rows; r++) {
-            double rad = 34 + r * 9;
+            double rad = 22 + r * 7;
             for (int k = 0; k < perRow[r]; k++) {
                 double a = Math.PI - Math.PI * (k + 0.5) / perRow[r];
-                pos.add(new double[]{a, cx + Math.cos(a) * rad * 1.6, cy - Math.sin(a) * rad});
+                pos.add(new double[]{a, cx + Math.cos(a) * rad * sx, cy - Math.sin(a) * rad});
             }
         }
         pos.sort((p, q) -> Double.compare(q[0], p[0]));
@@ -217,8 +219,8 @@ public class CouncilScreen extends Screen {
             if (s[1] == 0) c = CouncilScreen.dark(c);
             else if (s[1] == 2) c = 0x707070;
             int x = (int) p[1], y = (int) p[2];
-            g.fill(x - 2, y - 2, x + 3, y + 3, 0xFF000000 | c);
-            if (s[1] == 1) g.fill(x - 1, y - 1, x + 2, y + 2, 0xFFFFFFFF);
+            g.fill(x - 1, y - 1, x + 2, y + 2, 0xFF000000 | c);
+            if (s[1] == 1) g.fill(x, y, x + 1, y + 1, 0xFFFFFFFF);
         }
     }
 

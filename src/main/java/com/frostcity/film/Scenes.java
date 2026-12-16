@@ -18,6 +18,7 @@ final class Scenes {
 
     static void build(String m) {
         switch (m) {
+            case "pack2" -> pack34();
             default -> pack1();
         }
     }
@@ -77,7 +78,7 @@ final class Scenes {
     static void pack1() {
         mode("creative");
         tough();
-        cmd("time set 5000", "weather clear", "city budget 40000", "city weeklength 1440", "city coldrate 10", "city sessionminutes 0.4");
+        cmd("time set 5000", "weather clear", "city budget 40000", "city weeklength 1440", "city coldrate 10", "city sessionminutes 1.5");
         pause(1);
         run("found", () -> mc().player.connection.sendCommand("city found 3"));
         until("prep", () -> Boolean.TRUE.equals(onServer(() -> City.get(sp().server).founded && !Builder.busy())), 120);
@@ -223,5 +224,123 @@ final class Scenes {
         until("election", () -> Boolean.TRUE.equals(onServer(() -> !soc().election)), 90);
         pause(4);
         closeScreen();
+    }
+
+    // ================================================================== пакеты 3–4: идеи, хабы, Пустошь, бури, главы
+    static int[] T_A = {-1, 2}, T_B = {0, -2};
+    static int SITE = 2;
+
+    static City.TState st(int[] t) { return state(t); }
+
+    static void pack34() {
+        mode("creative");
+        tough();
+        cmd("time set 6000", "weather clear", "city budget 40000", "city coldrate 1", "city sessionminutes 0.5");
+        pause(1);
+        run("found", () -> mc().player.connection.sendCommand("city found 3"));
+        until("prep", () -> Boolean.TRUE.equals(onServer(() -> City.get(sp().server).founded && !Builder.busy())), 120);
+        cmd("city give heatstamps 3000", "city give prefabs 4000", "city give fuel 30000", "city give food 20000", "city give materials 8000");
+        run("center", () -> {
+            City c = city();
+            if (c == null) return;
+            C = c.center;
+            int[] a = pickIce(c, false);
+            if (a != null) T_A = a;
+            for (City.Tile t : c.tiles.values()) {
+                if (t.state != City.TState.ICE || t.dep != Dep.NONE || (t.q == T_A[0] && t.r == T_A[1])) continue;
+                boolean near = false;
+                for (int[] n : Hex.NEIGH) { City.Tile o = c.tile(t.q + n[0], t.r + n[1]); if (o != null && o.state != City.TState.ICE) near = true; }
+                if (near) { T_B = new int[]{t.q, t.r}; break; }
+            }
+            for (var site : c.wastes.sites) if (site.known && site.kind.yield != null) { SITE = site.id; break; }
+            mark("P34 A " + T_A[0] + ":" + T_A[1] + " B " + T_B[0] + ":" + T_B[1] + " site " + SITE);
+        });
+        pause(4);
+        run("main", () -> { slow(); mark("MAIN_START|" + Film.SLOW); });
+
+        cap("Сюжет", "Главы сезона", "Справа — глава и её задачи. Пролог: расчистить лёд, дать крышу всем, выбрать распорядителя. Глава кончается, когда задачи выполнены.");
+        orbit(() -> tileC(0, 0, 0), 95, 60, 30, 80, 12);
+
+        // идеи
+        cap("Древо идей", "Два пути у каждой идеи", "Генератор II: паровые котлы (Прогресс, Разум) или угольные топки (Традиция). Фракции радуются или злятся выбору.");
+        run("ideas", () -> mc().setScreen(new com.frostcity.client.IdeasScreen()));
+        pause(3);
+        order("research", () -> { City c = City.get(sp().server); c.startResearch(sp(), com.frostcity.city.Idea.GEN2, 0); });
+        pause(6);
+        closeScreen();
+
+        // хабы и логистика
+        cmd("city speed 1500");
+        order("break", () -> {
+            City c = City.get(sp().server);
+            c.frostbreak(sp(), c.tile(T_A[0], T_A[1]));
+            c.frostbreak(sp(), c.tile(T_B[0], T_B[1]));
+            c.buildHub(sp(), c.tile(T_FREE[0], T_FREE[1]), com.frostcity.city.Hub.HEATING);
+        });
+        cap("Хабы", "Отопительный хаб", "Хаб ставят на клетку между районами: соседям нужно на 30% меньше тепла. Ещё — институт, лазарет, караульня, ремонтный, топливный склад, дом вестей.");
+        add("watch hub", () -> pose(tileC(T_FREE[0], T_FREE[1], 28).add(30, 0, 24), tileC(T_FREE[0], T_FREE[1], 6)),
+                t -> st(T_FREE) == City.TState.BUILT && st(T_A) == City.TState.CLEAR && st(T_B) == City.TState.CLEAR, 60);
+        order("build2", () -> {
+            City c = City.get(sp().server);
+            c.build(sp(), c.tile(T_A[0], T_A[1]), DType.LOGISTICS);
+            c.buildHub(sp(), c.tile(T_B[0], T_B[1]), com.frostcity.city.Hub.INSTITUTE);
+        });
+        cap("Логистика", "Депо и дирижабль", "Логистический район даёт отряды Пустоши — без них нет экспедиций и аванпостов.");
+        add("watch logi", () -> pose(tileC(T_A[0], T_A[1], 36).add(34, 0, 26), tileC(T_A[0], T_A[1], 10)),
+                t -> st(T_A) == City.TState.BUILT, 60);
+        cap("Хабы", "Институт", "Институт ускоряет исследования вдвое: купол обсерватории, колоннада.");
+        add("watch inst", () -> pose(tileC(T_B[0], T_B[1], 30).add(-30, 0, 26), tileC(T_B[0], T_B[1], 8)),
+                t -> st(T_B) == City.TState.BUILT, 60);
+
+        // Пустошь
+        cap("Пустошь", "Карта Пустоши", "Места вокруг города — на настоящей карте мира. Экспедиции разведывают их и открывают новые.");
+        run("wastes", com.frostcity.client.ClientState::openWastes);
+        pause(3);
+        run("selsite", () -> { if (mc().screen instanceof com.frostcity.client.WastesScreen w) w.select(SITE); });
+        order("exp", () -> { City c = City.get(sp().server); c.compute(); c.wastes.expedition(c, sp(), c.wastes.site(SITE)); });
+        until("trip", () -> Boolean.TRUE.equals(onServer(() -> { var x = City.get(sp().server).wastes.site(SITE); return x != null && x.explored; })), 90);
+        pause(3);
+        cap("Пустошь", "Аванпост и тропа", "На разведанной шахте ставят аванпост: тропа к городу, уголь каждую неделю. Небесные пути возят вдвое больше.");
+        order("outpost", () -> { City c = City.get(sp().server); c.compute(); c.wastes.outpost(c, sp(), c.wastes.site(SITE)); });
+        pause(6);
+        closeScreen();
+        cap("Пустошь", "Место в мире", "До места можно дойти самому: постройка, сигнальный дым и ящик с добычей. Но на морозе тело остывает.");
+        run("tp site", () -> {
+            var x = onServer(() -> { var z = City.get(sp().server).wastes.site(SITE); return z == null ? null : new int[]{z.x, z.z}; });
+            if (x != null) { mark("HIDE_START"); mc().player.connection.sendCommand("tp @s " + (x[0] + 20) + " 60 " + (x[1] + 20)); SX = x[0]; SZ = x[1]; }
+        });
+        pause(4);
+        run("unhide", () -> mark("HIDE_END"));
+        orbit(() -> v(SX + 0.5, groundAt(SX, SZ) + 2, SZ + 0.5), 22, 12, 0, 120, 12);
+
+        // решение
+        tpR(() -> tileC(0, 0, 50).add(40, 0, 40), 135, 30);
+        cap("Сюжет", "Решение распорядителя", "Сюжетные выборы: мёртвые у стен, беженцы у ворот, угольный бунт, ультиматум… Каждый ответ сдвигает дух времени и доверие фракций.");
+        run("council", com.frostcity.client.ClientState::openCouncil);
+        until("dilemma", () -> Boolean.TRUE.equals(onServer(() -> City.get(sp().server).story.dilemma >= 0)), 30);
+        pause(5);
+        order("choose", () -> { City c = City.get(sp().server); c.story.choose(c, sp(), 1); });
+        pause(4);
+        closeScreen();
+
+        // бури
+        cap("Буря", "Лютая буря", "По сюжету приходят бури: мороз крепче, генератору нужно больше топлива, белый туман закрывает горизонт.");
+        cmd("city speed 1", "city storm 2 1");
+        orbit(() -> tileC(0, 0, 0), 70, 40, 80, 150, 12);
+        cap("Глава 5", "Белая мгла", "Финал сезона: −65° и стена снега на неделю. Город живёт запасами и доверием.");
+        cmd("city chapter 5");
+        pause(3);
+        orbit(() -> tileC(0, 0, 12), 40, 14, 150, 230, 14);
+        cmd("city storm 0 0", "city chapter 6");
+        cap("Эпилог", "После мглы", "Концовка зависит от людей, доверия и напряжения: выстоял вместе, выстоял, но раскололся, или исход.");
+        orbit(() -> tileC(0, 0, 0), 90, 55, 230, 300, 12);
+        run("end", () -> mark("END_SCRIPT"));
+    }
+
+    static int SX, SZ;
+
+    static double groundAt(int x, int z) {
+        Double y = onServer(() -> (double) sp().serverLevel().getHeight(net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x, z));
+        return y == null ? 0 : y;
     }
 }
