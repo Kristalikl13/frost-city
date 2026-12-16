@@ -61,13 +61,13 @@ public class IdeasScreen extends Screen {
                     for (int w = 0; w < 2; w++) {
                         int way = w;
                         Button b = Button.builder(Component.literal(i.ways[w][0]), bb -> Net.CH.sendToServer(new Net.MapAct(Net.A_RESEARCH, i.ordinal(), way, 0)))
-                                .bounds(x + w * (cw / 2), y + 20, cw / 2 - 3, 14).build();
+                                .bounds(x, y + 20 + w * 13, cw - 5, 12).build();
                         b.active = m.canAct && !busy;
                         b.setTooltip(Tooltip.create(Component.literal(i.ways[w][1] + "\nДух времени: " + axes(i.axes[w]) + "\nЦена " + i.stamps + " теплоталонов, " + i.weeks + " нед.")));
                         addRenderableWidget(b);
                     }
                 }
-                y += 40;
+                y += 48;
             }
             col++;
         }
@@ -92,11 +92,11 @@ public class IdeasScreen extends Screen {
                 boolean open = i.need == null || m.ideas[i.need.ordinal()] >= 0;
                 boolean now = m.research == i.ordinal();
                 int bg = st >= 0 ? 0xC0284028 : now ? 0xC0403818 : open ? 0xC0242830 : 0xC0201C1C;
-                g.fill(x, y, x + cw - 4, y + 36, bg);
+                g.fill(x, y, x + cw - 4, y + 46, bg);
                 g.drawString(font, i.ru, x + 3, y + 3, st >= 0 ? 0xFF90E090 : open ? 0xFFE8E4D8 : 0xFF707070, false);
                 String s = st >= 0 ? "✔ " + i.ways[st][0] : now ? "идёт: " + Math.round(m.researchProg * 100) + "%" : !open ? "нужно: " + i.need.ru : i.stamps + " тал. · " + i.weeks + " нед.";
                 g.drawString(font, s, x + 3, y + 11, 0xFFA0A0A0, false);
-                y += 40;
+                y += 48;
             }
             col++;
         }

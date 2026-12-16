@@ -534,7 +534,7 @@ public final class City extends SavedData {
         double[] target = new double[5];
         target[0] = clamp((100 * (1 - heatRatio) * 1.2 + 100 * homeless * 0.8) * e.coldMul + e.coldAdd);
         target[1] = clamp(100 * (1 - food) * 1.3);
-        target[2] = clamp(100 * (1 - goods) * 0.8 + 100 * (1 - mats) * 0.6 + 40 * homeless + e.squalorAdd);
+        target[2] = clamp(100 * (1 - goods) * 0.55 + 100 * (1 - mats) * 0.6 + 40 * homeless + e.squalorAdd);
         target[3] = clamp((trouble[0] + trouble[2]) * 0.5 * e.diseaseMul * (way(Idea.MEDICAL) == 0 ? 0.95 : 1) + e.diseaseAdd - 10 * Math.min(3, hubCount(Hub.MEDICAL)));
         target[4] = clamp(((trouble[1] + trouble[2]) * 0.55 + soc.tension * 0.2) * e.crimeMul * (way(Idea.WATCH) == 0 ? 0.95 : 1) + e.crimeAdd - 12 * Math.min(3, hubCount(Hub.WATCH)));
         double k = Math.min(1, dw * 3.5);
@@ -561,8 +561,8 @@ public final class City extends SavedData {
         StringBuilder s = new StringBuilder("Неделя " + week + ". На улице " + Math.round(temperature()) + "°. Жителей " + Math.round(pop) + ". ");
         for (Res r : Res.values()) s.append(r.ru).append(' ').append(Math.round(stock[r.ordinal()])).append("; ");
         broadcast(s.toString(), ChatFormatting.WHITE);
-        // плановое похолодание сезона (~3 месяца): каждую неделю-сутки на 0.25° холоднее, до −45
-        tempBase = Math.max(-45, tempBase - 0.25);
+        // плановое похолодание сезона (~3 месяца): каждую неделю-сутки на 0.2° холоднее, до −40 (в мглу будет −65)
+        tempBase = Math.max(-40, tempBase - 0.2);
     }
 
     // ================================================================== сохранение

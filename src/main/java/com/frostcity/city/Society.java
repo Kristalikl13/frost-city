@@ -41,6 +41,8 @@ public final class Society {
 
     // обещания: фракция → неделя-срок
     public final EnumMap<Faction, Integer> promises = new EnumMap<>(Faction.class);
+    /** Когда закон в последний раз отклоняли (неделя) — фракции не вносят его снова раньше чем через 5 недель. */
+    public final java.util.EnumMap<Law, Integer> rejected = new java.util.EnumMap<>(Law.class);
 
     // выборы
     public boolean election;
@@ -118,7 +120,13 @@ public final class Society {
                 double py = 0, pn = 0;
                 for (var v : votes.entrySet()) if (member.get(v.getKey()) == f) { if (v.getValue()) py++; else pn++; }
                 if (py + pn > 0) { y = (int) Math.round(n * py / (py + pn)); no = n - y; }
-                else u = n;
+                else {
+                    // без игроков сомневающиеся решают по доверию к распорядителю и по тому, насколько закон им близок
+                    double lean = Math.max(0, Math.min(1, trust.get(f) / 100.0 + st / 40.0));
+                    y = (int) Math.round(n * lean * 0.7);
+                    no = (int) Math.round(n * (1 - lean) * 0.7);
+                    u = n - y - no;
+                }
             }
             t.by.put(f, new int[]{y, no, u});
             t.yes += y; t.no += no; t.undecided += u;
@@ -255,7 +263,10 @@ public final class Society {
                     c.broadcast("Обещание фракции «" + f.ru + "» исполнено.", ChatFormatting.GREEN);
                 }
             }
-        } else if (proposerFaction != null) trust.put(proposerFaction, clamp(trust.get(proposerFaction) - 5));
+        } else {
+            rejected.put(l, c.week);
+            if (proposerFaction != null) trust.put(proposerFaction, clamp(trust.get(proposerFaction) - 5));
+        }
         votes.clear();
         bonus.clear();
         proposerFaction = null;
@@ -323,7 +334,10 @@ public final class Society {
             for (Faction f : Faction.values()) if (active.get(f) && (worst == null || trust.get(f) < trust.get(worst))) worst = f;
             if (worst != null) {
                 Law best = null;
-                for (Law l : Law.values()) if (laws.get(l.group) != l && (best == null || l.fit(worst) > best.fit(worst))) best = l;
+                for (Law l : Law.values()) {
+                    if (laws.get(l.group) == l || c.week - rejected.getOrDefault(l, -100) < 5) continue;
+                    if (best == null || l.fit(worst) > best.fit(worst)) best = l;
+                }
                 if (best != null && best.fit(worst) >= 2) propose(c, null, best, worst);
             }
         }

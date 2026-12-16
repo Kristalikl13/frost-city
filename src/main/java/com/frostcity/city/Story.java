@@ -28,7 +28,7 @@ public final class Story {
     public final java.util.Set<Integer> dilemmasDone = new java.util.HashSet<>();
     public String ending = "";
 
-    public static final double[] STORM_DROP = {0, -10, -22, -40};
+    public static final double[] STORM_DROP = {0, -10, -18, -25};
     /** Сезон ~3 месяца: сколько недель (= реальных суток) длится каждая глава как минимум. Пролог, 1..5. */
     public static final double[] MIN_WEEKS = {7, 14, 19, 20, 20, 7};
     public double nextRandomStorm = 10;
