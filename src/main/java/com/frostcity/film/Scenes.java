@@ -219,7 +219,7 @@ final class Scenes {
         order("voteNo", () -> { City c = City.get(sp().server); if (c.soc.session != null) c.soc.vote(c, sp(), false); });
         until("session2", () -> Boolean.TRUE.equals(onServer(() -> soc().session == null)), 60);
         pause(4);
-        cap("Выборы", "Распорядителя выбирают игроки", "Выборы — раз в 4 недели или когда Совет выражает недоверие. Выдвинуться — /city run, голосовать — в зале Совета.");
+        cap("Выборы", "Распорядителя выбирают игроки", "Выборы — раз в 14 дней или когда Совет выражает недоверие. Выдвинуться — /city run, голосовать — в зале Совета.");
         order("run", () -> { City c = City.get(sp().server); c.soc.run(c, sp()); c.soc.startElection(c, "показ."); c.soc.elect(c, sp(), sp().getUUID()); });
         until("election", () -> Boolean.TRUE.equals(onServer(() -> !soc().election)), 90);
         pause(4);

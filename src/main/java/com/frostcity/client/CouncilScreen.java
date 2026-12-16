@@ -174,7 +174,7 @@ public class CouncilScreen extends Screen {
             if (!tx.isEmpty()) g.drawCenteredString(font, tx.get(0), width / 2, height / 2 + 65, 0xFFD0C8B8);
         }
         // выборы
-        g.drawString(font, d.election ? "ВЫБОРЫ РАСПОРЯДИТЕЛЯ — итог через " + CityHud.time(d.electionLeft) : "Выборы: раз в 4 недели или при недоверии Совета",
+        g.drawString(font, d.election ? "ВЫБОРЫ РАСПОРЯДИТЕЛЯ — итог через " + CityHud.time(d.electionLeft) : "Выборы: раз в 14 дней или при недоверии Совета",
                 width / 2 - 150, height - 44, d.election ? 0xFFFFE070 : 0xFF808080, false);
         super.render(g, mx, my, pt);
     }

@@ -186,7 +186,7 @@ public final class Society {
 
     public void run(City c, ServerPlayer p) {
         candidates.put(p.getUUID(), p.getGameProfile().getName());
-        c.broadcast(p.getGameProfile().getName() + " выдвигается в распорядители." + (election ? "" : " Выборы — каждые 4 недели или при недоверии Совета."), ChatFormatting.GOLD);
+        c.broadcast(p.getGameProfile().getName() + " выдвигается в распорядители." + (election ? "" : " Выборы — раз в 14 дней или при недоверии Совета."), ChatFormatting.GOLD);
     }
 
     public void elect(City c, ServerPlayer p, UUID who) {
@@ -327,7 +327,7 @@ public final class Society {
                 if (best != null && best.fit(worst) >= 2) propose(c, null, best, worst);
             }
         }
-        if (!election && c.week - lastElectionWeek >= 4 && !s.getPlayerList().getPlayers().isEmpty()) startElection(c, "плановые, раз в 4 недели.");
+        if (!election && c.week - lastElectionWeek >= 14 && !s.getPlayerList().getPlayers().isEmpty()) startElection(c, "плановые, раз в две недели (14 дней).");
     }
 
     static double clamp(double v) { return Math.max(0, Math.min(100, v)); }

@@ -29,6 +29,9 @@ public final class Story {
     public String ending = "";
 
     public static final double[] STORM_DROP = {0, -10, -22, -40};
+    /** Сезон ~3 месяца: сколько недель (= реальных суток) длится каждая глава как минимум. Пролог, 1..5. */
+    public static final double[] MIN_WEEKS = {7, 14, 19, 20, 20, 7};
+    public double nextRandomStorm = 10;
     public static final String[] STORM = {"", "Буря", "Лютая буря", "Белая мгла"};
 
     public static final String[][] CHAPTERS = {
@@ -58,31 +61,33 @@ public final class Story {
         for (Hub h : Hub.values()) hubs += c.hubCount(h);
         switch (chapter) {
             case 0 -> {
-                g.add(new Goal("Расчистить клеток льда", open - 7, 2));
+                g.add(new Goal("Расчистить клеток льда", open - 7, 3));
                 g.add(new Goal("Крыша для всех (жильё/жители, %)", Math.min(100, c.shelter / Math.max(1, c.pop) * 100), 100));
                 g.add(new Goal("Выбрать распорядителя", c.steward != null ? 1 : 0, 1));
             }
             case 1 -> {
                 g.add(new Goal("Угольных шахт", coal, 2));
-                g.add(new Goal("Разведать мест в Пустоши", c.wastes.explored(), 2));
-                g.add(new Goal("Запас топлива", c.stock[Res.FUEL.ordinal()], 10000));
+                g.add(new Goal("Разведать мест в Пустоши", c.wastes.explored(), 3));
+                g.add(new Goal("Запас топлива", c.stock[Res.FUEL.ordinal()], 20000));
             }
             case 2 -> {
-                g.add(new Goal("Принять законов", c.soc.laws.size(), 2));
+                g.add(new Goal("Принять законов", c.soc.laws.size(), 3));
                 g.add(new Goal("Идея «Генератор II»", c.ideas.containsKey(Idea.GEN2) ? 1 : 0, 1));
+                g.add(new Goal("Хабов", hubs, 1));
                 g.add(new Goal("Напряжение ниже 50 (сейчас " + Math.round(c.soc.tension) + ")", c.soc.tension < 50 ? 1 : 0, 1));
             }
             case 3 -> {
-                g.add(new Goal("Аванпостов", c.wastes.outposts(), 2));
-                g.add(new Goal("Жителей", c.pop, 9000));
-                g.add(new Goal("Хабов", hubs, 1));
+                g.add(new Goal("Аванпостов", c.wastes.outposts(), 3));
+                g.add(new Goal("Жителей", c.pop, 11000));
+                g.add(new Goal("Хабов", hubs, 3));
+                g.add(new Goal("Идея «Генератор III»", c.ideas.containsKey(Idea.GEN3) ? 1 : 0, 1));
             }
             case 4 -> {
-                g.add(new Goal("Топливо", c.stock[Res.FUEL.ordinal()], 25000));
-                g.add(new Goal("Еда", c.stock[Res.FOOD.ordinal()], 15000));
+                g.add(new Goal("Топливо", c.stock[Res.FUEL.ordinal()], 60000));
+                g.add(new Goal("Еда", c.stock[Res.FOOD.ordinal()], 40000));
                 g.add(new Goal("Тепло ≥ спроса (%)", Math.min(100, c.heatRatio * 100), 100));
             }
-            case 5 -> g.add(new Goal("Пережить Белую мглу (недель осталось)", stormDone3 ? 1 : 0, 1));
+            case 5 -> g.add(new Goal("Пережить Белую мглу (осталось суток: " + Math.max(0, Math.round(stormLeft * 10) / 10.0) + ")", stormDone3 ? 1 : 0, 1));
             default -> {}
         }
         return g;
@@ -98,6 +103,11 @@ public final class Story {
             new Dilemma(2, 0.4, "Сердце старой машины", "В руинах нашли паровую машину прежнего мира. Инженеры хотят её разобрать, верующие — сохранить.", "Разобрать на ядра", "Сохранить как святыню"),
             new Dilemma(3, 0.5, "Пропавшая экспедиция", "Отряд не вернулся из Пустоши. Сигнальный дым ещё виден.", "Послать спасателей", "Ждать — людей нельзя терять"),
             new Dilemma(4, 0.4, "Ультиматум", "Самая сильная фракция требует её закон до бури — иначе выйдет на улицы.", "Уступить", "Отказать"),
+            new Dilemma(2, 0.15, "Сироты генератора", "После бурь в городе сотни сирот. Кто их вырастит?", "Приют при Очаге", "Школа при Инженерном союзе"),
+            new Dilemma(2, 0.75, "Самогон из пайка", "Люди гонят спирт из зерна. Пьяные драки, но и тепло в душе.", "Запретить", "Разрешить в трактирах"),
+            new Dilemma(3, 0.2, "Чужой караван", "Торговцы из Пустоши предлагают два паровых ядра за 2000 пайков.", "Обменять", "Отказать"),
+            new Dilemma(3, 0.8, "Мор в лазарете", "В жилых кварталах лихорадка. Врачи просят решения.", "Карантин кварталов", "Лечить всех вместе"),
+            new Dilemma(4, 0.75, "Последняя экспедиция", "До мглы можно успеть за углём к дальней шахте. Вернутся не все.", "Отправить", "Всех за стены"),
     };
 
     void applyDilemma(City c, int id, int choice) {
@@ -129,11 +139,22 @@ public final class Story {
                 if (top != null) s.trust.put(top, Society.clamp(s.trust.get(top) - 25));
                 s.tension += 10;
             }
+            case 12 -> { c.stock[Res.GOODS.ordinal()] = Math.max(0, c.stock[Res.GOODS.ordinal()] - 200); s.tension -= 4; shift(c, 0, -4); }
+            case 13 -> { shift(c, 0, 4); shift(c, 1, -3); }
+            case 14 -> { c.trouble[4] = Math.max(0, c.trouble[4] - 8); s.tension += 6; shift(c, 2, 3); }
+            case 15 -> { c.stock[Res.FOOD.ordinal()] = Math.max(0, c.stock[Res.FOOD.ordinal()] - 500); s.tension -= 6; c.trouble[4] = Math.min(100, c.trouble[4] + 5); shift(c, 2, -3); }
+            case 16 -> { c.stock[Res.FOOD.ordinal()] = Math.max(0, c.stock[Res.FOOD.ordinal()] - 2000); c.stock[Res.CORES.ordinal()] += 2; shift(c, 1, -3); }
+            case 17 -> shift(c, 0, -2);
+            case 18 -> { c.trouble[3] = Math.max(0, c.trouble[3] - 20); s.tension += 8; shift(c, 2, 4); }
+            case 19 -> { c.trouble[3] = Math.min(100, c.trouble[3] + 10); s.tension -= 5; shift(c, 1, 4); }
+            case 20 -> { c.stock[Res.FUEL.ordinal()] += 3000; c.pop = Math.max(0, c.pop - 40); s.deaths(40); shift(c, 1, -3); }
+            case 21 -> s.tension -= 3;
             default -> {}
         }
         s.tension = Society.clamp(s.tension);
         // фракции судят выбор по своим осям
-        int[][] axesOf = {{1, 0, 1}, {-1, 0, -1}, {0, 1, 0}, {0, -1, 1}, {0, 1, 0}, {0, -1, 1}, {1, -1, 1}, {-1, 1, -1}, {0, 1, -1}, {0, -1, 1}, {0, 0, 0}, {0, 0, 0}};
+        int[][] axesOf = {{1, 0, 1}, {-1, 0, -1}, {0, 1, 0}, {0, -1, 1}, {0, 1, 0}, {0, -1, 1}, {1, -1, 1}, {-1, 1, -1}, {0, 1, -1}, {0, -1, 1}, {0, 0, 0}, {0, 0, 0},
+                {-1, 1, -1}, {1, -1, 1}, {-1, -1, 1}, {0, 1, -1}, {1, -1, -1}, {-1, 0, 0}, {0, -1, 1}, {0, 1, -1}, {0, -1, -1}, {0, 1, 0}};
         int[] ax = axesOf[id * 2 + choice];
         for (Faction f : Faction.values()) s.trust.put(f, Society.clamp(s.trust.get(f) + (ax[0] * f.axes[0] + ax[1] * f.axes[1] + ax[2] * f.axes[2]) * 3.0));
     }
@@ -164,13 +185,19 @@ public final class Story {
                 storm(l, c, 0, 0);
             }
         }
-        if (chapter == 1 && !stormDone1 && chapterWeeks > 0.5) { stormDone1 = true; storm(l, c, 1, 1.0 / 7); }
-        if (chapter == 3 && !stormDone2 && stormLevel == 0 && chapterWeeks > 0.6) { stormDone2 = true; storm(l, c, 2, 2.0 / 7); }
+        double min = MIN_WEEKS[Math.min(chapter, MIN_WEEKS.length - 1)];
+        if (chapter == 1 && !stormDone1 && chapterWeeks > 0.5 * min) { stormDone1 = true; storm(l, c, 1, 1.0); }
+        if (chapter == 3 && !stormDone2 && stormLevel == 0 && chapterWeeks > 0.6 * min) { stormDone2 = true; storm(l, c, 2, 2.0); }
+        // случайные бури между сюжетными: примерно раз в 10 недель (суток), на сутки
+        if (chapter >= 1 && chapter <= 4 && stormLevel == 0) {
+            nextRandomStorm -= dw;
+            if (nextRandomStorm <= 0) { nextRandomStorm = 8 + Math.random() * 6; storm(l, c, 1, 0.6 + Math.random() * 0.8); }
+        }
         // решения
         if (dilemma < 0) {
             for (int i = 0; i < DILEMMAS.length; i++) {
                 Dilemma d = DILEMMAS[i];
-                if (d.chapter() == chapter && chapterWeeks >= d.atWeek() && !dilemmasDone.contains(i)) {
+                if (d.chapter() == chapter && chapterWeeks >= d.atWeek() * min && !dilemmasDone.contains(i)) {
                     dilemma = i;
                     dilemmaEnd = System.currentTimeMillis() + Math.max(120_000L, (long) (c.weekMs / Math.max(0.0001, c.speed) / 7));
                     c.broadcast("РЕШЕНИЕ: «" + d.title() + "». " + d.text() + " Варианты: 1) " + d.a() + "; 2) " + d.b() + ". Решает распорядитель в зале Совета (K).", ChatFormatting.GOLD);
@@ -185,7 +212,10 @@ public final class Story {
         if (chapter < 6) {
             List<Goal> g = goals(c);
             boolean all = !g.isEmpty() && g.stream().allMatch(Goal::done);
-            if (all && dilemma < 0 && chapterWeeks > 0.15) next(l, c);
+            // глава длится не меньше своего срока; если задачи не сделаны — ещё до половины срока; глава 4 (перед мглой) кончается в срок
+            boolean time = chapterWeeks >= min && (all || chapterWeeks >= min * 1.5 || chapter == 4);
+            if (chapter == 5) time = stormDone3;
+            if (time && dilemma < 0) next(l, c);
         }
     }
 
@@ -193,7 +223,7 @@ public final class Story {
         if (chapter >= 6) return;
         chapter++;
         chapterWeeks = 0;
-        if (chapter == 5) storm(l, c, 3, 1.0);
+        if (chapter == 5) storm(l, c, 3, MIN_WEEKS[5]);
         if (chapter == 6) ending = ending(c);
         announce(l.getServer(), c);
         c.setDirty();
@@ -231,18 +261,18 @@ public final class Story {
     public CompoundTag save() {
         CompoundTag t = new CompoundTag();
         t.putInt("ch", chapter); t.putDouble("cw", chapterWeeks); t.putInt("sl", stormLevel); t.putDouble("sleft", stormLeft);
-        t.putBoolean("s1", stormDone1); t.putBoolean("s2", stormDone2); t.putBoolean("s3", stormDone3); t.putInt("dil", dilemma); t.putLong("dilEnd", dilemmaEnd);
+        t.putBoolean("s1", stormDone1); t.putBoolean("s2", stormDone2); t.putDouble("nrs", nextRandomStorm); t.putBoolean("s3", stormDone3); t.putInt("dil", dilemma); t.putLong("dilEnd", dilemmaEnd);
         t.putIntArray("dd", dilemmasDone.stream().mapToInt(Integer::intValue).toArray()); t.putString("end", ending);
         return t;
     }
 
     public void load(CompoundTag t) {
         chapter = t.getInt("ch"); chapterWeeks = t.getDouble("cw"); stormLevel = t.getInt("sl"); stormLeft = t.getDouble("sleft");
-        stormDone1 = t.getBoolean("s1"); stormDone2 = t.getBoolean("s2"); stormDone3 = t.getBoolean("s3"); dilemma = t.contains("dil") ? t.getInt("dil") : -1; dilemmaEnd = t.getLong("dilEnd");
+        stormDone1 = t.getBoolean("s1"); stormDone2 = t.getBoolean("s2"); if (t.contains("nrs")) nextRandomStorm = t.getDouble("nrs"); stormDone3 = t.getBoolean("s3"); dilemma = t.contains("dil") ? t.getInt("dil") : -1; dilemmaEnd = t.getLong("dilEnd");
         dilemmasDone.clear();
         for (int i : t.getIntArray("dd")) dilemmasDone.add(i);
         ending = t.getString("end");
     }
 
-    public void reset() { chapter = 0; chapterWeeks = 0; stormLevel = 0; stormLeft = 0; stormDone1 = stormDone2 = stormDone3 = false; dilemma = -1; dilemmasDone.clear(); ending = ""; }
+    public void reset() { nextRandomStorm = 10; chapter = 0; chapterWeeks = 0; stormLevel = 0; stormLeft = 0; stormDone1 = stormDone2 = stormDone3 = false; dilemma = -1; dilemmasDone.clear(); ending = ""; }
 }

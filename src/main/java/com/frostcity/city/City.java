@@ -561,8 +561,8 @@ public final class City extends SavedData {
         StringBuilder s = new StringBuilder("Неделя " + week + ". На улице " + Math.round(temperature()) + "°. Жителей " + Math.round(pop) + ". ");
         for (Res r : Res.values()) s.append(r.ru).append(' ').append(Math.round(stock[r.ordinal()])).append("; ");
         broadcast(s.toString(), ChatFormatting.WHITE);
-        // плановое похолодание сезона: каждую неделю на 1.5° холоднее, до −45
-        tempBase = Math.max(-45, tempBase - 1.5);
+        // плановое похолодание сезона (~3 месяца): каждую неделю-сутки на 0.25° холоднее, до −45
+        tempBase = Math.max(-45, tempBase - 0.25);
     }
 
     // ================================================================== сохранение
