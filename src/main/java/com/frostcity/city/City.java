@@ -42,6 +42,7 @@ public final class City extends SavedData {
         public double progress;       // 0..1 для ледолома/стройки/сноса
         public int variant;           // вариант постройки и зеркало
         public boolean prepared;      // мир под клеткой подготовлен (выровнен, заморожен)
+        public Hub hub;               // хаб на клетке (вместо района)
 
         public long key() { return Hex.key(q, r); }
 
@@ -51,6 +52,7 @@ public final class City extends SavedData {
             t.putDouble("dl", depLeft); t.putInt("di", district); t.putDouble("p", progress); t.putInt("v", variant);
             t.putBoolean("prep", prepared);
             if (pending != null) t.putString("pe", pending.name());
+            if (hub != null) t.putString("hub", hub.name());
             return t;
         }
 
@@ -61,6 +63,7 @@ public final class City extends SavedData {
             x.depLeft = t.getDouble("dl"); x.district = t.getInt("di"); x.progress = t.getDouble("p"); x.variant = t.getInt("v");
             x.prepared = t.getBoolean("prep");
             if (t.contains("pe")) x.pending = DType.valueOf(t.getString("pe"));
+            if (t.contains("hub")) try { x.hub = Hub.valueOf(t.getString("hub")); } catch (Exception ignored) {}
             return x;
         }
     }
@@ -112,6 +115,12 @@ public final class City extends SavedData {
     public String stewardName = "";
     public final Map<UUID, Double> merit = new HashMap<>();   // заслуги игроков (сдано на склад)
     long lastMs;
+    /** Изученные идеи: идея → путь (0/1). Текущее исследование. */
+    public final java.util.EnumMap<Idea, Integer> ideas = new java.util.EnumMap<>(Idea.class);
+    public Idea research;
+    public int researchWay;
+    public double researchProg;
+    public int teams;
     /** Общество: фракции, законы, Совет, выборы. */
     public final Society soc = new Society();
 
@@ -136,6 +145,8 @@ public final class City extends SavedData {
         genLevel = 1;
         java.util.Arrays.fill(trouble, 0);
         soc.reset();
+        ideas.clear();
+        research = null;
         stock[Res.FUEL.ordinal()] = 6000;
         stock[Res.FOOD.ordinal()] = 5000;
         stock[Res.MATERIALS.ordinal()] = 2500;
@@ -259,6 +270,7 @@ public final class City extends SavedData {
         if (type != DType.EXTRACTION && t.dep != Dep.NONE) { say(p, "На залежи ставят только добывающий район.", ChatFormatting.RED); return; }
         District near = adjacentDistrict(t, type);
         int stamps = near != null ? type.stamps / 2 : type.stamps, prefabs = near != null ? type.prefabs / 2 : type.prefabs;
+        if (way(Idea.PREFABS2) == 1) prefabs = (int) (prefabs * 0.7);
         if (!pay(p, stamps, prefabs)) return;
         if (near != null) { near.tiles.add(t.key()); t.district = near.id; }
         else newDistrict(t, type);
@@ -269,13 +281,71 @@ public final class City extends SavedData {
         broadcast((near != null ? "Расширение: " + near.name : "Новый район: " + type.ru.toLowerCase()) + " — стройка на клетке " + t.q + ":" + t.r, ChatFormatting.GOLD);
     }
 
+    public int way(Idea i) { Integer w = ideas.get(i); return w == null ? -1 : w; }
+
+    public boolean hubOpen(Hub h) { return h.need == null || ideas.containsKey(h.need); }
+
+    public void buildHub(ServerPlayer p, Tile t, Hub h) {
+        if (t == null || t.state != TState.CLEAR || t.dep != Dep.NONE) { say(p, "Хаб ставят на расчищенную клетку без залежи.", ChatFormatting.RED); return; }
+        if (!hubOpen(h)) { say(p, "Сначала нужна идея «" + h.need.ru + "».", ChatFormatting.RED); return; }
+        if (!pay(p, h.stamps, h.prefabs)) return;
+        t.hub = h;
+        t.pending = null;
+        t.state = TState.BUILDING;
+        t.progress = 0;
+        setDirty();
+        broadcast("Стройка хаба: " + h.ru + " на клетке " + t.q + ":" + t.r, ChatFormatting.GOLD);
+    }
+
+    public void startResearch(ServerPlayer p, Idea i, int w) {
+        if (research != null) { say(p, "Уже идёт исследование: " + research.ru, ChatFormatting.RED); return; }
+        if (ideas.containsKey(i)) { say(p, "Идея уже воплощена.", ChatFormatting.RED); return; }
+        if (i.need != null && !ideas.containsKey(i.need)) { say(p, "Сначала: «" + i.need.ru + "».", ChatFormatting.RED); return; }
+        if (stock[Res.HEATSTAMPS.ordinal()] < i.stamps) { say(p, "Нужно " + i.stamps + " теплоталонов.", ChatFormatting.RED); return; }
+        stock[Res.HEATSTAMPS.ordinal()] -= i.stamps;
+        research = i;
+        researchWay = w & 1;
+        researchProg = 0;
+        setDirty();
+        broadcast("Исследование: «" + i.ru + "» — путь «" + i.ways[researchWay][0] + "».", ChatFormatting.AQUA);
+    }
+
+    void finishResearch() {
+        Idea i = research;
+        ideas.put(i, researchWay);
+        for (Faction f : Faction.values()) soc.trust.put(f, Society.clamp(soc.trust.get(f) + i.fit(researchWay, f) * 3.0));
+        for (int k = 0; k < 3; k++) soc.zeit[k] = Math.max(-100, Math.min(100, soc.zeit[k] + i.axes[researchWay][k] * 4));
+        genLevel = 1 + (ideas.containsKey(Idea.GEN2) ? 1 : 0) + (ideas.containsKey(Idea.GEN3) ? 1 : 0);
+        broadcast("Идея воплощена: «" + i.ru + "» (" + i.ways[researchWay][0] + "). " + i.ways[researchWay][1], ChatFormatting.AQUA);
+        research = null;
+    }
+
+    public int hubCount(Hub h) {
+        int n = 0;
+        for (Tile t : tiles.values()) if (t.hub == h && t.state == TState.BUILT) n++;
+        return n;
+    }
+
+    boolean nearHub(Tile t, Hub h) {
+        for (int[] n : Hex.NEIGH) {
+            Tile o = tile(t.q + n[0], t.r + n[1]);
+            if (o != null && o.hub == h && o.state == TState.BUILT) return true;
+        }
+        return false;
+    }
+
     public void demolish(ServerPlayer p, Tile t) {
         if (t == null || (t.state != TState.BUILT && t.state != TState.BUILDING)) return;
         District d = districtOf(t);
-        if (d == null || d.type == DType.GENERATOR) { say(p, "Генератор не сносят.", ChatFormatting.RED); return; }
-        stock[Res.PREFABS.ordinal()] += d.type.prefabs / 3.0;
-        d.tiles.remove((Long) t.key());
-        if (d.tiles.isEmpty()) districts.remove(d.id);
+        if (t.hub != null) {
+            stock[Res.PREFABS.ordinal()] += t.hub.prefabs / 3.0;
+            t.hub = null;
+        } else {
+            if (d == null || d.type == DType.GENERATOR) { say(p, "Генератор не сносят.", ChatFormatting.RED); return; }
+            stock[Res.PREFABS.ordinal()] += d.type.prefabs / 3.0;
+            d.tiles.remove((Long) t.key());
+            if (d.tiles.isEmpty()) districts.remove(d.id);
+        }
         t.district = 0;
         t.pending = null;
         t.state = TState.DEMOLISH;
@@ -320,39 +390,60 @@ public final class City extends SavedData {
         workNeed = 0;
         heatDemand = 0;
         shelter = 0;
+        teams = 0;
         double upkeep = 0;
+        double cf = coldFactor() * e.heatMul;
+        int ins = way(Idea.INSULATION), gh = way(Idea.GREENHOUSE2), mn = way(Idea.MINES2), pf = way(Idea.PREFABS2), tm = way(Idea.TEAMS2);
         for (Tile t : tiles.values()) {
             if (t.state == TState.BREAKING) workNeed += BREAK_WORKERS;
             if (t.state == TState.BUILDING || t.state == TState.DEMOLISH) workNeed += BUILD_WORKERS;
             if (t.state != TState.BUILT) continue;
+            if (t.hub != null) {
+                workNeed += t.hub.workers * (t.hub == Hub.WATCH && way(Idea.WATCH) == 1 ? 0.6 : 1);
+                heatDemand += t.hub.heat * cf;
+                upkeep += t.hub.upkeep;
+                continue;
+            }
             District d = districtOf(t);
             if (d == null) continue;
-            workNeed += d.type.workers;
-            heatDemand += d.type.heat;
-            upkeep += d.type.upkeep;
-            if (d.type == DType.HOUSING) shelter += DType.SHELTER;
+            double heat = d.type.heat, up = d.type.upkeep, wk = d.type.workers;
+            if (d.type == DType.HOUSING) { shelter += DType.SHELTER; if (ins == 0) heat *= 0.75; if (ins == 1) { heat *= 0.8; up *= 0.8; } }
+            if (d.type == DType.FOOD && gh == 1) heat *= 0.7;
+            if (d.type == DType.EXTRACTION && mn == 1) wk *= 0.8;
+            if (d.type == DType.LOGISTICS) teams += (int) (DType.TEAMS * (tm == 0 ? 1.5 : tm == 1 ? 1.3 : 1));
+            if (nearHub(t, Hub.HEATING)) heat *= 0.7;
+            if (nearHub(t, Hub.MAINTENANCE)) up *= 0.6;
+            workNeed += wk;
+            heatDemand += heat * cf;
+            upkeep += up;
         }
-        heatDemand *= coldFactor() * e.heatMul;
         shelter *= e.shelterMul;
         workEff = workNeed <= 0 ? 1 : Math.min(1, workforce / workNeed);
         boolean fuel = stock[Res.FUEL.ordinal()] > 0;
-        fuelBurn = genBurn(genPower, genLevel);
-        heatSupply = fuel ? genHeat(genPower, genLevel) : 0;
+        int g2 = way(Idea.GEN2), g3 = way(Idea.GEN3);
+        double heatK = (g2 == 0 ? 1.1 : 1) * (g3 == 0 ? 1.1 : 1), burnK = (g2 == 1 ? 0.9 : 1) * (g3 == 1 ? 0.9 : 1) * (hubCount(Hub.FUEL) > 0 ? 0.95 : 1);
+        fuelBurn = genBurn(genPower, genLevel) * burnK;
+        heatSupply = fuel ? genHeat(genPower, genLevel) * heatK : 0;
         rate[Res.FUEL.ordinal()] -= fuel ? fuelBurn : 0;
         heatRatio = heatDemand <= 0 ? 1 : Math.min(1, heatSupply / heatDemand);
         double warm = 0.4 + 0.6 * heatRatio;          // в холодных цехах работа идёт хуже
         for (Tile t : tiles.values()) {
-            if (t.state != TState.BUILT) continue;
+            if (t.state != TState.BUILT || t.hub != null) continue;
             District d = districtOf(t);
             if (d == null) continue;
             double k = workEff * warm;
             switch (d.type) {
-                case FOOD -> rate[Res.FOOD.ordinal()] += DType.FOOD_OUT * k;
-                case EXTRACTION -> { if (t.dep.res != null && t.depLeft > 0) rate[t.dep.res.ordinal()] += t.dep.perWeek * k; }
+                case FOOD -> rate[Res.FOOD.ordinal()] += DType.FOOD_OUT * k * (gh == 0 ? 1.3 : gh == 1 ? 1.2 : 1);
+                case EXTRACTION -> {
+                    if (t.dep.res != null && t.depLeft > 0) {
+                        double m = (mn == 0 ? 1.3 : mn == 1 ? 1.2 : 1) * (nearHub(t, Hub.FUEL) ? 1.2 : 1) * (t.dep == Dep.PREFABS && pf == 1 ? 1.5 : 1);
+                        rate[t.dep.res.ordinal()] += t.dep.perWeek * k * m;
+                    }
+                }
                 case INDUSTRIAL -> {
                     if (stock[Res.MATERIALS.ordinal()] > 0) {
                         if (d.mode == 0) rate[Res.GOODS.ordinal()] += DType.GOODS_OUT * k;
-                        else rate[Res.PREFABS.ordinal()] += DType.PREFAB_OUT * k;
+                        else rate[Res.PREFABS.ordinal()] += DType.PREFAB_OUT * k * (pf == 0 ? 1.4 : 1);
                     }
                 }
                 default -> {}
@@ -384,8 +475,9 @@ public final class City extends SavedData {
                 }
                 case BUILDING -> {
                     DType ty = t.pending == null ? DType.HOUSING : t.pending;
-                    t.progress += dw * daysPerWeek / ty.days * workEff;
-                    if (t.progress >= 1) { t.progress = 1; if (Builder.buildDone(l, this, t)) { t.state = TState.BUILT; t.pending = null; District d = districtOf(t); broadcast("Построено: " + (d != null ? d.name : ty.ru) + " (клетка " + t.q + ":" + t.r + ")", ChatFormatting.GREEN); } }
+                    int days = t.hub != null ? t.hub.days : ty.days;
+                    t.progress += dw * daysPerWeek / days * workEff;
+                    if (t.progress >= 1) { t.progress = 1; if (Builder.buildDone(l, this, t)) { t.state = TState.BUILT; t.pending = null; District d = districtOf(t); broadcast("Построено: " + (t.hub != null ? t.hub.ru : d != null ? d.name : ty.ru) + " (клетка " + t.q + ":" + t.r + ")", ChatFormatting.GREEN); } }
                 }
                 case DEMOLISH -> {
                     t.progress += dw * daysPerWeek / 0.5;
@@ -405,6 +497,10 @@ public final class City extends SavedData {
                 t.depLeft -= t.dep.perWeek * workEff * dw;
                 if (t.depLeft <= 0) { t.depLeft = 0; broadcast("Залежь на клетке " + t.q + ":" + t.r + " выработана.", ChatFormatting.YELLOW); }
             }
+        }
+        if (research != null) {
+            researchProg += dw / (research.weeks * (hubCount(Hub.INSTITUTE) > 0 ? 0.5 : 1));
+            if (researchProg >= 1) finishResearch();
         }
         troubles(dw);
         soc.tick(this, l.getServer(), dw);
@@ -428,8 +524,8 @@ public final class City extends SavedData {
         target[0] = clamp((100 * (1 - heatRatio) * 1.2 + 100 * homeless * 0.8) * e.coldMul + e.coldAdd);
         target[1] = clamp(100 * (1 - food) * 1.3);
         target[2] = clamp(100 * (1 - goods) * 0.8 + 100 * (1 - mats) * 0.6 + 40 * homeless + e.squalorAdd);
-        target[3] = clamp((trouble[0] + trouble[2]) * 0.5 * e.diseaseMul + e.diseaseAdd);
-        target[4] = clamp(((trouble[1] + trouble[2]) * 0.55 + soc.tension * 0.2) * e.crimeMul + e.crimeAdd);
+        target[3] = clamp((trouble[0] + trouble[2]) * 0.5 * e.diseaseMul * (way(Idea.MEDICAL) == 0 ? 0.95 : 1) + e.diseaseAdd - 10 * Math.min(3, hubCount(Hub.MEDICAL)));
+        target[4] = clamp(((trouble[1] + trouble[2]) * 0.55 + soc.tension * 0.2) * e.crimeMul * (way(Idea.WATCH) == 0 ? 0.95 : 1) + e.crimeAdd - 12 * Math.min(3, hubCount(Hub.WATCH)));
         double k = Math.min(1, dw * 3.5);
         for (int i = 0; i < 5; i++) trouble[i] += (target[i] - trouble[i]) * k;
         // люди: смерти от холода, голода, болезней; прирост, когда спокойно
@@ -487,6 +583,10 @@ public final class City extends SavedData {
         merit.forEach((k, v) -> m.putDouble(k.toString(), v));
         t.put("merit", m);
         t.put("soc", soc.save());
+        CompoundTag id = new CompoundTag();
+        ideas.forEach((k, v) -> id.putInt(k.name(), v));
+        t.put("ideas", id);
+        if (research != null) { t.putString("res", research.name()); t.putInt("resW", researchWay); t.putDouble("resP", researchProg); }
         return t;
     }
 
@@ -515,6 +615,9 @@ public final class City extends SavedData {
             try { c.merit.put(UUID.fromString(k), m.getDouble(k)); } catch (Exception e) { FrostCity.LOG.warn("bad merit key {}", k); }
         }
         c.soc.load(t.getCompound("soc"));
+        CompoundTag id = t.getCompound("ideas");
+        for (String k : id.getAllKeys()) try { c.ideas.put(Idea.valueOf(k), id.getInt(k)); } catch (Exception ignored) {}
+        if (t.contains("res")) try { c.research = Idea.valueOf(t.getString("res")); c.researchWay = t.getInt("resW"); c.researchProg = t.getDouble("resP"); } catch (Exception ignored) {}
         return c;
     }
 }

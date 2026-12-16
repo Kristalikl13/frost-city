@@ -179,6 +179,7 @@ def main():
         "key.frostcity.map": "Карта города",
         "key.frostcity.hud": "Панель города вкл/выкл",
         "key.frostcity.council": "Зал Совета",
+        "key.frostcity.ideas": "Древо идей",
     }
     en = {
         "itemGroup.frostcity": "Frost City",
@@ -191,6 +192,7 @@ def main():
         "key.frostcity.map": "City map",
         "key.frostcity.hud": "Toggle city panel",
         "key.frostcity.council": "Council hall",
+        "key.frostcity.ideas": "Idea tree",
     }
     wjson("lang/ru_ru.json", ru)
     wjson("lang/en_us.json", en)

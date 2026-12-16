@@ -217,7 +217,8 @@ public final class Society {
         for (double v : c.trouble) tr += v;
         tr /= 5;
         deathBuf *= Math.max(0, 1 - dw * 2);
-        double target = tr * 0.6 + (100 - avgTrust()) * 0.25 + e.tension + deathBuf * e.deathTension + promises.size() * 2;
+        double target = tr * 0.6 + (100 - avgTrust()) * 0.25 + e.tension + deathBuf * e.deathTension + promises.size() * 2
+                - 6 * Math.min(3, c.hubCount(Hub.COMM)) - (c.way(Idea.MAINTENANCE) == 1 ? 2 : 0);
         target = Math.max(0, Math.min(100, target));
         tension += (target - tension) * Math.min(1, dw * 4);
         // недоверие Совета
@@ -304,7 +305,8 @@ public final class Society {
         double tr = 0;
         for (double v : c.trouble) tr += v;
         tr /= 5;
-        for (Faction f : Faction.values()) trust.put(f, clamp(trust.get(f) + (55 - trust.get(f)) * 0.12 - tr * 0.12 - tension * 0.05));
+        double bonusTrust = c.way(Idea.COMMS) == 1 ? 2 : 0;
+        for (Faction f : Faction.values()) trust.put(f, clamp(trust.get(f) + (55 - trust.get(f)) * 0.12 - tr * 0.12 - tension * 0.05 + bonusTrust));
         // обещания
         for (var it = promises.entrySet().iterator(); it.hasNext(); ) {
             var p = it.next();

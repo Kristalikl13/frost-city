@@ -856,6 +856,168 @@ ALL.update({"food_0": lambda: food(0), "food_1": lambda: food(1), "coal_mine": c
             "materials_yard": materials_yard, "salvage_site": salvage_site, "factory": factory, "logistics": logistics})
 
 
+# ================================================================== ХАБЫ
+def plaza(p, m=("polished_andesite", "stone_bricks", "andesite")):
+    ground(p)
+    for x, z in CELL:
+        e = edge(x, z)
+        if e > 3.5:
+            p.b(x, 0, z, m[(x * 3 + z * 7) % len(m)] if math.hypot(x, z) < 14 else "snow_block")
+            p.b(x, 1, z, "air")
+
+
+def hub_heating():
+    p = P(601)
+    plaza(p)
+    p.cyl(0, 0, 6, 1, 12, lambda x, y, z: "waxed_exposed_cut_copper" if y % 4 == 0 else "bricks", hollow=True, inner="air")
+    for k in range(8):
+        a = k / 8 * 2 * math.pi
+        for y in (4, 5, 8, 9):
+            p.b(round(math.cos(a) * 6), y, round(math.sin(a) * 6), "iron_bars")
+            p.b(round(math.cos(a) * 5), y, round(math.sin(a) * 5), "magma_block")
+    p.cyl(0, 0, 6.6, 13, 13, "polished_blackstone_bricks", hollow=False)
+    p.cyl(0, 0, 3, 14, 22, lambda x, y, z: "bricks" if y % 3 else "stone_bricks", hollow=True, inner="air")
+    p.b(0, 22, 0, "hay_block"); p.b(0, 23, 0, "campfire[lit=true,signal_fire=true]")
+    for k in range(6):
+        a = k / 6 * 2 * math.pi + math.pi / 6
+        for i in range(7, 18):
+            x, z = round(math.cos(a) * i), round(math.sin(a) * i)
+            if not inside(x, z) or edge(x, z) < 1.5:
+                break
+            p.b(x, 3, z, "waxed_exposed_copper"); p.b(x, 4, z, "waxed_exposed_copper")
+            if i % 4 == 0:
+                p.b(x, 1, z, "polished_blackstone_wall"); p.b(x, 2, z, "polished_blackstone_wall")
+    snow_roofs(p, 0.3)
+    return p
+
+
+def hub_institute():
+    p = P(602)
+    plaza(p)
+    tenement(p, -11, -9, 11, 3, floors=3, axis="x", wall=("mud_bricks", "mud_brick"), door_side="south", chimneys=2)
+    # колонны портика
+    for x in range(-6, 7, 3):
+        for y in range(1, 9):
+            p.b(x, y, 5, "quartz_pillar")
+    p.box(-7, 9, 4, 7, 9, 6, "smooth_quartz")
+    # купол обсерватории
+    p.cyl(0, -3, 5, 20, 20, "polished_deepslate", hollow=False)
+    for y in range(21, 27):
+        r = math.sqrt(max(0, 25 - (y - 20) ** 2))
+        p.cyl(0, -3, r, y, y, "waxed_oxidized_copper" if (y % 2) else "waxed_weathered_copper", hollow=True, inner="air")
+    for y in range(22, 28):
+        p.b(1, y, -3, "iron_bars")
+    p.b(0, 27, -3, "lightning_rod")
+    snow_roofs(p, 0.3)
+    return p
+
+
+def hub_medical():
+    p = P(603)
+    plaza(p)
+    tenement(p, -13, -10, 13, -2, floors=3, axis="x", wall=("white_terracotta", "white_terracotta"), roof="dark_oak", door_side="south", chimneys=3)
+    tenement(p, -13, 2, -4, 11, floors=2, axis="z", wall=("white_terracotta", "white_terracotta"), roof="dark_oak", door_side="east", chimneys=1)
+    # зелёный фонарь-знак над входом
+    p.b(0, 9, -1, "green_stained_glass"); p.b(0, 10, -1, "sea_lantern"); p.b(0, 11, -1, "green_stained_glass")
+    # сани скорой помощи
+    for x in range(4, 9):
+        p.b(x, 1, 6, "white_concrete"); p.b(x, 2, 6, "white_concrete" if x != 6 else "green_concrete")
+    p.b(9, 1, 6, "iron_bars")
+    snow_roofs(p, 0.35)
+    return p
+
+
+def hub_watch():
+    p = P(604)
+    plaza(p)
+    tenement(p, -13, 0, 3, 10, floors=2, axis="x", wall=("deepslate_bricks", "deepslate_brick"), door_side="north", chimneys=2)
+    # сторожевая башня с прожектором
+    for y in range(1, 22):
+        for dx, dz in ((-2, -2), (2, -2), (-2, 2), (2, 2)):
+            p.b(8 + dx, y, -6 + dz, "polished_blackstone_bricks" if y % 5 else "iron_block")
+    p.box(5, 22, -9, 11, 22, -3, "polished_blackstone_bricks")
+    p.box(5, 23, -9, 11, 23, -3, "iron_bars", hollow=True)
+    p.box(7, 23, -7, 9, 24, -5, "air")
+    p.b(8, 23, -6, "sea_lantern"); p.b(8, 24, -6, "iron_trapdoor[facing=north,half=bottom,open=false]")
+    p.box(6, 25, -8, 10, 25, -4, "deepslate_tile_slab[type=bottom]")
+    for y in range(1, 22):
+        p.b(8, y, -9, "ladder[facing=north]") if False else None
+    snow_roofs(p, 0.3)
+    return p
+
+
+def hub_maintenance():
+    p = P(605)
+    plaza(p, ("gravel", "andesite", "cobblestone"))
+    x0, x1, z0, z1, h = -12, 6, -10, 4, 7
+    p.box(x0, 1, z0, x1, h, z1, "bricks", hollow=True)
+    p.box(x0 + 1, 1, z0 + 1, x1 - 1, h, z1 - 1, "air")
+    for x in range(x0, x1 + 1):
+        for z in range(z0, z1 + 1):
+            d = abs(z - (z0 + z1) / 2) / ((z1 - z0) / 2 + 0.5)
+            p.b(x, h + int(round(3 * math.sqrt(max(0, 1 - d * d)))), z, "waxed_weathered_cut_copper" if x % 4 == 0 else "deepslate_tiles")
+    for gx in (-8, -1):
+        for dx in (-2, -1, 0, 1, 2):
+            for y in range(1, 6):
+                p.b(gx + dx, y, z1, "air")
+    for x in range(x0 + 2, x1 - 1, 3):
+        p.b(x, 1, z0 + 2, "anvil[facing=north]"); p.b(x, 1, z0 + 3, "smithing_table"); p.b(x + 1, 1, z0 + 2, "grindstone[face=floor,facing=north]")
+    gantry(p, 7, 14, 4, 10)
+    heap(p, 10, -8, 3, 2, ("iron_block", "chain", "iron_bars", "anvil", "exposed_copper"))
+    snow_roofs(p, 0.3)
+    return p
+
+
+def hub_fuel():
+    p = P(606)
+    plaza(p, ("gravel", "andesite", "coal_block"))
+    tank(p, -8, -6, 5, 9)
+    tank(p, 5, -8, 4, 8)
+    tank(p, -6, 8, 4, 7)
+    # угольный бункер на опорах
+    for x in range(3, 13):
+        for z in range(2, 10):
+            p.b(x, 7, z, "polished_deepslate")
+            if 4 <= x <= 11 and 3 <= z <= 8:
+                p.b(x, 8, z, "coal_block")
+                if 5 <= x <= 10 and 4 <= z <= 7:
+                    p.b(x, 9, z, "coal_block")
+    for x, z in ((3, 2), (12, 2), (3, 9), (12, 9)):
+        for y in range(1, 7):
+            p.b(x, y, z, "iron_block")
+    pipe(p, [(-3, 2, -6), (1, 2, -8)])
+    pipe(p, [(-6, 2, 4), (-6, 2, -1)])
+    snow_roofs(p, 0.3)
+    return p
+
+
+def hub_comm():
+    p = P(607)
+    plaza(p)
+    tenement(p, -13, -3, 2, 9, floors=3, axis="x", wall=("bricks", "brick"), door_side="north", chimneys=2)
+    # радиомачта с громкоговорителями
+    mx, mz = 8, -6
+    for y in range(1, 34):
+        for dx, dz in ((-1, -1), (1, -1), (-1, 1), (1, 1)):
+            if y < 34 - y // 12:
+                p.b(mx + dx, y, mz + dz, "iron_bars" if y % 3 else "iron_block")
+        p.b(mx, y, mz, "chain" if y % 2 else "iron_bars")
+    p.b(mx, 34, mz, "lightning_rod")
+    for y in (14, 22):
+        for dx, dz in ((2, 0), (-2, 0), (0, 2), (0, -2)):
+            p.b(mx + dx, y, mz + dz, "bell[attachment=single_wall,facing=" + ("east" if dx > 0 else "west" if dx < 0 else "south" if dz > 0 else "north") + "]")
+    # растяжки
+    for dx, dz in ((6, 0), (-6, 0), (0, 6), (0, -5)):
+        p.line((mx, 30, mz), (mx + dx, 1, mz + dz), "chain")
+        p.b(mx + dx, 1, mz + dz, "polished_blackstone_bricks")
+    snow_roofs(p, 0.3)
+    return p
+
+
+ALL.update({"hub_heating": hub_heating, "hub_institute": hub_institute, "hub_medical": hub_medical, "hub_watch": hub_watch,
+            "hub_maintenance": hub_maintenance, "hub_fuel": hub_fuel, "hub_comm": hub_comm})
+
+
 def write(p, name):
     os.makedirs(OUT, exist_ok=True)
     pal, idx, rows = [], {}, []

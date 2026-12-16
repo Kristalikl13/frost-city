@@ -98,7 +98,7 @@ public final class Net {
     }
 
     public static final class TileInfo {
-        public int q, r, state, dep, district, dtype, mode;
+        public int q, r, state, dep, district, dtype, mode, hub = -1;
         public float progress, depLeft;
         public String dname = "";
     }
@@ -107,23 +107,31 @@ public final class Net {
         public int radius;
         public boolean canAct;
         public final List<TileInfo> tiles = new ArrayList<>();
+        public final int[] ideas = new int[com.frostcity.city.Idea.values().length];   // −1 — нет, иначе путь
+        public int research = -1, researchWay, teams;
+        public float researchProg;
+        public boolean institute;
 
         void write(FriendlyByteBuf b) {
+            for (int v : ideas) b.writeByte(v);
+            b.writeVarInt(research); b.writeVarInt(researchWay); b.writeFloat(researchProg); b.writeVarInt(teams); b.writeBoolean(institute);
             b.writeVarInt(radius); b.writeBoolean(canAct); b.writeVarInt(tiles.size());
             for (TileInfo t : tiles) {
                 b.writeVarInt(t.q); b.writeVarInt(t.r); b.writeByte(t.state); b.writeByte(t.dep); b.writeVarInt(t.district);
-                b.writeByte(t.dtype); b.writeByte(t.mode); b.writeFloat(t.progress); b.writeFloat(t.depLeft); b.writeUtf(t.dname);
+                b.writeByte(t.dtype); b.writeByte(t.mode); b.writeFloat(t.progress); b.writeFloat(t.depLeft); b.writeUtf(t.dname); b.writeByte(t.hub);
             }
         }
 
         static MapData read(FriendlyByteBuf b) {
             MapData m = new MapData();
+            for (int i = 0; i < m.ideas.length; i++) m.ideas[i] = b.readByte();
+            m.research = b.readVarInt(); m.researchWay = b.readVarInt(); m.researchProg = b.readFloat(); m.teams = b.readVarInt(); m.institute = b.readBoolean();
             m.radius = b.readVarInt(); m.canAct = b.readBoolean();
             int n = b.readVarInt();
             for (int i = 0; i < n; i++) {
                 TileInfo t = new TileInfo();
                 t.q = b.readVarInt(); t.r = b.readVarInt(); t.state = b.readByte(); t.dep = b.readByte(); t.district = b.readVarInt();
-                t.dtype = b.readByte(); t.mode = b.readByte(); t.progress = b.readFloat(); t.depLeft = b.readFloat(); t.dname = b.readUtf();
+                t.dtype = b.readByte(); t.mode = b.readByte(); t.progress = b.readFloat(); t.depLeft = b.readFloat(); t.dname = b.readUtf(); t.hub = b.readByte();
                 m.tiles.add(t);
             }
             return m;
@@ -140,6 +148,14 @@ public final class Net {
         MapData m = new MapData();
         m.radius = c.radius;
         m.canAct = c.canAct(p);
+        java.util.Arrays.fill(m.ideas, -1);
+        c.ideas.forEach((k, v) -> m.ideas[k.ordinal()] = v);
+        m.research = c.research == null ? -1 : c.research.ordinal();
+        m.researchWay = c.researchWay;
+        m.researchProg = (float) c.researchProg;
+        c.compute();
+        m.teams = c.teams;
+        m.institute = c.hubCount(com.frostcity.city.Hub.INSTITUTE) > 0;
         for (City.Tile t : c.tiles.values()) {
             TileInfo i = new TileInfo();
             i.q = t.q; i.r = t.r; i.state = t.state.ordinal(); i.dep = t.dep.ordinal(); i.district = t.district;
@@ -150,13 +166,14 @@ public final class Net {
             i.dname = d == null ? "" : d.name;
             i.progress = (float) t.progress;
             i.depLeft = (float) t.depLeft;
+            i.hub = t.hub == null ? -1 : t.hub.ordinal();
             m.tiles.add(i);
         }
         CH.send(PacketDistributor.PLAYER.with(() -> p), m);
     }
 
     // ------------------------------------------------------------------ приказ с карты (клиент → сервер)
-    public static final int A_BREAK = 1, A_BUILD = 2, A_DEMOLISH = 3, A_MODE = 4, A_POWER = 5;
+    public static final int A_BREAK = 1, A_BUILD = 2, A_DEMOLISH = 3, A_MODE = 4, A_POWER = 5, A_HUB = 6, A_RESEARCH = 7;
 
     public record MapAct(int action, int q, int r, int arg) {
         void write(FriendlyByteBuf b) { b.writeVarInt(action); b.writeVarInt(q); b.writeVarInt(r); b.writeVarInt(arg); }
@@ -180,6 +197,8 @@ public final class Net {
                     case A_DEMOLISH -> city.demolish(p, t);
                     case A_MODE -> city.toggleMode(p, t);
                     case A_POWER -> city.power(p, arg);
+                    case A_HUB -> { if (arg >= 0 && arg < com.frostcity.city.Hub.values().length) city.buildHub(p, t, com.frostcity.city.Hub.values()[arg]); }
+                    case A_RESEARCH -> { if (q >= 0 && q < com.frostcity.city.Idea.values().length) city.startResearch(p, com.frostcity.city.Idea.values()[q], r); }
                     default -> {}
                 }
                 sendMap(p);

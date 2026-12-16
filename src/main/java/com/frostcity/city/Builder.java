@@ -170,7 +170,7 @@ public final class Builder {
             if (b[0] <= 0) break;
             switch (t.state) {
                 case BREAKING -> breakTo(l, c, t, t.progress, b);
-                case BUILDING -> { if (t.pending != null) buildTo(l, c, t, t.pending, t.progress, b); }
+                case BUILDING -> { if (t.pending != null || t.hub != null) buildTo(l, c, t, t.pending, t.progress, b); }
                 case DEMOLISH -> clearTo(l, c, t, t.progress, b);
                 default -> {}
             }
@@ -219,7 +219,7 @@ public final class Builder {
 
     /** Поставить первые p·N блоков постройки (снизу вверх). */
     static boolean buildTo(ServerLevel l, City c, City.Tile t, DType type, double p, int[] b) {
-        Tiles.Template tp = Tiles.get(l.getServer(), Tiles.nameFor(t, type));
+        Tiles.Template tp = Tiles.get(l.getServer(), t.hub != null ? "hub_" + t.hub.name().toLowerCase(java.util.Locale.ROOT) : Tiles.nameFor(t, type));
         int n = tp.size();
         int target = (int) Math.min(n, Math.ceil(p * n));
         int done = DONE.getOrDefault(t.key(), 0);

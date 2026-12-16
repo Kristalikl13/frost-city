@@ -4,6 +4,7 @@ import com.frostcity.city.City;
 import com.frostcity.city.DType;
 import com.frostcity.city.Dep;
 import com.frostcity.city.Hex;
+import com.frostcity.city.Hub;
 import com.frostcity.net.Net;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.components.Button;
@@ -66,7 +67,10 @@ public class MapScreen extends Screen {
         clearWidgets();
         Net.MapData m = ClientState.map;
         Net.TileInfo t = selected();
-        if (m == null || t == null) return;
+        if (m == null) return;
+        addRenderableWidget(Button.builder(Component.literal("Идеи (J)"), bb -> minecraft.setScreen(new IdeasScreen())).bounds(width - panelW() + 6, height - 24, 70, 18).build());
+        addRenderableWidget(Button.builder(Component.literal("Совет (K)"), bb -> ClientState.openCouncil()).bounds(width - 74, height - 24, 68, 18).build());
+        if (t == null) return;
         int x = width - panelW() + 6, w = panelW() - 12;
         int y = 118;
         City.TState st = City.TState.values()[t.state];
@@ -80,14 +84,22 @@ public class MapScreen extends Screen {
                 if (dep != (d == DType.EXTRACTION)) continue;
                 boolean expand = adjacentType(t, d);
                 int stp = expand ? d.stamps / 2 : d.stamps, pf = expand ? d.prefabs / 2 : d.prefabs;
-                add(x, y, w, (expand ? "Расширить: " : "") + d.ru + " (" + stp + " тал., " + pf + " преф.)", can, () -> act(Net.A_BUILD, d.ordinal()));
-                y += 22;
+                add(x, y, w, (expand ? "Расширить: " : "") + d.ru + " (" + stp + "/" + pf + ")", can, () -> act(Net.A_BUILD, d.ordinal()), 14);
+                y += 15;
+            }
+            if (!dep) {
+                y += 3;
+                for (Hub h : Hub.values()) {
+                    if (h.need != null && m.ideas[h.need.ordinal()] < 0) continue;
+                    add(x, y, w, "Хаб: " + h.ru + " (" + h.stamps + "/" + h.prefabs + ")", can, () -> act(Net.A_HUB, h.ordinal()), 14);
+                    y += 15;
+                }
             }
         } else if (t.dtype == DType.GENERATOR.ordinal()) {
             add(x, y, w / 2 - 2, "Слабее", can, () -> act(Net.A_POWER, -1));
             add(x + w / 2 + 2, y, w / 2 - 2, "Сильнее", can, () -> act(Net.A_POWER, 1));
         } else if (st == City.TState.BUILT || st == City.TState.BUILDING) {
-            if (t.dtype == DType.INDUSTRIAL.ordinal()) {
+            if (t.hub < 0 && t.dtype == DType.INDUSTRIAL.ordinal()) {
                 add(x, y, w, "Делать: " + (t.mode == 0 ? "префабы" : "товары"), can, () -> act(Net.A_MODE, 0));
                 y += 22;
             }
@@ -103,8 +115,12 @@ public class MapScreen extends Screen {
         return false;
     }
 
-    private void add(int x, int y, int w, String s, boolean active, Runnable r) {
-        Button b = Button.builder(Component.literal(s), bb -> r.run()).bounds(x, y, w, 20).build();
+    private int hubRow;
+
+    private void add(int x, int y, int w, String s, boolean active, Runnable r) { add(x, y, w, s, active, r, 20); }
+
+    private void add(int x, int y, int w, String s, boolean active, Runnable r, int h) {
+        Button b = Button.builder(Component.literal(s), bb -> r.run()).bounds(x, y, w, h).build();
         b.active = active;
         addRenderableWidget(b);
     }
@@ -118,7 +134,7 @@ public class MapScreen extends Screen {
             case CLEAR: return t.dep != Dep.NONE.ordinal() ? 0xFFB8A890 : 0xFFD8D0C0;
             case DEMOLISH: return 0xFF707070;
             default: {
-                int c = t.dtype >= 0 ? DType.values()[t.dtype].color : 0x888888;
+                int c = t.hub >= 0 ? Hub.COLOR : t.dtype >= 0 ? DType.values()[t.dtype].color : 0x888888;
                 if (st == City.TState.BUILDING) c = mix(c, 0x404040, 0.45F);
                 return 0xFF000000 | c;
             }
@@ -179,6 +195,7 @@ public class MapScreen extends Screen {
             String lbl = "";
             int lc = 0xFFFFFF;
             if (t.dtype >= 0 && st != City.TState.ICE) lbl = DType.values()[t.dtype].letter;
+            if (t.hub >= 0) lbl = Hub.values()[t.hub].tag;
             if (t.dep != Dep.NONE.ordinal() && (st == City.TState.ICE || st == City.TState.CLEAR || st == City.TState.BREAKING)) { lbl = Dep.values()[t.dep].tag; lc = 0x202020; }
             if (st == City.TState.ICE && t.dep == Dep.NONE.ordinal()) lbl = "";
             if (!lbl.isEmpty()) {
@@ -222,7 +239,13 @@ public class MapScreen extends Screen {
                 g.drawString(font, "Осталось " + CityHud.num(t.depLeft) + ", " + CityHud.num(dp.perWeek) + "/нед", px + 6, y, 0xFFA09880);
                 y += 12;
             }
-            if (!t.dname.isEmpty()) {
+            if (t.hub >= 0) {
+                Hub h = Hub.values()[t.hub];
+                g.drawString(font, h.ru, px + 6, y, 0xFFE0A040);
+                y += 10;
+                for (var line : font.split(Component.literal(h.about), panelW() - 12)) { g.drawString(font, line, px + 6, y, 0xFFA0A0A0); y += 10; }
+            }
+            if (!t.dname.isEmpty() && t.hub < 0) {
                 for (var line : font.split(Component.literal(t.dname), panelW() - 12)) { g.drawString(font, line, px + 6, y, 0xFFE0A040); y += 10; }
                 if (t.dtype >= 0) {
                     DType dt = DType.values()[t.dtype];
