@@ -50,16 +50,36 @@ final class Scenes {
 
     static void order(String what, Runnable r) { run(what, () -> onServer(() -> { r.run(); return true; })); }
 
-    // ================================================================== пакет 1
+    static void rcmd(java.util.function.Supplier<String> c) { run("rcmd", () -> mc().player.connection.sendCommand(c.get())); }
+
+    /** Телепорт в точку, известную только во время съёмки. */
+    static void tpR(java.util.function.Supplier<Vec3> at, float yaw, float pitch) {
+        run("tpR", () -> {
+            Vec3 p = at.get();
+            mark("HIDE_START");
+            mc().player.connection.sendCommand(String.format(java.util.Locale.ROOT, "tp @s %.2f %.2f %.2f %.1f %.1f", p.x, p.y, p.z, yaw, pitch));
+        });
+        pause(3);
+        run("unhide", () -> mark("HIDE_END"));
+    }
+
+    static void useOn(java.util.function.Supplier<BlockPos> at) {
+        run("use", () -> {
+            BlockPos b = at.get();
+            var hit = new net.minecraft.world.phys.BlockHitResult(v(b.getX() + 0.5, b.getY() + 0.5, b.getZ() + 0.99), net.minecraft.core.Direction.SOUTH, b, false);
+            mc().gameMode.useItemOn(mc().player, net.minecraft.world.InteractionHand.MAIN_HAND, hit);
+        });
+    }
+
+    static com.frostcity.city.Society soc() { return City.get(sp().server).soc; }
+
+    // ================================================================== пакет 1 + 2
     static void pack1() {
         mode("creative");
         tough();
-        cmd("time set 5000", "weather clear", "city budget 40000", "city weeklength 1440");
+        cmd("time set 5000", "weather clear", "city budget 40000", "city weeklength 1440", "city coldrate 10", "city sessionminutes 0.4");
         pause(1);
-        run("found", () -> {
-            var p = mc().player;
-            mc().player.connection.sendCommand("city found 3");
-        });
+        run("found", () -> mc().player.connection.sendCommand("city found 3"));
         until("prep", () -> Boolean.TRUE.equals(onServer(() -> City.get(sp().server).founded && !Builder.busy())), 120);
         run("center", () -> {
             City c = city();
@@ -71,29 +91,31 @@ final class Scenes {
                 mark("CENTER " + C + " house " + T_HOUSE[0] + ":" + T_HOUSE[1] + " dep " + T_DEP[0] + ":" + T_DEP[1]);
             }
         });
+        pause(4);
         run("main", () -> { slow(); mark("MAIN_START|" + Film.SLOW); });
 
         // 1. Пролог — облёт всего города
         cap("Пролог", "Город Стужи", "Вечная зима. Посреди векового льда горит генератор — последнее тепло. Вокруг него — город на гексах.");
-        orbit(() -> tileC(0, 0, 0), 150, 95, 200, 280, 16);
+        orbit(() -> tileC(0, 0, 0), 105, 70, 200, 290, 16);
         cap("Генератор", "Сердце города", "Угольная башня: четыре пандуса подачи угля, огненный барабан, тепломагистрали к районам.");
-        orbit(() -> tileC(0, 0, 14), 46, 16, 20, 120, 14);
+        orbit(() -> tileC(0, 0, 16), 62, 34, 20, 130, 14);
         cap("Стартовый город", "Первое кольцо", "Три жилых квартала, теплицы, угольная шахта и одна расчищенная клетка. Дальше — лёд и залежи под ним.");
-        move(() -> tileC(1, -1, 40).add(30, 0, 30), () -> tileC(-1, 1, 30).add(-10, 0, 20), () -> tileC(0, 0, 6), 14);
+        move(() -> tileC(1, -1, 55).add(40, 0, 30), () -> tileC(-1, 1, 45).add(-20, 0, 30), () -> tileC(0, 0, 6), 14);
 
-        // 2. Улицы жилого квартала
+        // 2. Над крышами жилого квартала
         cap("Жилой район", "Доходные дома", "Кирпич, тёплый свет окон, дым из труб, переходы между домами. Клетка — 30×34 метра, у каждой своя мостовая.");
-        move(() -> tileC(1, 0, 3).add(-16, 0, -12), () -> tileC(1, 0, 3).add(12, 0, 8), () -> tileC(1, 0, 10), 12);
+        move(() -> tileC(1, 0, 30).add(-28, 0, -22), () -> tileC(1, 0, 26).add(22, 0, 18), () -> tileC(1, 0, 8), 12);
+        cap("Пищевой район", "Теплицы", "Арочные теплицы на медных рёбрах, грядки, котельная с трубой.");
+        orbit(() -> tileC(Hex.NEIGH[2][0], Hex.NEIGH[2][1], 4), 34, 22, 0, 80, 10);
 
         // 3. Карта
         cap("Карта", "Стол распорядителя", "Карта города (клавиша M): лёд, залежи, районы, стройки. Приказы отдаёт распорядитель — его выбирают игроки.");
-        run("map", () -> { ClientState.openMap(); });
+        run("map", ClientState::openMap);
         pause(3);
         run("sel", () -> { if (mc().screen instanceof MapScreen s) s.select(T_HOUSE[0], T_HOUSE[1]); });
         pause(4);
         run("sel2", () -> { if (mc().screen instanceof MapScreen s) s.select(T_DEP[0], T_DEP[1]); });
         pause(4);
-        // ледолом сразу двух клеток, время ускорено
         cmd("city speed 400");
         order("break", () -> {
             City c = City.get(sp().server);
@@ -118,68 +140,88 @@ final class Scenes {
             c.build(sp(), c.tile(T_DEP[0], T_DEP[1]), DType.EXTRACTION);
             c.build(sp(), c.tile(T_FREE[0], T_FREE[1]), DType.INDUSTRIAL);
         });
-        cap("Стройка", "Районы растут на глазах", "Жилой квартал (расширение соседнего района), добыча на залежи и завод. Постройка поднимается снизу вверх.");
-        add("watch build", () -> pose(tileC(T_HOUSE[0], T_HOUSE[1], 30).add(34, 0, 20), tileC(T_HOUSE[0], T_HOUSE[1], 6)),
+        cap("Стройка", "Районы растут на глазах", "Новый жилой квартал, добыча на залежи и завод. Постройка поднимается снизу вверх; клетка рядом с таким же районом — расширение за полцены.");
+        add("watch build", () -> pose(tileC(T_HOUSE[0], T_HOUSE[1], 34).add(36, 0, 24), tileC(T_HOUSE[0], T_HOUSE[1], 6)),
                 t -> state(T_HOUSE) == City.TState.BUILT, 120);
         cap("Стройка", "Завод", "Промышленный район делает товары или префабы — переключается на карте.");
-        add("watch build2", () -> pose(tileC(T_FREE[0], T_FREE[1], 28).add(30, 0, 26), tileC(T_FREE[0], T_FREE[1], 6)),
+        add("watch build2", () -> pose(tileC(T_FREE[0], T_FREE[1], 30).add(32, 0, 28), tileC(T_FREE[0], T_FREE[1], 6)),
                 t -> state(T_FREE) == City.TState.BUILT && state(T_DEP) == City.TState.BUILT, 120);
         cap("Стройка", "Добывающий район", "Шахта, нефтяные вышки, лесопилка или разбор руин — смотря что под льдом.");
-        orbit(() -> tileC(T_DEP[0], T_DEP[1], 6), 36, 22, 0, 90, 10);
+        orbit(() -> tileC(T_DEP[0], T_DEP[1], 6), 40, 26, 0, 90, 10);
         cmd("city speed 1");
 
         // 6. Холод
         cap("Холод", "Мороз убивает", "На льду за пределами районов тело быстро остывает: иней на экране, замедление, урон. Греют огонь, дома, генератор и одежда.");
-        mode("survival");
-        run("free", () -> {});
         free();
-        tp(C.getX() + 120.5, C.getY() + 12, C.getZ() + 0.5, 90, 10, 3);
+        mode("survival");
+        tpR(() -> tileC(3, 0, 12).add(0, 0, 0), 90, 10);
         add("freeze", () -> {}, t -> {
             var h = ClientState.hud;
             if (h != null && t % 20 == 0) sub("Тело остывает: " + Math.round(h.body) + "%, ощущается " + Math.round(h.feel) + "°.");
-            return h != null && h.body < 8 || t > 20 * 40;
-        }, 45);
-        pause(4);
-        tp(C.getX() + 8.5, C.getY() + 1, C.getZ() + 14.5, 180, -20, 3);
+            return h != null && h.body < 5 || t > 20 * 50;
+        }, 55);
+        pause(3);
+        tpR(() -> tileC(0, 0, 1).add(5, 0, 17), 180, -25);
         cap("Холод", "У генератора тепло", "Рядом с генератором и в отапливаемых районах тело согревается.");
         add("warm", () -> {}, t -> {
             var h = ClientState.hud;
             if (h != null && t % 20 == 0) sub("Тело согревается: " + Math.round(h.body) + "%, ощущается " + Math.round(h.feel) + "°.");
-            return h != null && h.body > 90 || t > 20 * 25;
-        }, 30);
+            return h != null && h.body > 90 || t > 20 * 30;
+        }, 35);
 
         // 7. Склад
         cap("Склад", "Работа для игроков", "Игроки сдают на городской склад уголь, лес, металл, еду — это идёт в общий запас, а за работу платят теплоталонами.");
         mode("creative");
-        cmd("setblock " + (C.getX() + 6) + " " + (C.getY() + 1) + " " + (C.getZ() + 16) + " frostcity:city_depot",
-                "setblock " + (C.getX() + 8) + " " + (C.getY() + 1) + " " + (C.getZ() + 17) + " frostcity:steward_desk");
+        rcmd(() -> "setblock " + (C.getX() + 3) + " " + (C.getY() + 1) + " " + (C.getZ() + 15) + " frostcity:city_depot");
+        rcmd(() -> "setblock " + (C.getX() + 6) + " " + (C.getY() + 1) + " " + (C.getZ() + 15) + " frostcity:steward_desk");
         hold("minecraft:coal 64");
-        run("pose depot", () -> pose(v(C.getX() + 6.5, C.getY() + 1, C.getZ() + 19.5), v(C.getX() + 6.5, C.getY() + 1.5, C.getZ() + 16.5)));
+        run("pose depot", () -> pose(v(C.getX() + 4.5, C.getY() + 1, C.getZ() + 18.5), v(C.getX() + 4.5, C.getY() + 1.5, C.getZ() + 15.5)));
         pause(2);
-        run("use depot", () -> {
-            var hit = new net.minecraft.world.phys.BlockHitResult(v(C.getX() + 6.5, C.getY() + 1.5, C.getZ() + 16.9), net.minecraft.core.Direction.SOUTH,
-                    new BlockPos(C.getX() + 6, C.getY() + 1, C.getZ() + 16), false);
-            mc().gameMode.useItemOn(mc().player, net.minecraft.world.InteractionHand.MAIN_HAND, hit);
-        });
+        useOn(() -> new BlockPos(C.getX() + 3, C.getY() + 1, C.getZ() + 15));
         pause(5);
         hold("minecraft:oak_log 64");
-        run("use depot2", () -> {
-            var hit = new net.minecraft.world.phys.BlockHitResult(v(C.getX() + 6.5, C.getY() + 1.5, C.getZ() + 16.9), net.minecraft.core.Direction.SOUTH,
-                    new BlockPos(C.getX() + 6, C.getY() + 1, C.getZ() + 16), false);
-            mc().gameMode.useItemOn(mc().player, net.minecraft.world.InteractionHand.MAIN_HAND, hit);
-        });
+        useOn(() -> new BlockPos(C.getX() + 3, C.getY() + 1, C.getZ() + 15));
         pause(5);
 
-        // 8. Неделя
-        cap("Неделя", "Время идёт по-настоящему", "Неделя города — реальные сутки. Раз в неделю — отчёт и похолодание. Беды города: холод, голод, нищета, болезни, преступность.");
-        cmd("city nextweek");
-        pause(8);
+        pack2();
 
-        // 9. Ночь
-        cmd("time set 14500", "weather rain");
-        cap("Ночь", "Метель над городом", "Ночью город светится окнами и огнём генератора. Впереди — Совет, фракции, древо идей, экспедиции в Пустошь и Белая мгла.");
-        orbit(() -> tileC(0, 0, 0), 120, 70, 0, 100, 18);
-        orbit(() -> tileC(0, 0, 20), 50, 12, 100, 200, 14);
+        // Ночь
+        cmd("time set 13200", "weather rain");
+        cap("Ночь", "Метель над городом", "Ночью город светится окнами и огнём генератора. Впереди — древо идей, хабы, экспедиции в Пустошь и Белая мгла.");
+        orbit(() -> tileC(0, 0, 0), 80, 48, 0, 100, 18);
+        orbit(() -> tileC(0, 0, 20), 58, 24, 100, 200, 14);
         run("end", () -> mark("END_SCRIPT"));
+    }
+
+    // ================================================================== пакет 2: общество
+    static void pack2() {
+        run("pose hall", () -> pose(tileC(0, 0, 40).add(50, 0, 50), tileC(0, 0, 10)));
+        cap("Совет", "Фракции города", "Восемь фракций по трём осям: Прогресс—Традиция, Равенство—Заслуги, Разум—Приспособление. Игроки вступают во фракции (клавиша K).");
+        order("join", () -> { City c = City.get(sp().server); c.soc.join(c, sp(), com.frostcity.city.Faction.ENGINEERS); });
+        run("council", ClientState::openCouncil);
+        pause(8);
+        cap("Совет", "Закон на голосовании", "Распорядитель вносит закон. Делегаты голосуют по убеждениям и доверию, сомневающихся ведут голоса игроков фракции.");
+        order("propose", () -> { City c = City.get(sp().server); c.soc.propose(c, sp(), com.frostcity.city.Law.OVERTIME, null); });
+        pause(3);
+        order("vote", () -> { City c = City.get(sp().server); c.soc.vote(c, sp(), true); });
+        pause(4);
+        cap("Совет", "Переговоры", "Распорядитель может заплатить фракции теплоталонами или пообещать угодный ей закон. Не сдержишь обещание — доверие рухнет.");
+        order("bribe", () -> {
+            City c = City.get(sp().server);
+            for (var f : com.frostcity.city.Faction.values()) if (c.soc.active.get(f) && c.soc.session != null && c.soc.session.fit(f) < 0) { c.soc.negotiate(c, sp(), f, 1); break; }
+        });
+        until("session", () -> Boolean.TRUE.equals(onServer(() -> soc().session == null)), 60);
+        pause(5);
+        cap("Совет", "Фракции вносят свои законы", "Раз в неделю самая недовольная фракция сама выносит закон на голосование.");
+        cmd("city nextweek");
+        pause(4);
+        order("voteNo", () -> { City c = City.get(sp().server); if (c.soc.session != null) c.soc.vote(c, sp(), false); });
+        until("session2", () -> Boolean.TRUE.equals(onServer(() -> soc().session == null)), 60);
+        pause(4);
+        cap("Выборы", "Распорядителя выбирают игроки", "Выборы — раз в 4 недели или когда Совет выражает недоверие. Выдвинуться — /city run, голосовать — в зале Совета.");
+        order("run", () -> { City c = City.get(sp().server); c.soc.run(c, sp()); c.soc.startElection(c, "показ."); c.soc.elect(c, sp(), sp().getUUID()); });
+        until("election", () -> Boolean.TRUE.equals(onServer(() -> !soc().election)), 90);
+        pause(4);
+        closeScreen();
     }
 }

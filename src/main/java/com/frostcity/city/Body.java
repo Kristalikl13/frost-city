@@ -20,6 +20,8 @@ public final class Body {
     private Body() {}
 
     static final String KEY = "frostcity_body";
+    /** Множитель остывания (для ивентов и съёмки: /city coldrate). */
+    public static float RATE = 1F;
 
     public static float body(ServerPlayer p) {
         var t = p.getPersistentData();
@@ -74,7 +76,7 @@ public final class Body {
         float b = body(p);
         if (p.isCreative() || p.isSpectator() || !c.founded) b = 100;
         else if (feel >= 5) b = Math.min(100, b + 4F);
-        else if (feel < 0) b = Math.max(0, b + feel * 0.025F);
+        else if (feel < 0) b = Math.max(0, b + feel * 0.025F * RATE);
         p.getPersistentData().putFloat(KEY, b);
         return feel;
     }

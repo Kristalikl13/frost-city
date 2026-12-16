@@ -113,6 +113,8 @@ public final class CityCmd {
                             city.setDirty();
                             return 1;
                         })))
+                .then(Commands.literal("coldrate").requires(s -> s.hasPermission(2))
+                        .then(Commands.argument("x", DoubleArgumentType.doubleArg(0, 100)).executes(c -> { Body.RATE = (float) DoubleArgumentType.getDouble(c, "x"); return 1; })))
                 .then(Commands.literal("budget").requires(s -> s.hasPermission(2))
                         .then(Commands.argument("blocks", IntegerArgumentType.integer(100, 200000)).executes(c -> {
                             Builder.BUDGET = IntegerArgumentType.getInteger(c, "blocks");

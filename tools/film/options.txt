@@ -8,7 +8,7 @@ realmsNotifications:false
 narrator:0
 guiScale:2
 fov:0.0
-renderDistance:5
+renderDistance:10
 simulationDistance:5
 maxFps:60
 enableVsync:false

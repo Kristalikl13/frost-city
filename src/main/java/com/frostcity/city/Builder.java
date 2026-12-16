@@ -114,7 +114,7 @@ public final class Builder {
     static int crust(ServerLevel l, int x, int y0, int z, int dx, int dz, Random rnd) {
         double e = Hex.edge(dx, dz);
         double h = 2.2 + 1.6 * (Math.sin(x * 0.23 + z * 0.07) * Math.cos(z * 0.19 - x * 0.05) + 1)
-                + (e < 3 ? (3 - e) * 1.1 : 0) + (rnd.nextFloat() < 0.04 ? 2 + rnd.nextInt(3) : 0);
+                + (e < 2.5 ? (2.5 - e) * 0.6 : 0) + (rnd.nextFloat() < 0.04 ? 2 + rnd.nextInt(3) : 0);
         int top = y0 + (int) Math.round(h);
         set(l, x, y0, z, Reg.FROZEN_CRUST.get().defaultBlockState());
         for (int y = y0 + 1; y <= top; y++) {
