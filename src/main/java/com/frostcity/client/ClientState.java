@@ -11,6 +11,15 @@ public final class ClientState {
     public static Net.MapData map;
     public static int mapVersion;
     public static Net.CouncilData council;
+    public static Net.WastesData wastes;
+    public static int wastesVersion;
+
+    public static void wastes(Net.WastesData d) { wastes = d; wastesVersion++; }
+
+    public static void openWastes() {
+        Minecraft.getInstance().setScreen(new WastesScreen());
+        Net.CH.sendToServer(new Net.WastesReq());
+    }
     public static int councilVersion;
 
     public static void council(Net.CouncilData d) { council = d; councilVersion++; }

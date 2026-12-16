@@ -18,6 +18,7 @@ public final class ClientSetup {
     public static final KeyMapping MAP_KEY = new KeyMapping("key.frostcity.map", InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_M, "key.categories.frostcity");
     public static final KeyMapping COUNCIL_KEY = new KeyMapping("key.frostcity.council", InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_K, "key.categories.frostcity");
     public static final KeyMapping IDEAS_KEY = new KeyMapping("key.frostcity.ideas", InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_J, "key.categories.frostcity");
+    public static final KeyMapping WASTES_KEY = new KeyMapping("key.frostcity.wastes", InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_L, "key.categories.frostcity");
     public static final KeyMapping HUD_KEY = new KeyMapping("key.frostcity.hud", InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_H, "key.categories.frostcity");
 
     @Mod.EventBusSubscriber(modid = FrostCity.MODID, bus = Mod.EventBusSubscriber.Bus.MOD, value = Dist.CLIENT)
@@ -26,11 +27,34 @@ public final class ClientSetup {
         public static void overlays(RegisterGuiOverlaysEvent e) { e.registerAboveAll("city_hud", CityHud::render); }
 
         @SubscribeEvent
-        public static void keys(RegisterKeyMappingsEvent e) { e.register(MAP_KEY); e.register(HUD_KEY); e.register(COUNCIL_KEY); e.register(IDEAS_KEY); }
+        public static void keys(RegisterKeyMappingsEvent e) { e.register(MAP_KEY); e.register(HUD_KEY); e.register(COUNCIL_KEY); e.register(IDEAS_KEY); e.register(WASTES_KEY); }
     }
 
     @Mod.EventBusSubscriber(modid = FrostCity.MODID, bus = Mod.EventBusSubscriber.Bus.FORGE, value = Dist.CLIENT)
     public static final class ForgeBus {
+        /** Буря: белый туман, тем гуще, чем сильнее буря. */
+        @SubscribeEvent
+        public static void fog(net.minecraftforge.client.event.ViewportEvent.RenderFog e) {
+            var h = ClientState.hud;
+            if (h == null || h.storm <= 0) return;
+            float far = h.storm == 1 ? 90 : h.storm == 2 ? 45 : 18;
+            if (e.getFarPlaneDistance() > far) {
+                e.setFarPlaneDistance(far);
+                e.setNearPlaneDistance(h.storm == 3 ? 0 : far * 0.2F);
+                e.setCanceled(true);
+            }
+        }
+
+        @SubscribeEvent
+        public static void fogColor(net.minecraftforge.client.event.ViewportEvent.ComputeFogColor e) {
+            var h = ClientState.hud;
+            if (h == null || h.storm <= 0) return;
+            float k = h.storm == 1 ? 0.5F : h.storm == 2 ? 0.75F : 0.95F;
+            e.setRed(e.getRed() + (0.86F - e.getRed()) * k);
+            e.setGreen(e.getGreen() + (0.9F - e.getGreen()) * k);
+            e.setBlue(e.getBlue() + (0.95F - e.getBlue()) * k);
+        }
+
         private static int t;
 
         @SubscribeEvent
@@ -41,10 +65,12 @@ public final class ClientSetup {
             while (MAP_KEY.consumeClick()) if (mc.screen == null) ClientState.openMap();
             while (COUNCIL_KEY.consumeClick()) if (mc.screen == null) ClientState.openCouncil();
             while (IDEAS_KEY.consumeClick()) if (mc.screen == null) mc.setScreen(new IdeasScreen());
+            while (WASTES_KEY.consumeClick()) if (mc.screen == null) ClientState.openWastes();
             while (HUD_KEY.consumeClick()) CityHud.shown = !CityHud.shown;
             if (++t % 20 == 0) {
                 if (mc.screen instanceof MapScreen || mc.screen instanceof IdeasScreen) com.frostcity.net.Net.CH.sendToServer(new com.frostcity.net.Net.MapReq());
                 if (mc.screen instanceof CouncilScreen) com.frostcity.net.Net.CH.sendToServer(new com.frostcity.net.Net.CouncilReq());
+                if (mc.screen instanceof WastesScreen) com.frostcity.net.Net.CH.sendToServer(new com.frostcity.net.Net.WastesReq());
             }
         }
     }

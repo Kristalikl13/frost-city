@@ -115,6 +115,37 @@ public final class CityCmd {
                         })))
                 .then(Commands.literal("coldrate").requires(s -> s.hasPermission(2))
                         .then(Commands.argument("x", DoubleArgumentType.doubleArg(0, 100)).executes(c -> { Body.RATE = (float) DoubleArgumentType.getDouble(c, "x"); return 1; })))
+                .then(Commands.literal("chapter").requires(s -> s.hasPermission(2))
+                        .then(Commands.literal("next").executes(c -> { City city = City.get(c.getSource().getServer()); city.story.next(c.getSource().getServer().overworld(), city); return 1; }))
+                        .then(Commands.argument("n", IntegerArgumentType.integer(0, 6)).executes(c -> {
+                            City city = City.get(c.getSource().getServer());
+                            city.story.chapter = IntegerArgumentType.getInteger(c, "n") - 1;
+                            city.story.next(c.getSource().getServer().overworld(), city);
+                            return 1;
+                        })))
+                .then(Commands.literal("storm").requires(s -> s.hasPermission(2))
+                        .then(Commands.argument("level", IntegerArgumentType.integer(0, 3))
+                                .then(Commands.argument("days", DoubleArgumentType.doubleArg(0, 60)).executes(c -> {
+                                    City city = City.get(c.getSource().getServer());
+                                    city.story.storm(c.getSource().getServer().overworld(), city, IntegerArgumentType.getInteger(c, "level"), DoubleArgumentType.getDouble(c, "days") / 7);
+                                    return 1;
+                                }))))
+                .then(Commands.literal("decide")
+                        .then(Commands.argument("choice", IntegerArgumentType.integer(1, 2)).executes(c -> {
+                            City city = City.get(c.getSource().getServer());
+                            city.story.choose(city, c.getSource().getPlayerOrException(), IntegerArgumentType.getInteger(c, "choice") - 1);
+                            return 1;
+                        })))
+                .then(Commands.literal("sites").executes(c -> {
+                    City city = City.get(c.getSource().getServer());
+                    StringBuilder sb = new StringBuilder("Пустошь:");
+                    for (Wastes.Site st : city.wastes.sites) if (st.known)
+                        sb.append("\n#").append(st.id).append(' ').append(st.kind.ru).append(" — ").append(st.x).append(", ").append(st.z).append(" (").append(st.dist(city)).append(" м)")
+                                .append(st.explored ? ", разведано" : "").append(st.outpost ? ", аванпост" : "");
+                    String out = sb.toString();
+                    c.getSource().sendSuccess(() -> Component.literal(out), false);
+                    return 1;
+                }))
                 .then(Commands.literal("budget").requires(s -> s.hasPermission(2))
                         .then(Commands.argument("blocks", IntegerArgumentType.integer(100, 200000)).executes(c -> {
                             Builder.BUDGET = IntegerArgumentType.getInteger(c, "blocks");

@@ -1018,11 +1018,157 @@ ALL.update({"hub_heating": hub_heating, "hub_institute": hub_institute, "hub_med
             "hub_maintenance": hub_maintenance, "hub_fuel": hub_fuel, "hub_comm": hub_comm})
 
 
+# ================================================================== МЕСТА ПУСТОШИ (без клетки; y=0 — земля)
+def snow_patch(p, r=9):
+    for x in range(-r, r + 1):
+        for z in range(-r, r + 1):
+            d = math.hypot(x, z)
+            if d <= r:
+                p.b(x, 0, z, "snow_block" if p.rnd.random() > 0.15 else "packed_ice")
+                if d > r - 2 and p.rnd.random() < 0.5:
+                    p.b(x, 1, z, SNOW2)
+
+
+def signal(p, x, z, h=6):
+    for y in range(1, h):
+        p.b(x, y, z, "dark_oak_fence")
+    p.b(x, h, z, "hay_block")
+    p.b(x, h + 1, z, "campfire[lit=true,signal_fire=true]")
+
+
+def site_wreck():
+    p = P(701)
+    snow_patch(p, 10)
+    # опрокинутые сани каравана
+    for i, (x0, z0) in enumerate(((-6, -3), (1, 2), (-2, -8))):
+        for x in range(x0, x0 + 5):
+            for z in range(z0, z0 + 3):
+                p.b(x, 1, z, "dark_oak_planks" if (x + z) % 3 else "spruce_planks")
+            p.b(x, 2, z0, "dark_oak_fence")
+        p.b(x0 - 1, 1, z0 + 1, "iron_bars")
+        p.b(x0 + 2, 2, z0 + 1, "barrel[facing=up]")
+    p.b(0, 1, 0, "chest[facing=south]")
+    heap(p, 5, -5, 3, 2, ("snow_block", "packed_ice", "spruce_planks"))
+    signal(p, -9, 0)
+    return p
+
+
+def site_airship():
+    p = P(702)
+    snow_patch(p, 13)
+    L, R = 12, 4.2
+    for x in range(-L, L + 1):
+        rr = R * math.sqrt(max(0, 1 - (x / (L + 0.5)) ** 2))
+        for y in range(-5, 6):
+            for z in range(-5, 6):
+                d = math.hypot(y, z)
+                yy = y + 2 + int(x * 0.25)
+                if rr - 1.0 < d <= rr + 0.4 and yy >= 1 and (x * 7 + y * 3 + z) % 5 != 0:
+                    p.b(x, yy, z, "white_wool" if (x % 4) else "iron_bars")
+    for x in range(-4, 4):
+        for z in (-1, 0, 1):
+            p.b(x, 1, z + 6, "dark_oak_planks")
+    p.b(0, 2, 6, "chest[facing=north]")
+    p.b(-2, 2, 6, "lantern[hanging=false]")
+    signal(p, 10, 8, 7)
+    return p
+
+
+def site_settlement():
+    p = P(703)
+    snow_patch(p, 14)
+    for (x0, z0) in ((-11, -9), (2, -10), (-8, 3)):
+        p.box(x0, 1, z0, x0 + 6, 4, z0 + 5, "spruce_planks", hollow=True)
+        p.box(x0 + 1, 1, z0 + 1, x0 + 5, 4, z0 + 4, "air")
+        for i in range(4):
+            for x in range(x0 - 1, x0 + 8):
+                p.b(x, 5 + i, z0 + i, st("spruce", "south")) if z0 + i <= z0 + 5 - i else None
+                p.b(x, 5 + i, z0 + 5 - i, st("spruce", "north")) if z0 + 5 - i > z0 + i else None
+        p.b(x0 + 3, 1, z0 + 5, "air"); p.b(x0 + 3, 2, z0 + 5, "air")
+        heap(p, x0 + 3, z0 + 2, 2.5, 3, ("snow_block", "powder_snow"))
+    p.b(5, 1, 6, "chest[facing=west]")
+    p.b(5, 1, 4, "campfire[lit=false]")
+    signal(p, 0, 0, 7)
+    return p
+
+
+def site_mine():
+    p = P(704)
+    snow_patch(p, 11)
+    p.box(-4, 1, -4, 4, 6, 0, "cobblestone", hollow=True)
+    p.box(-2, 1, -4, 2, 4, 0, "air")
+    p.box(-2, 1, 0, 2, 4, 0, "air")
+    for x in (-3, 3):
+        for y in range(1, 6):
+            p.b(x, y, 1, "spruce_log[axis=y]")
+    p.box(-3, 6, 1, 3, 6, 1, "spruce_log[axis=x]")
+    for z in range(1, 9):
+        p.b(0, 1, z, "rail[shape=north_south]")
+    p.b(1, 1, 5, "chest[facing=west]")
+    heap(p, -6, 6, 3.5, 3)
+    signal(p, 6, 4, 6)
+    return p
+
+
+def site_oil():
+    p = P(705)
+    snow_patch(p, 12)
+    derrick(p, 0, 0, 18)
+    p.b(0, 1, 0, "black_concrete")
+    for x in range(-8, -3):
+        for z in range(4, 8):
+            p.b(x, 0, z, "black_concrete")
+    tank(p, 6, 5, 3, 5)
+    p.b(3, 1, -5, "chest[facing=south]")
+    signal(p, -7, -6, 6)
+    return p
+
+
+def site_ruins():
+    p = P(706)
+    snow_patch(p, 15)
+    rnd = p.rnd
+    for (x0, z0, x1, z1, h) in ((-13, -12, -3, -3, 16), (2, -10, 12, 0, 11), (-8, 3, 6, 12, 9)):
+        for y in range(1, h):
+            for x in range(x0, x1 + 1):
+                for z in range(z0, z1 + 1):
+                    if x in (x0, x1) or z in (z0, z1):
+                        if y > h * (0.35 + 0.65 * ((math.sin(x * 1.1 + z * 0.9) + 1) / 2)):
+                            continue
+                        m = rnd.choice(("bricks", "cracked_stone_bricks", "mud_bricks", "stone_bricks"))
+                        if (x + z) % 3 == 0 and (y - 1) % 4 in (1, 2):
+                            m = "air"
+                        p.b(x, y, z, m)
+    p.b(-1, 1, 1, "chest[facing=east]")
+    heap(p, 0, -3, 3, 3, ("bricks", "cobblestone", "snow_block", "gravel"))
+    signal(p, 13, 6, 8)
+    return p
+
+
+def site_depot():
+    p = P(707)
+    snow_patch(p, 9)
+    p.box(-4, 1, -3, 4, 4, 3, "dark_oak_planks", hollow=True)
+    p.box(-3, 1, -2, 3, 3, 2, "air")
+    p.box(-5, 5, -4, 5, 5, 4, "dark_oak_slab[type=bottom]")
+    p.b(0, 1, 3, "air"); p.b(0, 2, 3, "air")
+    p.b(-2, 1, 0, "chest[facing=east]")
+    p.b(2, 1, -1, "barrel[facing=up]"); p.b(2, 1, 1, "barrel[facing=up]")
+    for x in range(-5, 6):
+        p.b(x, 6, 0, SNOW2)
+    signal(p, 6, 5, 6)
+    return p
+
+
+ALL.update({"site_wreck": site_wreck, "site_airship": site_airship, "site_settlement": site_settlement, "site_mine": site_mine,
+            "site_oil": site_oil, "site_ruins": site_ruins, "site_depot": site_depot})
+
+
 def write(p, name):
     os.makedirs(OUT, exist_ok=True)
     pal, idx, rows = [], {}, []
     for (x, y, z), s in sorted(p.e.items(), key=lambda q: (q[0][1], q[0][0], q[0][2])):
-        if not inside(x, z):
+        if not name.startswith("site_") and not inside(x, z):
             continue
         if s not in idx:
             idx[s] = len(pal)

@@ -33,7 +33,8 @@ public final class CityHud {
         Net.Hud d = ClientState.hud;
         if (d == null || !d.founded || mc.options.hideGui || !shown) return;
         if (mc.screen instanceof MapScreen) return;
-        panel(g, mc.font, w, 2, d);
+        int y = panel(g, mc.font, w, 2, d);
+        story(g, mc.font, w, y + 4, d);
         body(g, mc.font, w, h, d);
     }
 
@@ -81,6 +82,28 @@ public final class CityHud {
         if (!d.steward.isEmpty()) text(g, f, "Распорядитель: " + d.steward, x + 6, r3, 0xD0C090);
         g.pose().popPose();
         return y + (int) (42 * s);
+    }
+
+    /** Глава и её задачи — справа под панелью. */
+    static void story(GuiGraphics g, Font f, int w, int y, Net.Hud d) {
+        if (d.chapter.isEmpty()) return;
+        float s = 0.7F;
+        int bw = 190;
+        g.pose().pushPose();
+        g.pose().translate(w - bw * s - 4, y, 0);
+        g.pose().scale(s, s, 1);
+        int lines = 1 + d.goals.size() + (d.dilemma.isEmpty() ? 0 : 1) + (d.storm > 0 ? 1 : 0);
+        g.fill(0, 0, bw, 4 + lines * 10, 0x90101418);
+        g.drawString(f, d.chapter, 4, 2, 0xFFE0A040, true);
+        int yy = 12;
+        if (d.storm > 0) { g.drawString(f, "❄ " + com.frostcity.city.Story.STORM[d.storm], 4, yy, 0xFF90C8FF, true); yy += 10; }
+        for (String gl : d.goals) {
+            String t = f.plainSubstrByWidth(gl, bw - 6);
+            g.drawString(f, t, 4, yy, gl.startsWith("✔") ? 0xFF80D080 : 0xFFE8E4D8, true);
+            yy += 10;
+        }
+        if (!d.dilemma.isEmpty()) g.drawString(f, "Решение: " + d.dilemma + " (K)", 4, yy, 0xFFFFD060, true);
+        g.pose().popPose();
     }
 
     static int text(GuiGraphics g, Font f, String s, int x, int y, int c) {

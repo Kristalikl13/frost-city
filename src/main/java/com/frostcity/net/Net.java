@@ -36,6 +36,9 @@ public final class Net {
         public double pop, workforce, workNeed, heatSupply, heatDemand, shelter;
         public final float[] trouble = new float[5];
         public String steward = "";
+        public String chapter = "", dilemma = "";
+        public int storm;
+        public final List<String> goals = new ArrayList<>();
 
         public static Hud of(City c, float feel, float body) {
             Hud h = new Hud();
@@ -53,6 +56,15 @@ public final class Net {
             h.pop = c.pop; h.workforce = c.workforce; h.workNeed = c.workNeed; h.heatSupply = c.heatSupply; h.heatDemand = c.heatDemand; h.shelter = c.shelter;
             for (int i = 0; i < 5; i++) h.trouble[i] = (float) c.trouble[i];
             h.steward = c.stewardName == null ? "" : c.stewardName;
+            String[] ch = com.frostcity.city.Story.CHAPTERS[Math.min(c.story.chapter, com.frostcity.city.Story.CHAPTERS.length - 1)];
+            h.chapter = ch[0] + ": " + ch[1];
+            h.storm = c.story.stormLevel;
+            h.dilemma = c.story.dilemma >= 0 ? com.frostcity.city.Story.DILEMMAS[c.story.dilemma].title() : "";
+            for (var g : c.story.goals(c)) {
+                String need = g.need() >= 100 ? CityNum.n(g.need()) : String.valueOf(Math.round(g.need()));
+                h.goals.add((g.done() ? "✔ " : "• ") + g.text() + (g.need() > 1 ? " " + CityNum.n(Math.min(g.have(), g.need())) + "/" + need : ""));
+            }
+            if (c.story.chapter >= 6 && !c.story.ending.isEmpty()) h.goals.add(c.story.ending);
             return h;
         }
 
@@ -64,6 +76,8 @@ public final class Net {
             b.writeDouble(pop); b.writeDouble(workforce); b.writeDouble(workNeed); b.writeDouble(heatSupply); b.writeDouble(heatDemand); b.writeDouble(shelter);
             for (float f : trouble) b.writeFloat(f);
             b.writeUtf(steward);
+            b.writeUtf(chapter); b.writeUtf(dilemma); b.writeVarInt(storm);
+            b.writeVarInt(goals.size()); for (String g : goals) b.writeUtf(g);
         }
 
         static Hud read(FriendlyByteBuf b) {
@@ -75,6 +89,8 @@ public final class Net {
             h.pop = b.readDouble(); h.workforce = b.readDouble(); h.workNeed = b.readDouble(); h.heatSupply = b.readDouble(); h.heatDemand = b.readDouble(); h.shelter = b.readDouble();
             for (int i = 0; i < 5; i++) h.trouble[i] = b.readFloat();
             h.steward = b.readUtf();
+            h.chapter = b.readUtf(); h.dilemma = b.readUtf(); h.storm = b.readVarInt();
+            int n = b.readVarInt(); for (int i = 0; i < n; i++) h.goals.add(b.readUtf());
             return h;
         }
 
@@ -236,8 +252,11 @@ public final class Net {
         public final boolean[] bribed = new boolean[8];
         public final List<String[]> candidates = new ArrayList<>();   // uuid, имя, голоса
         public String myBallot = "";
+        public int dilemma = -1;
+        public long dilemmaLeft;
 
         void write(FriendlyByteBuf b) {
+            b.writeVarInt(dilemma); b.writeLong(dilemmaLeft);
             b.writeFloat(tension); b.writeFloat(avgTrust);
             for (float z : zeit) b.writeFloat(z);
             for (int i = 0; i < 8; i++) {
@@ -254,6 +273,7 @@ public final class Net {
 
         static CouncilData read(FriendlyByteBuf b) {
             CouncilData d = new CouncilData();
+            d.dilemma = b.readVarInt(); d.dilemmaLeft = b.readLong();
             d.tension = b.readFloat(); d.avgTrust = b.readFloat();
             for (int i = 0; i < 3; i++) d.zeit[i] = b.readFloat();
             for (int i = 0; i < 8; i++) {
@@ -308,10 +328,12 @@ public final class Net {
         for (var e : s.candidates.entrySet()) d.candidates.add(new String[]{e.getKey().toString(), e.getValue(), String.valueOf(cnt.getOrDefault(e.getKey(), 0))});
         var mb = s.ballots.get(p.getUUID());
         d.myBallot = mb == null ? "" : mb.toString();
+        d.dilemma = c.story.dilemma;
+        d.dilemmaLeft = Math.max(0, c.story.dilemmaEnd - now);
         CH.send(PacketDistributor.PLAYER.with(() -> p), d);
     }
 
-    public static final int C_PROPOSE = 0, C_VOTE = 1, C_NEGOTIATE = 2, C_JOIN = 3, C_LEAVE = 4, C_RUN = 5, C_ELECT = 6;
+    public static final int C_PROPOSE = 0, C_VOTE = 1, C_NEGOTIATE = 2, C_JOIN = 3, C_LEAVE = 4, C_RUN = 5, C_ELECT = 6, C_DILEMMA = 7;
 
     public record CouncilAct(int kind, int a, int b, String s) {
         void write(FriendlyByteBuf buf) { buf.writeVarInt(kind); buf.writeVarInt(a); buf.writeVarInt(b); buf.writeUtf(s); }
@@ -335,10 +357,114 @@ public final class Net {
                     case C_LEAVE -> so.leave(city, p);
                     case C_RUN -> so.run(city, p);
                     case C_ELECT -> { try { so.elect(city, p, java.util.UUID.fromString(s)); } catch (Exception ignored) {} }
+                    case C_DILEMMA -> city.story.choose(city, p, a);
                     default -> {}
                 }
                 city.setDirty();
                 sendCouncil(p);
+            });
+            c.get().setPacketHandled(true);
+        }
+    }
+
+
+    // ------------------------------------------------------------------ Пустошь
+    public record WastesReq() {
+        void write(FriendlyByteBuf b) {}
+
+        static WastesReq read(FriendlyByteBuf b) { return new WastesReq(); }
+
+        void handle(Supplier<NetworkEvent.Context> c) {
+            ServerPlayer p = c.get().getSender();
+            c.get().enqueueWork(() -> { if (p != null) sendWastes(p); });
+            c.get().setPacketHandled(true);
+        }
+    }
+
+    public static final class SiteInfo {
+        public int id, kind, dx, dz, dist, need, route;
+        public boolean known, explored, outpost, trip;
+        public float tripProgress;
+    }
+
+    public static final class WastesData {
+        public int teams, free, cx, cz;
+        public boolean canAct, skyways;
+        public final List<SiteInfo> sites = new ArrayList<>();
+
+        void write(FriendlyByteBuf b) {
+            b.writeVarInt(cx); b.writeVarInt(cz);
+            b.writeVarInt(teams); b.writeVarInt(free); b.writeBoolean(canAct); b.writeBoolean(skyways); b.writeVarInt(sites.size());
+            for (SiteInfo s : sites) {
+                b.writeVarInt(s.id); b.writeVarInt(s.kind); b.writeVarInt(s.dx); b.writeVarInt(s.dz); b.writeVarInt(s.dist); b.writeVarInt(s.need); b.writeVarInt(s.route);
+                b.writeBoolean(s.known); b.writeBoolean(s.explored); b.writeBoolean(s.outpost); b.writeBoolean(s.trip); b.writeFloat(s.tripProgress);
+            }
+        }
+
+        static WastesData read(FriendlyByteBuf b) {
+            WastesData d = new WastesData();
+            d.cx = b.readVarInt(); d.cz = b.readVarInt();
+            d.teams = b.readVarInt(); d.free = b.readVarInt(); d.canAct = b.readBoolean(); d.skyways = b.readBoolean();
+            int n = b.readVarInt();
+            for (int i = 0; i < n; i++) {
+                SiteInfo s = new SiteInfo();
+                s.id = b.readVarInt(); s.kind = b.readVarInt(); s.dx = b.readVarInt(); s.dz = b.readVarInt(); s.dist = b.readVarInt(); s.need = b.readVarInt(); s.route = b.readVarInt();
+                s.known = b.readBoolean(); s.explored = b.readBoolean(); s.outpost = b.readBoolean(); s.trip = b.readBoolean(); s.tripProgress = b.readFloat();
+                d.sites.add(s);
+            }
+            return d;
+        }
+
+        void handle(Supplier<NetworkEvent.Context> c) {
+            c.get().enqueueWork(() -> DistExecutor.unsafeRunWhenOn(Dist.CLIENT, () -> () -> com.frostcity.client.ClientState.wastes(this)));
+            c.get().setPacketHandled(true);
+        }
+    }
+
+    public static void sendWastes(ServerPlayer p) {
+        City c = City.get(p.server);
+        c.compute();
+        WastesData d = new WastesData();
+        d.teams = c.teams;
+        d.cx = c.center.getX();
+        d.cz = c.center.getZ();
+        d.free = c.wastes.free(c);
+        d.canAct = c.canAct(p);
+        d.skyways = c.ideas.containsKey(com.frostcity.city.Idea.SKYWAYS);
+        for (var s : c.wastes.sites) {
+            SiteInfo i = new SiteInfo();
+            i.id = s.id; i.kind = s.kind.ordinal(); i.dx = s.x - c.center.getX(); i.dz = s.z - c.center.getZ(); i.dist = s.dist(c);
+            i.need = com.frostcity.city.Wastes.need(c, s); i.route = s.route;
+            i.known = s.known; i.explored = s.explored; i.outpost = s.outpost;
+            for (var t : c.wastes.trips) if (t.site == s.id) { i.trip = true; i.tripProgress = (float) t.progress; }
+            d.sites.add(i);
+        }
+        CH.send(PacketDistributor.PLAYER.with(() -> p), d);
+    }
+
+    public static final int W_EXPEDITION = 0, W_OUTPOST = 1, W_SKYWAY = 2;
+
+    public record WastesAct(int kind, int site) {
+        void write(FriendlyByteBuf b) { b.writeVarInt(kind); b.writeVarInt(site); }
+
+        static WastesAct read(FriendlyByteBuf b) { return new WastesAct(b.readVarInt(), b.readVarInt()); }
+
+        void handle(Supplier<NetworkEvent.Context> c) {
+            ServerPlayer p = c.get().getSender();
+            c.get().enqueueWork(() -> {
+                if (p == null) return;
+                City city = City.get(p.server);
+                if (!city.founded) return;
+                if (!city.canAct(p)) { p.sendSystemMessage(net.minecraft.network.chat.Component.literal("Экспедиции и аванпосты — приказы распорядителя.").withStyle(net.minecraft.ChatFormatting.RED)); return; }
+                var s = city.wastes.site(site);
+                city.compute();
+                switch (kind) {
+                    case W_EXPEDITION -> city.wastes.expedition(city, p, s);
+                    case W_OUTPOST -> city.wastes.outpost(city, p, s);
+                    case W_SKYWAY -> city.wastes.skyway(city, p, s);
+                    default -> {}
+                }
+                sendWastes(p);
             });
             c.get().setPacketHandled(true);
         }
@@ -353,6 +479,9 @@ public final class Net {
         CH.registerMessage(i++, CouncilReq.class, CouncilReq::write, CouncilReq::read, CouncilReq::handle, Optional.of(NetworkDirection.PLAY_TO_SERVER));
         CH.registerMessage(i++, CouncilData.class, CouncilData::write, CouncilData::read, CouncilData::handle, Optional.of(NetworkDirection.PLAY_TO_CLIENT));
         CH.registerMessage(i++, CouncilAct.class, CouncilAct::write, CouncilAct::read, CouncilAct::handle, Optional.of(NetworkDirection.PLAY_TO_SERVER));
+        CH.registerMessage(i++, WastesReq.class, WastesReq::write, WastesReq::read, WastesReq::handle, Optional.of(NetworkDirection.PLAY_TO_SERVER));
+        CH.registerMessage(i++, WastesData.class, WastesData::write, WastesData::read, WastesData::handle, Optional.of(NetworkDirection.PLAY_TO_CLIENT));
+        CH.registerMessage(i++, WastesAct.class, WastesAct::write, WastesAct::read, WastesAct::handle, Optional.of(NetworkDirection.PLAY_TO_SERVER));
     }
 
     static { Hex.CELL.size(); }

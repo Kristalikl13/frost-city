@@ -60,7 +60,7 @@ public class CouncilScreen extends Screen {
         }
         // заседание (по центру): за / против
         if (d.session >= 0) {
-            int by = height / 2 + 34;
+            int by = height / 2 + 33;
             add(cx - 62, by, 60, 18, (d.myVote == 1 ? "✔ " : "") + "За", true, () -> send(Net.C_VOTE, 1, 0, ""));
             add(cx + 2, by, 60, 18, (d.myVote == 0 ? "✔ " : "") + "Против", true, () -> send(Net.C_VOTE, 0, 0, ""));
         }
@@ -83,8 +83,15 @@ public class CouncilScreen extends Screen {
                 add(rx + colW() / 2, ly + 2, colW() / 2, 14, "▶", page < pages - 1, () -> { page++; buttons(); });
             }
         }
+        // решение распорядителя (сюжет)
+        if (d.dilemma >= 0) {
+            var dl = com.frostcity.city.Story.DILEMMAS[d.dilemma];
+            int dy = height / 2 + 75;
+            add(cx - 150, dy, 148, 14, "1) " + dl.a(), d.canAct, () -> send(Net.C_DILEMMA, 0, 0, ""));
+            add(cx + 2, dy, 148, 14, "2) " + dl.b(), d.canAct, () -> send(Net.C_DILEMMA, 1, 0, ""));
+        }
         // выборы (внизу по центру)
-        int ey = height - 40;
+        int ey = height - 34;
         add(cx - 150, ey, 90, 16, "Выдвинуться", true, () -> send(Net.C_RUN, 0, 0, ""));
         if (d.election) {
             int x = cx - 56;
@@ -152,13 +159,20 @@ public class CouncilScreen extends Screen {
             Law l = Law.values()[d.session];
             g.drawCenteredString(font, "«" + l.ru + "» — вносит " + d.proposer, width / 2, cy, 0xFFFFE070);
             int ty = cy + 11;
-            for (var line : font.split(Component.literal(l.desc), Math.min(300, width - 2 * colW() - 20))) { g.drawCenteredString(font, line, width / 2, ty, 0xFFD0C8B8); ty += 9; }
+            var desc = font.split(Component.literal(l.desc), Math.min(320, width - 2 * colW() - 10));
+            for (int k = 0; k < Math.min(2, desc.size()); k++) { g.drawCenteredString(font, desc.get(k), width / 2, ty, 0xFFD0C8B8); ty += 9; }
             g.drawCenteredString(font, "За " + d.yes + " · против " + d.no + " · сомневаются " + d.und + (d.people > 0 ? " (народных голосов " + d.people + ")" : "")
-                    + " · итог через " + CityHud.time(d.msLeft), width / 2, cy + 56, 0xFFE8E4D8);
+                    + " · итог через " + CityHud.time(d.msLeft), width / 2, cy + 29, 0xFFE8E4D8);
         } else g.drawCenteredString(font, "Совет не заседает", width / 2, cy, 0xFF808080);
+        if (d.dilemma >= 0) {
+            var dl = com.frostcity.city.Story.DILEMMAS[d.dilemma];
+            g.drawCenteredString(font, "РЕШЕНИЕ: «" + dl.title() + "» — " + CityHud.time(d.dilemmaLeft), width / 2, height / 2 + 56, 0xFFFFD060);
+            var tx = font.split(Component.literal(dl.text()), Math.min(360, width - 2 * colW() + 40));
+            if (!tx.isEmpty()) g.drawCenteredString(font, tx.get(0), width / 2, height / 2 + 65, 0xFFD0C8B8);
+        }
         // выборы
         g.drawString(font, d.election ? "ВЫБОРЫ РАСПОРЯДИТЕЛЯ — итог через " + CityHud.time(d.electionLeft) : "Выборы: раз в 4 недели или при недоверии Совета",
-                width / 2 - 150, height - 52, d.election ? 0xFFFFE070 : 0xFF808080, false);
+                width / 2 - 150, height - 44, d.election ? 0xFFFFE070 : 0xFF808080, false);
         super.render(g, mx, my, pt);
     }
 

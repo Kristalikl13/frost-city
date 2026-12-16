@@ -70,6 +70,7 @@ public class MapScreen extends Screen {
         if (m == null) return;
         addRenderableWidget(Button.builder(Component.literal("Идеи (J)"), bb -> minecraft.setScreen(new IdeasScreen())).bounds(width - panelW() + 6, height - 24, 70, 18).build());
         addRenderableWidget(Button.builder(Component.literal("Совет (K)"), bb -> ClientState.openCouncil()).bounds(width - 74, height - 24, 68, 18).build());
+        addRenderableWidget(Button.builder(Component.literal("Пустошь (L)"), bb -> ClientState.openWastes()).bounds(width - panelW() + 6, height - 44, panelW() - 12, 18).build());
         if (t == null) return;
         int x = width - panelW() + 6, w = panelW() - 12;
         int y = 118;

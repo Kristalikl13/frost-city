@@ -278,4 +278,47 @@ public final class Builder {
         if (ok) DONE.remove(t.key());
         return ok;
     }
+
+    // ------------------------------------------------------------------ места Пустоши
+    /** Поставить постройку места в мире (на уровне земли) и наполнить ящики добычей. */
+    static void placeSite(ServerLevel l, City c, Wastes.Site s) {
+        Tiles.Template tp = Tiles.get(l.getServer(), s.kind.tile);
+        int[] i = {0};
+        int[] base = {Integer.MIN_VALUE};
+        QUEUE.add((lv, b) -> {
+            if (base[0] == Integer.MIN_VALUE) base[0] = lv.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, s.x, s.z) - 1;
+            int y0 = base[0];
+            while (i[0] < tp.size() && b[0] > 0) {
+                int k = i[0]++;
+                BlockPos p = new BlockPos(s.x + tp.x[k], y0 + tp.y[k], s.z + tp.z[k]);
+                lv.setBlock(p, tp.st[k], FLAGS);
+                if (tp.y[k] == 0) for (int d = 1; d < 8; d++) {
+                    BlockPos q = p.below(d);
+                    BlockState under = lv.getBlockState(q);
+                    if (under.isAir() || under.canBeReplaced()) lv.setBlock(q, Blocks.PACKED_ICE.defaultBlockState(), FLAGS); else break;
+                }
+                if (tp.st[k].getBlock() instanceof net.minecraft.world.level.block.ChestBlock) loot(lv, p, s.kind, new Random(s.id * 31L + k));
+                b[0]--;
+            }
+            return i[0] >= tp.size();
+        });
+    }
+
+    static void loot(ServerLevel l, BlockPos p, Wastes.Kind kind, Random r) {
+        if (!(l.getBlockEntity(p) instanceof net.minecraft.world.level.block.entity.ChestBlockEntity chest)) return;
+        java.util.List<net.minecraft.world.item.ItemStack> items = new java.util.ArrayList<>();
+        switch (kind) {
+            case WRECK -> { items.add(st(net.minecraft.world.item.Items.COAL, 16 + r.nextInt(24))); items.add(st(net.minecraft.world.item.Items.IRON_INGOT, 4 + r.nextInt(8))); items.add(st(net.minecraft.world.item.Items.SPRUCE_PLANKS, 16 + r.nextInt(32))); }
+            case AIRSHIP -> { items.add(st(net.minecraft.world.item.Items.COPPER_INGOT, 8 + r.nextInt(16))); items.add(st(net.minecraft.world.item.Items.IRON_INGOT, 6 + r.nextInt(10))); items.add(st(Reg.HEATSTAMP.get(), 5 + r.nextInt(8))); }
+            case SETTLEMENT -> { items.add(st(net.minecraft.world.item.Items.BREAD, 8 + r.nextInt(12))); items.add(st(net.minecraft.world.item.Items.LEATHER_CHESTPLATE, 1)); items.add(st(net.minecraft.world.item.Items.POTATO, 10 + r.nextInt(20))); }
+            case MINE -> { items.add(st(net.minecraft.world.item.Items.COAL, 32 + r.nextInt(32))); items.add(st(net.minecraft.world.item.Items.IRON_PICKAXE, 1)); }
+            case OIL -> { items.add(st(net.minecraft.world.item.Items.COAL_BLOCK, 2 + r.nextInt(4))); items.add(st(net.minecraft.world.item.Items.IRON_INGOT, 4)); }
+            case RUINS -> { items.add(st(net.minecraft.world.item.Items.BRICKS, 16 + r.nextInt(32))); items.add(st(net.minecraft.world.item.Items.IRON_INGOT, 8 + r.nextInt(8))); items.add(st(Reg.HEATSTAMP.get(), 3 + r.nextInt(5))); }
+            case DEPOT -> { items.add(st(net.minecraft.world.item.Items.COOKED_BEEF, 8 + r.nextInt(12))); items.add(st(net.minecraft.world.item.Items.COAL, 16 + r.nextInt(16))); items.add(st(net.minecraft.world.item.Items.LEATHER_BOOTS, 1)); }
+        }
+        for (int k = 0; k < items.size(); k++) chest.setItem(r.nextInt(9) + k * 9 % 27, items.get(k));
+        chest.setChanged();
+    }
+
+    static net.minecraft.world.item.ItemStack st(net.minecraft.world.item.Item it, int n) { return new net.minecraft.world.item.ItemStack(it, Math.min(n, it.getMaxStackSize())); }
 }

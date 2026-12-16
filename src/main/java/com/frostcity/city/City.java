@@ -121,6 +121,9 @@ public final class City extends SavedData {
     public int researchWay;
     public double researchProg;
     public int teams;
+    /** Пустошь вокруг города и сюжет сезона. */
+    public final Wastes wastes = new Wastes();
+    public final Story story = new Story();
     /** Общество: фракции, законы, Совет, выборы. */
     public final Society soc = new Society();
 
@@ -147,6 +150,9 @@ public final class City extends SavedData {
         soc.reset();
         ideas.clear();
         research = null;
+        story.reset();
+        tempStorm = 0;
+        tempBase = -25;
         stock[Res.FUEL.ordinal()] = 6000;
         stock[Res.FOOD.ordinal()] = 5000;
         stock[Res.MATERIALS.ordinal()] = 2500;
@@ -195,8 +201,10 @@ public final class City extends SavedData {
                 else newDistrict(t, ring[i]);
             }
         }
+        wastes.generate(this, rnd);
         lastMs = System.currentTimeMillis();
         Builder.foundWorld(l, this);
+        story.announce(l.getServer(), this);
         setDirty();
     }
 
@@ -453,6 +461,7 @@ public final class City extends SavedData {
         rate[Res.FOOD.ordinal()] -= pop * 0.12 * e.foodMul;
         rate[Res.GOODS.ordinal()] -= pop * 0.015;
         rate[Res.FUEL.ordinal()] += e.fuelAdd;
+        wastes.rates(this, rate);
         rate[Res.HEATSTAMPS.ordinal()] += pop * 0.008 * (1 - trouble[4] / 200.0) * e.stampsMul + e.stampsAdd;
     }
 
@@ -504,6 +513,8 @@ public final class City extends SavedData {
         }
         troubles(dw);
         soc.tick(this, l.getServer(), dw);
+        wastes.tick(l, this, dw);
+        story.tick(l, this, dw);
         weekFrac += dw;
         if (weekFrac >= 1) {
             weekFrac -= 1;
@@ -583,6 +594,8 @@ public final class City extends SavedData {
         merit.forEach((k, v) -> m.putDouble(k.toString(), v));
         t.put("merit", m);
         t.put("soc", soc.save());
+        t.put("wastes", wastes.save());
+        t.put("story", story.save());
         CompoundTag id = new CompoundTag();
         ideas.forEach((k, v) -> id.putInt(k.name(), v));
         t.put("ideas", id);
@@ -615,6 +628,8 @@ public final class City extends SavedData {
             try { c.merit.put(UUID.fromString(k), m.getDouble(k)); } catch (Exception e) { FrostCity.LOG.warn("bad merit key {}", k); }
         }
         c.soc.load(t.getCompound("soc"));
+        c.wastes.load(t.getCompound("wastes"));
+        c.story.load(t.getCompound("story"));
         CompoundTag id = t.getCompound("ideas");
         for (String k : id.getAllKeys()) try { c.ideas.put(Idea.valueOf(k), id.getInt(k)); } catch (Exception ignored) {}
         if (t.contains("res")) try { c.research = Idea.valueOf(t.getString("res")); c.researchWay = t.getInt("resW"); c.researchProg = t.getDouble("resP"); } catch (Exception ignored) {}

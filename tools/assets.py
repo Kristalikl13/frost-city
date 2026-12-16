@@ -180,6 +180,7 @@ def main():
         "key.frostcity.hud": "Панель города вкл/выкл",
         "key.frostcity.council": "Зал Совета",
         "key.frostcity.ideas": "Древо идей",
+        "key.frostcity.wastes": "Пустошь",
     }
     en = {
         "itemGroup.frostcity": "Frost City",
@@ -193,6 +194,7 @@ def main():
         "key.frostcity.hud": "Toggle city panel",
         "key.frostcity.council": "Council hall",
         "key.frostcity.ideas": "Idea tree",
+        "key.frostcity.wastes": "Frostland",
     }
     wjson("lang/ru_ru.json", ru)
     wjson("lang/en_us.json", en)
