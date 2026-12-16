@@ -28,6 +28,8 @@ public class IntroScreen extends Screen {
     ArmorStand cam;
     boolean hidGui;
 
+    public int phase() { return phase; }
+
     public IntroScreen(Net.Intro data) { super(Component.literal("Пролог")); this.data = data; }
 
     @Override

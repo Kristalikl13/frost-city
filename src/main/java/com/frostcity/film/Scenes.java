@@ -19,6 +19,7 @@ final class Scenes {
     static void build(String m) {
         switch (m) {
             case "pack2" -> pack34();
+            case "pack5" -> pack5();
             default -> pack1();
         }
     }
@@ -342,5 +343,83 @@ final class Scenes {
     static double groundAt(int x, int z) {
         Double y = onServer(() -> (double) sp().serverLevel().getHeight(net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x, z));
         return y == null ? 0 : y;
+    }
+
+    // ================================================================== пакет 5: мир, пролог, интерфейс, кварталы
+    static int[] T_Q = {2, -1};
+
+    static void pack5() {
+        run("main", () -> mark("MAIN_START|1"));
+        cmd("city budget 60000", "city coldrate 6", "time set 13000");
+        run("scene", () -> mark("SCENE|Пролог|Первый вход в город"));
+        until("intro", () -> mc().screen instanceof com.frostcity.client.IntroScreen, 20);
+        until("intro end", () -> !(mc().screen instanceof com.frostcity.client.IntroScreen i) || i.phase() == 2, 140);
+        pause(7);
+        run("close final", () -> { if (mc().screen != null) mc().setScreen(null); });
+        until("prep", () -> Boolean.TRUE.equals(onServer(() -> City.get(sp().server).founded && !Builder.busy())), 240);
+        run("center", () -> { City c = city(); if (c != null) C = c.center; mark("CENTER " + C); });
+        mode("creative");
+        tough();
+        cmd("time set 6000");
+        cap("Мир", "Вечная зима", "Тип мира «Город Стужи»: только снежные биомы, замёрзшие моря и реки. Город основывается сам у точки появления.");
+        orbit(() -> tileC(0, 0, 0), 120, 80, 0, 90, 14);
+        cap("Интерфейс", "Панель города", "Латунный манометр-термометр, неделя, запасы с иконками, беды, тепло, люди. Справа — глава и задачи.");
+        run("pose hud", () -> pose(tileC(1, 0, 30).add(-30, 0, -20), tileC(1, 0, 8)));
+        pause(7);
+        cap("Интерфейс", "Карта на синьке", "Иконки районов и залежей, стройки, кварталы фракций. Справа — латунная панель и приказы.");
+        run("map", ClientState::openMap);
+        pause(3);
+        run("sel", () -> { if (mc().screen instanceof MapScreen s) s.select(1, 0); });
+        pause(5);
+        closeScreen();
+        cap("Интерфейс", "Зал Совета", "Эмблемы фракций, полукруг Совета, законы и вкладка квартала с пропусками.");
+        order("join", () -> { City c = City.get(sp().server); c.soc.join(c, sp(), com.frostcity.city.Faction.HEARTH); });
+        run("council", ClientState::openCouncil);
+        pause(6);
+        run("ideas", () -> mc().setScreen(new com.frostcity.client.IdeasScreen()));
+        pause(5);
+        run("wastes", ClientState::openWastes);
+        pause(5);
+        closeScreen();
+        // квартал фракции: расчистить и застроить клетку второго кольца, отдать «Блюстителям»
+        cmd("city speed 2500");
+        order("quarter prep", () -> {
+            City c = City.get(sp().server);
+            int[] a = pickIce(c, false);
+            if (a != null) T_Q = a;
+            c.frostbreak(sp(), c.tile(T_Q[0], T_Q[1]));
+        });
+        until("q clear", () -> state(T_Q) == City.TState.CLEAR, 60);
+        order("q build", () -> { City c = City.get(sp().server); c.build(sp(), c.tile(T_Q[0], T_Q[1]), DType.HOUSING); });
+        until("q built", () -> state(T_Q) == City.TState.BUILT, 60);
+        cmd("city speed 1");
+        order("q assign", () -> { City c = City.get(sp().server); c.quarters.assign(c, sp(), c.tile(T_Q[0], T_Q[1]), com.frostcity.city.Faction.WARDENS); });
+        cap("Кварталы", "Чужим вход по пропуску", "Квартал «Блюстителей». Игрок из «Очага» без пропуска: предупреждение, отталкивание, через 3 секунды — на улицу.");
+        mode("survival");
+        free();
+        tpR(() -> tileC(T_Q[0], T_Q[1], 2).add(3, 0, 3), 0, 10);
+        add("pushed", () -> {}, t -> {
+            if (t % 20 == 0) {
+                var p = mc().player;
+                mark("Q pos " + Math.round(p.getX() - C.getX()) + " " + Math.round(p.getZ() - C.getZ()));
+            }
+            return t > 20 * 8;
+        }, 10);
+        mode("creative");
+        cap("Город", "Таблички над районами", "Над каждым районом и хабом — название и чей это квартал. Видно издалека.");
+        orbit(() -> tileC(0, 0, 4), 48, 18, 0, 120, 14);
+        cap("Книга", "Устав Предела", "Памятка новичку: холод, работа, город, районы, власть, кварталы, Пустошь, бури, клавиши.");
+        run("book", () -> mc().setScreen(new net.minecraft.client.gui.screens.inventory.BookViewScreen(
+                net.minecraft.client.gui.screens.inventory.BookViewScreen.BookAccess.fromItem(com.frostcity.city.Guide.book()))));
+        pause(4);
+        run("page", () -> { if (mc().screen instanceof net.minecraft.client.gui.screens.inventory.BookViewScreen b) b.setPage(1); });
+        pause(4);
+        closeScreen();
+        cmd("city storm 2 1", "time set 15000");
+        cap("Буря", "Иней на интерфейсе", "В бурю меню и экран зарастают инеем, снег падает гуще.");
+        run("map2", ClientState::openMap);
+        pause(5);
+        closeScreen();
+        run("end", () -> mark("END_SCRIPT"));
     }
 }

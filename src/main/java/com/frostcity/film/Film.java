@@ -105,7 +105,7 @@ public final class Film {
                 }
             }
             case LOADING -> {
-                if (mc.player != null && mc.level != null && mc.screen == null && stageTicks > 40) {
+                if (mc.player != null && mc.level != null && (mc.screen == null || mc.screen instanceof com.frostcity.client.IntroScreen) && stageTicks > 40) {
                     if (stageTicks > 20 * 6 + 40 || mc.level.getChunkSource().getLoadedChunksCount() > 50) {
                         mark("PREP_START");
                         buildScript();
@@ -179,6 +179,11 @@ public final class Film {
         LevelSettings ls = new LevelSettings("Frost film", GameType.CREATIVE, false, Difficulty.NORMAL, true, rules, WorldDataConfiguration.DEFAULT);
         WorldOptions wo = new WorldOptions(20261124L, false, false);
         mc.createWorldOpenFlows().createFreshLevel("frost_film", ls, wo, ra -> {
+            if (MODE.endsWith("pack5")) {   // настоящий мир вечной зимы (тип мира мода)
+                try {
+                    return ra.registryOrThrow(Registries.WORLD_PRESET).getHolderOrThrow(net.minecraft.resources.ResourceKey.create(Registries.WORLD_PRESET, FrostCity.id("frozen"))).value().createWorldDimensions();
+                } catch (Exception ex) { FrostCity.LOG.warn("FILM frozen preset failed: {}", ex.toString()); }
+            }
             var dims = ra.registryOrThrow(Registries.WORLD_PRESET).getHolderOrThrow(WorldPresets.FLAT).value().createWorldDimensions();
             try {   // снежное королевство: снег и снежный биом вместо травы
                 var preset = ra.registryOrThrow(Registries.FLAT_LEVEL_GENERATOR_PRESET)
