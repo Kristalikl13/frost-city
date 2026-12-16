@@ -192,7 +192,7 @@ public final class Ui {
             int avail = width - 10 - iw;
             if (f.width(s) > avail) s = f.plainSubstrByWidth(s, avail - 4) + "…";
             int tx = getX() + (width - f.width(s) - iw) / 2 + iw;
-            if (icon >= 0) icon(g, icon, tx - iw - 1, getY() + 2, height - 4);
+            if (icon >= 0) Ui.icon(g, icon, tx - iw - 1, getY() + 2, height - 4);
             g.drawString(f, s, tx, getY() + (height - 8) / 2, c, true);
         }
     }
