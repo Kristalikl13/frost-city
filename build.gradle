@@ -1,0 +1,42 @@
+plugins {
+    id 'java'
+    id 'net.minecraftforge.gradle' version '[6.0,6.2)'
+}
+
+// Версия = номер сборки: сборка N → N÷11.N%11.0 . В CI номер — GITHUB_RUN_NUMBER.
+def buildNo = (System.getenv('GITHUB_RUN_NUMBER') ?: '0') as int
+version = buildNo > 0 ? "${buildNo.intdiv(11)}.${buildNo % 11}.0" : mod_version
+group = 'com.frostcity'
+base { archivesName = "frostcity" }
+
+java.toolchain.languageVersion = JavaLanguageVersion.of(17)
+
+minecraft {
+    mappings channel: 'official', version: minecraft_version
+    runs {
+        // автосъёмка ролика (film.yml): FROST_FILM=<сцена> — мод сам проходит сцены и закрывает игру
+        client {
+            workingDirectory project.file('run')
+            property 'forge.logging.console.level', 'info'
+            property 'mixin.env.remapRefMap', 'true'
+            property 'mixin.env.refMapRemappingFile', "${projectDir}/build/createSrgToMcp/output.srg"
+            if (System.getenv('FROST_FILM')) {
+                property 'frost.film', System.getenv('FROST_FILM')
+                args '--width', '960', '--height', '540', '--username', 'Kris'
+            }
+            mods { frostcity { source sourceSets.main } }
+        }
+    }
+}
+
+
+dependencies {
+    minecraft "net.minecraftforge:forge:${minecraft_version}-${forge_version}"
+}
+
+tasks.withType(JavaCompile).configureEach { options.encoding = 'UTF-8' }
+
+tasks.named('jar', Jar).configure {
+    manifest { attributes(['Specification-Title': 'frostcity', 'Implementation-Version': project.version]) }
+    finalizedBy 'reobfJar'
+}

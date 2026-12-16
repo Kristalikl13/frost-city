@@ -1,0 +1,25 @@
+package com.frostcity;
+
+import com.mojang.logging.LogUtils;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraftforge.eventbus.api.IEventBus;
+import net.minecraftforge.fml.common.Mod;
+import net.minecraftforge.fml.javafmlmod.FMLJavaModLoadingContext;
+import org.slf4j.Logger;
+
+/** «Город Стужи» — градостроитель выживания в вечной зиме для многих игроков. */
+@Mod(FrostCity.MODID)
+public final class FrostCity {
+    public static final String MODID = "frostcity";
+    public static final Logger LOG = LogUtils.getLogger();
+
+    public static ResourceLocation id(String p) { return new ResourceLocation(MODID, p); }
+
+    public FrostCity() {
+        IEventBus bus = FMLJavaModLoadingContext.get().getModEventBus();
+        Reg.BLOCKS.register(bus);
+        Reg.ITEMS.register(bus);
+        Reg.TABS.register(bus);
+        com.frostcity.net.Net.init();
+    }
+}

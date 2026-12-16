@@ -1,0 +1,24 @@
+modLoader="javafml"
+loaderVersion="[47,)"
+license="All rights reserved"
+
+[[mods]]
+modId="frostcity"
+version="${file.jarVersion}"
+displayName="Город Стужи"
+authors="Kristalikl13"
+description='''Градостроитель выживания в вечной зиме для сервера: генератор в центре, город на гексах, ледолом, районы и хабы, теплоталоны, Совет и фракции, выборы распорядителя, экспедиции в Пустошь и Белая мгла.'''
+
+[[dependencies.frostcity]]
+    modId="forge"
+    mandatory=true
+    versionRange="[47,)"
+    ordering="NONE"
+    side="BOTH"
+
+[[dependencies.frostcity]]
+    modId="minecraft"
+    mandatory=true
+    versionRange="[1.20.1,1.20.2)"
+    ordering="NONE"
+    side="BOTH"

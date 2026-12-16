@@ -1,0 +1,7 @@
+{
+  "variants": {
+    "": {
+      "model": "frostcity:block/frozen_crust"
+    }
+  }
+}

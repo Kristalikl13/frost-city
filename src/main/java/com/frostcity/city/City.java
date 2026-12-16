@@ -1,0 +1,508 @@
+package com.frostcity.city;
+
+import com.frostcity.FrostCity;
+import net.minecraft.ChatFormatting;
+import net.minecraft.core.BlockPos;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.ListTag;
+import net.minecraft.nbt.Tag;
+import net.minecraft.network.chat.Component;
+import net.minecraft.server.MinecraftServer;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.level.saveddata.SavedData;
+
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Random;
+import java.util.UUID;
+
+/**
+ * Состояние города: клетки, районы, запасы, люди, генератор, беды. Одно на сервер (в верхнем мире).
+ * Время идёт реальное: неделя = weekMs (по умолчанию сутки), множитель speed — для тестов и ивентов.
+ */
+public final class City extends SavedData {
+    public static final String NAME = "frostcity_city";
+
+    public static City get(MinecraftServer s) { return s.overworld().getDataStorage().computeIfAbsent(City::load, City::new, NAME); }
+
+    // ------------------------------------------------------------------ клетки и районы
+    public enum TState { ICE, BREAKING, CLEAR, BUILDING, BUILT, DEMOLISH }
+
+    public static final class Tile {
+        public int q, r;
+        public TState state = TState.ICE;
+        public Dep dep = Dep.NONE;
+        public double depLeft;
+        public int district;          // 0 — нет
+        public DType pending;         // что строится
+        public double progress;       // 0..1 для ледолома/стройки/сноса
+        public int variant;           // вариант постройки и зеркало
+        public boolean prepared;      // мир под клеткой подготовлен (выровнен, заморожен)
+
+        public long key() { return Hex.key(q, r); }
+
+        CompoundTag save() {
+            CompoundTag t = new CompoundTag();
+            t.putInt("q", q); t.putInt("r", r); t.putString("s", state.name()); t.putString("d", dep.name());
+            t.putDouble("dl", depLeft); t.putInt("di", district); t.putDouble("p", progress); t.putInt("v", variant);
+            t.putBoolean("prep", prepared);
+            if (pending != null) t.putString("pe", pending.name());
+            return t;
+        }
+
+        static Tile load(CompoundTag t) {
+            Tile x = new Tile();
+            x.q = t.getInt("q"); x.r = t.getInt("r");
+            x.state = TState.valueOf(t.getString("s")); x.dep = Dep.valueOf(t.getString("d"));
+            x.depLeft = t.getDouble("dl"); x.district = t.getInt("di"); x.progress = t.getDouble("p"); x.variant = t.getInt("v");
+            x.prepared = t.getBoolean("prep");
+            if (t.contains("pe")) x.pending = DType.valueOf(t.getString("pe"));
+            return x;
+        }
+    }
+
+    public static final class District {
+        public int id;
+        public DType type;
+        public int mode;                // промышленный: 0 — товары, 1 — префабы
+        public String name = "";
+        public final List<Long> tiles = new ArrayList<>();
+
+        CompoundTag save() {
+            CompoundTag t = new CompoundTag();
+            t.putInt("id", id); t.putString("t", type.name()); t.putInt("m", mode); t.putString("n", name);
+            t.putLongArray("tl", tiles.stream().mapToLong(Long::longValue).toArray());
+            return t;
+        }
+
+        static District load(CompoundTag t) {
+            District d = new District();
+            d.id = t.getInt("id"); d.type = DType.valueOf(t.getString("t")); d.mode = t.getInt("m"); d.name = t.getString("n");
+            for (long k : t.getLongArray("tl")) d.tiles.add(k);
+            return d;
+        }
+    }
+
+    public boolean founded;
+    public BlockPos center = BlockPos.ZERO;
+    public int radius = 4;
+    public final Map<Long, Tile> tiles = new LinkedHashMap<>();
+    public final Map<Integer, District> districts = new LinkedHashMap<>();
+    int nextDistrict = 1;
+
+    // ------------------------------------------------------------------ экономика
+    public final double[] stock = new double[Res.values().length];
+    public double pop = 8000;
+    public int week = 1;
+    public double weekFrac;                 // доля текущей недели
+    public long weekMs = 24L * 3600 * 1000;  // длина недели в реальном времени
+    public double speed = 1;
+    public double tempBase = -25;          // уличная температура (до погодных событий)
+    public double tempStorm;               // добавка от бури (≤0)
+    public int genPower = 2;               // 1..4 — режим генератора
+    public int genLevel = 1;
+    /** Беды города 0..100: холод, голод, нищета, болезни, преступность. */
+    public final double[] trouble = new double[5];
+    public static final String[] TROUBLE = {"Холод", "Голод", "Нищета", "Болезни", "Преступность"};
+    public UUID steward;
+    public String stewardName = "";
+    public final Map<UUID, Double> merit = new HashMap<>();   // заслуги игроков (сдано на склад)
+    long lastMs;
+
+    /** Мгновенные расчёты (не хранятся): потоки в неделю и показатели. */
+    public final double[] rate = new double[Res.values().length];
+    public double heatSupply, heatDemand, heatRatio = 1, workforce, workNeed, workEff = 1, shelter, fuelBurn;
+
+    public double temperature() { return tempBase + tempStorm; }
+
+    // ================================================================== основание
+    public void found(ServerLevel l, BlockPos at, int radius) {
+        tiles.clear();
+        districts.clear();
+        nextDistrict = 1;
+        this.radius = radius;
+        center = at.immutable();
+        founded = true;
+        week = 1;
+        weekFrac = 0;
+        pop = 8000;
+        genPower = 2;
+        genLevel = 1;
+        java.util.Arrays.fill(trouble, 0);
+        stock[Res.FUEL.ordinal()] = 6000;
+        stock[Res.FOOD.ordinal()] = 5000;
+        stock[Res.MATERIALS.ordinal()] = 2500;
+        stock[Res.GOODS.ordinal()] = 600;
+        stock[Res.PREFABS.ordinal()] = 1200;
+        stock[Res.HEATSTAMPS.ordinal()] = 240;
+        stock[Res.CORES.ordinal()] = 0;
+        Random rnd = new Random(at.asLong() ^ 0x5EEDL);
+        for (long[] qr : Hex.within(radius)) {
+            Tile t = new Tile();
+            t.q = (int) qr[0];
+            t.r = (int) qr[1];
+            t.variant = rnd.nextInt(1 << 12);
+            int d = Hex.dist(t.q, t.r);
+            if (d >= 2 && rnd.nextFloat() < 0.32F) {
+                float f = rnd.nextFloat();
+                t.dep = f < 0.30F ? Dep.COAL : f < 0.58F ? Dep.MATERIALS : f < 0.78F ? Dep.PREFABS : f < 0.92F ? Dep.OIL : Dep.CORES;
+                t.depLeft = t.dep.amount * (0.7 + rnd.nextDouble() * 0.6);
+            }
+            tiles.put(t.key(), t);
+        }
+        // гарантированные залежи во втором кольце: уголь, лом, руины
+        Dep[] must = {Dep.COAL, Dep.MATERIALS, Dep.PREFABS, Dep.COAL};
+        int k = 0;
+        for (long[] qr : Hex.within(2)) {
+            if (k >= must.length) break;
+            Tile t = tiles.get(Hex.key((int) qr[0], (int) qr[1]));
+            if (Hex.dist(t.q, t.r) == 2 && (t.q + 2 * t.r) % 3 == 0) {
+                t.dep = must[k++];
+                t.depLeft = t.dep.amount;
+            }
+        }
+        // центр — генератор, первое кольцо — стартовый город
+        Tile c = tiles.get(Hex.key(0, 0));
+        c.state = TState.BUILT;
+        newDistrict(c, DType.GENERATOR);
+        DType[] ring = {DType.HOUSING, DType.HOUSING, DType.FOOD, DType.EXTRACTION, DType.HOUSING, null};
+        for (int i = 0; i < 6; i++) {
+            Tile t = tiles.get(Hex.key(Hex.NEIGH[i][0], Hex.NEIGH[i][1]));
+            t.dep = ring[i] == DType.EXTRACTION ? Dep.COAL : Dep.NONE;
+            t.depLeft = t.dep.amount;
+            t.state = ring[i] == null ? TState.CLEAR : TState.BUILT;
+            if (ring[i] != null) {
+                District near = adjacentDistrict(t, ring[i]);
+                if (near != null) { near.tiles.add(t.key()); t.district = near.id; }
+                else newDistrict(t, ring[i]);
+            }
+        }
+        lastMs = System.currentTimeMillis();
+        Builder.foundWorld(l, this);
+        setDirty();
+    }
+
+    District newDistrict(Tile t, DType type) {
+        District d = new District();
+        d.id = nextDistrict++;
+        d.type = type;
+        d.name = type.ru + " район №" + d.id;
+        d.tiles.add(t.key());
+        districts.put(d.id, d);
+        t.district = d.id;
+        return d;
+    }
+
+    public Tile tile(int q, int r) { return tiles.get(Hex.key(q, r)); }
+
+    public District districtOf(Tile t) { return t == null ? null : districts.get(t.district); }
+
+    District adjacentDistrict(Tile t, DType type) {
+        for (int[] n : Hex.NEIGH) {
+            Tile o = tile(t.q + n[0], t.r + n[1]);
+            if (o == null) continue;
+            District d = districts.get(o.district);
+            if (d != null && d.type == type && (o.state == TState.BUILT || o.state == TState.BUILDING)) return d;
+        }
+        return null;
+    }
+
+    boolean nearOpen(Tile t) {
+        for (int[] n : Hex.NEIGH) {
+            Tile o = tile(t.q + n[0], t.r + n[1]);
+            if (o != null && o.state != TState.ICE && o.state != TState.BREAKING) return true;
+        }
+        return false;
+    }
+
+    // ================================================================== приказы (карта)
+    public static final int BREAK_STAMPS = 5, BREAK_PREFABS = 30, BREAK_WORKERS = 200, BUILD_WORKERS = 300;
+    public static final double BREAK_DAYS = 1.0;
+
+    public boolean canAct(ServerPlayer p) {
+        return p.hasPermissions(2) || (steward != null && steward.equals(p.getUUID()));
+    }
+
+    private boolean pay(ServerPlayer p, int stamps, int prefabs) {
+        if (stock[Res.HEATSTAMPS.ordinal()] < stamps || stock[Res.PREFABS.ordinal()] < prefabs) {
+            say(p, "Не хватает: нужно " + stamps + " теплоталонов и " + prefabs + " префабов.", ChatFormatting.RED);
+            return false;
+        }
+        stock[Res.HEATSTAMPS.ordinal()] -= stamps;
+        stock[Res.PREFABS.ordinal()] -= prefabs;
+        return true;
+    }
+
+    static void say(ServerPlayer p, String s, ChatFormatting c) { if (p != null) p.sendSystemMessage(Component.literal(s).withStyle(c)); }
+
+    public void frostbreak(ServerPlayer p, Tile t) {
+        if (t == null || t.state != TState.ICE) { say(p, "Эта клетка уже не во льду.", ChatFormatting.RED); return; }
+        if (!nearOpen(t)) { say(p, "Ледолом идёт только от расчищенной земли: выберите клетку рядом с городом.", ChatFormatting.RED); return; }
+        if (!pay(p, BREAK_STAMPS, BREAK_PREFABS)) return;
+        t.state = TState.BREAKING;
+        t.progress = 0;
+        setDirty();
+        broadcast("Ледолом: бригады вышли на клетку " + t.q + ":" + t.r + (t.dep != Dep.NONE ? " — под льдом " + t.dep.ru.toLowerCase() : ""), ChatFormatting.AQUA);
+    }
+
+    public void build(ServerPlayer p, Tile t, DType type) {
+        if (t == null || t.state != TState.CLEAR) { say(p, "Строить можно только на расчищенной клетке.", ChatFormatting.RED); return; }
+        if (type == DType.GENERATOR) return;
+        if (type == DType.EXTRACTION && t.dep == Dep.NONE) { say(p, "Добывающий район ставят на залежь.", ChatFormatting.RED); return; }
+        if (type != DType.EXTRACTION && t.dep != Dep.NONE) { say(p, "На залежи ставят только добывающий район.", ChatFormatting.RED); return; }
+        District near = adjacentDistrict(t, type);
+        int stamps = near != null ? type.stamps / 2 : type.stamps, prefabs = near != null ? type.prefabs / 2 : type.prefabs;
+        if (!pay(p, stamps, prefabs)) return;
+        if (near != null) { near.tiles.add(t.key()); t.district = near.id; }
+        else newDistrict(t, type);
+        t.pending = type;
+        t.state = TState.BUILDING;
+        t.progress = 0;
+        setDirty();
+        broadcast((near != null ? "Расширение: " + near.name : "Новый район: " + type.ru.toLowerCase()) + " — стройка на клетке " + t.q + ":" + t.r, ChatFormatting.GOLD);
+    }
+
+    public void demolish(ServerPlayer p, Tile t) {
+        if (t == null || (t.state != TState.BUILT && t.state != TState.BUILDING)) return;
+        District d = districtOf(t);
+        if (d == null || d.type == DType.GENERATOR) { say(p, "Генератор не сносят.", ChatFormatting.RED); return; }
+        stock[Res.PREFABS.ordinal()] += d.type.prefabs / 3.0;
+        d.tiles.remove((Long) t.key());
+        if (d.tiles.isEmpty()) districts.remove(d.id);
+        t.district = 0;
+        t.pending = null;
+        t.state = TState.DEMOLISH;
+        t.progress = 0;
+        setDirty();
+        broadcast("Снос клетки " + t.q + ":" + t.r + " — треть префабов вернётся на склад.", ChatFormatting.GRAY);
+    }
+
+    public void toggleMode(ServerPlayer p, Tile t) {
+        District d = districtOf(t);
+        if (d == null || d.type != DType.INDUSTRIAL) return;
+        d.mode = 1 - d.mode;
+        setDirty();
+        broadcast(d.name + " теперь делает " + (d.mode == 0 ? "товары" : "префабы"), ChatFormatting.GOLD);
+    }
+
+    public void power(ServerPlayer p, int delta) {
+        genPower = Math.max(1, Math.min(4, genPower + delta));
+        setDirty();
+        broadcast("Генератор переведён в режим " + genPower + " из 4" + (genPower == 4 ? " — перегрузка!" : ""), ChatFormatting.GOLD);
+    }
+
+    public void broadcast(String s, ChatFormatting c) {
+        MinecraftServer srv = net.minecraftforge.server.ServerLifecycleHooks.getCurrentServer();
+        if (srv != null) srv.getPlayerList().broadcastSystemMessage(Component.literal("[Город] ").withStyle(ChatFormatting.DARK_AQUA)
+                .append(Component.literal(s).withStyle(c)), false);
+    }
+
+    // ================================================================== расчёт недели
+    public double coldFactor() { return 1 + Math.max(0, (-20 - temperature()) / 20.0); }
+
+    public static double genHeat(int power, int level) { return 110.0 * power * (1 + 0.5 * (level - 1)); }
+
+    public static double genBurn(int power, int level) { return 320.0 * Math.pow(power, 1.3) * (1 + 0.3 * (level - 1)); }
+
+    /** Пересчитать потоки (в неделю) по текущему состоянию. */
+    public void compute() {
+        java.util.Arrays.fill(rate, 0);
+        double sick = trouble[3] / 100.0;
+        workforce = pop * 0.55 * (1 - 0.3 * sick);
+        workNeed = 0;
+        heatDemand = 0;
+        shelter = 0;
+        double upkeep = 0;
+        for (Tile t : tiles.values()) {
+            if (t.state == TState.BREAKING) workNeed += BREAK_WORKERS;
+            if (t.state == TState.BUILDING || t.state == TState.DEMOLISH) workNeed += BUILD_WORKERS;
+            if (t.state != TState.BUILT) continue;
+            District d = districtOf(t);
+            if (d == null) continue;
+            workNeed += d.type.workers;
+            heatDemand += d.type.heat;
+            upkeep += d.type.upkeep;
+            if (d.type == DType.HOUSING) shelter += DType.SHELTER;
+        }
+        heatDemand *= coldFactor();
+        workEff = workNeed <= 0 ? 1 : Math.min(1, workforce / workNeed);
+        boolean fuel = stock[Res.FUEL.ordinal()] > 0;
+        fuelBurn = genBurn(genPower, genLevel);
+        heatSupply = fuel ? genHeat(genPower, genLevel) : 0;
+        rate[Res.FUEL.ordinal()] -= fuel ? fuelBurn : 0;
+        heatRatio = heatDemand <= 0 ? 1 : Math.min(1, heatSupply / heatDemand);
+        double warm = 0.4 + 0.6 * heatRatio;          // в холодных цехах работа идёт хуже
+        for (Tile t : tiles.values()) {
+            if (t.state != TState.BUILT) continue;
+            District d = districtOf(t);
+            if (d == null) continue;
+            double k = workEff * warm;
+            switch (d.type) {
+                case FOOD -> rate[Res.FOOD.ordinal()] += DType.FOOD_OUT * k;
+                case EXTRACTION -> { if (t.dep.res != null && t.depLeft > 0) rate[t.dep.res.ordinal()] += t.dep.perWeek * k; }
+                case INDUSTRIAL -> {
+                    if (stock[Res.MATERIALS.ordinal()] > 0) {
+                        if (d.mode == 0) rate[Res.GOODS.ordinal()] += DType.GOODS_OUT * k;
+                        else rate[Res.PREFABS.ordinal()] += DType.PREFAB_OUT * k;
+                    }
+                }
+                default -> {}
+            }
+        }
+        rate[Res.MATERIALS.ordinal()] -= upkeep;
+        rate[Res.FOOD.ordinal()] -= pop * 0.12;
+        rate[Res.GOODS.ordinal()] -= pop * 0.015;
+        rate[Res.HEATSTAMPS.ordinal()] += pop * 0.008 * (1 - trouble[4] / 200.0);
+    }
+
+    // ================================================================== ход времени
+    public void tick(ServerLevel l) {
+        long now = System.currentTimeMillis();
+        if (lastMs == 0) lastMs = now;
+        long dms = Math.min(60_000L, Math.max(0, now - lastMs));
+        lastMs = now;
+        if (!founded) return;
+        double dw = dms * speed / weekMs;
+        compute();
+        // стройки и ледолом
+        double daysPerWeek = 7.0;
+        for (Tile t : tiles.values()) {
+            switch (t.state) {
+                case BREAKING -> {
+                    t.progress += dw * daysPerWeek / BREAK_DAYS * workEff;
+                    if (t.progress >= 1) { t.progress = 1; if (Builder.breakDone(l, this, t)) { t.state = TState.CLEAR; t.progress = 0; broadcast("Клетка " + t.q + ":" + t.r + " расчищена" + (t.dep != Dep.NONE ? ": открыта залежь — " + t.dep.ru.toLowerCase() : ""), ChatFormatting.AQUA); } }
+                }
+                case BUILDING -> {
+                    DType ty = t.pending == null ? DType.HOUSING : t.pending;
+                    t.progress += dw * daysPerWeek / ty.days * workEff;
+                    if (t.progress >= 1) { t.progress = 1; if (Builder.buildDone(l, this, t)) { t.state = TState.BUILT; t.pending = null; District d = districtOf(t); broadcast("Построено: " + (d != null ? d.name : ty.ru) + " (клетка " + t.q + ":" + t.r + ")", ChatFormatting.GREEN); } }
+                }
+                case DEMOLISH -> {
+                    t.progress += dw * daysPerWeek / 0.5;
+                    if (t.progress >= 1) { t.progress = 1; if (Builder.demolishDone(l, this, t)) { t.state = TState.CLEAR; t.progress = 0; } }
+                }
+                default -> {}
+            }
+        }
+        // запасы
+        for (Res r : Res.values()) {
+            int i = r.ordinal();
+            stock[i] = Math.max(0, stock[i] + rate[i] * dw);
+        }
+        for (Tile t : tiles.values()) {
+            District d = districtOf(t);
+            if (t.state == TState.BUILT && d != null && d.type == DType.EXTRACTION && t.dep.res != null && t.depLeft > 0) {
+                t.depLeft -= t.dep.perWeek * workEff * dw;
+                if (t.depLeft <= 0) { t.depLeft = 0; broadcast("Залежь на клетке " + t.q + ":" + t.r + " выработана.", ChatFormatting.YELLOW); }
+            }
+        }
+        troubles(dw);
+        weekFrac += dw;
+        if (weekFrac >= 1) {
+            weekFrac -= 1;
+            week++;
+            weekly();
+        }
+        setDirty();
+    }
+
+    private void troubles(double dw) {
+        double homeless = pop <= 0 ? 0 : Math.max(0, pop - shelter) / pop;
+        double food = stock[Res.FOOD.ordinal()] > 1 ? 1 : ratio(Res.FOOD, pop * 0.12);
+        double goods = stock[Res.GOODS.ordinal()] > 1 ? 1 : ratio(Res.GOODS, pop * 0.015);
+        double mats = stock[Res.MATERIALS.ordinal()] > 1 ? 1 : 0.3;
+        double[] target = new double[5];
+        target[0] = clamp(100 * (1 - heatRatio) * 1.2 + 100 * homeless * 0.8);
+        target[1] = clamp(100 * (1 - food) * 1.3);
+        target[2] = clamp(100 * (1 - goods) * 0.8 + 100 * (1 - mats) * 0.6 + 40 * homeless);
+        target[3] = clamp((trouble[0] + trouble[2]) * 0.5);
+        target[4] = clamp((trouble[1] + trouble[2]) * 0.55);
+        double k = Math.min(1, dw * 3.5);
+        for (int i = 0; i < 5; i++) trouble[i] += (target[i] - trouble[i]) * k;
+        // люди: смерти от холода, голода, болезней; прирост, когда спокойно
+        double die = 0;
+        if (trouble[0] > 40) die += (trouble[0] - 40) / 60 * 0.03;
+        if (trouble[1] > 40) die += (trouble[1] - 40) / 60 * 0.04;
+        if (trouble[3] > 50) die += (trouble[3] - 50) / 50 * 0.02;
+        double grow = (trouble[0] < 25 && trouble[1] < 20 && homeless < 0.05) ? 0.012 : 0;
+        pop = Math.max(0, pop * (1 + (grow - die) * dw));
+    }
+
+    private double ratio(Res r, double need) {
+        double in = Math.max(0, rate[r.ordinal()] + need);   // производство = поток + потребление
+        return need <= 0 ? 1 : Math.min(1, in / need);
+    }
+
+    private static double clamp(double v) { return Math.max(0, Math.min(100, v)); }
+
+    private void weekly() {
+        compute();
+        StringBuilder s = new StringBuilder("Неделя " + week + ". На улице " + Math.round(temperature()) + "°. Жителей " + Math.round(pop) + ". ");
+        for (Res r : Res.values()) s.append(r.ru).append(' ').append(Math.round(stock[r.ordinal()])).append("; ");
+        broadcast(s.toString(), ChatFormatting.WHITE);
+        // плановое похолодание сезона: каждую неделю на 1.5° холоднее, до −45
+        tempBase = Math.max(-45, tempBase - 1.5);
+    }
+
+    // ================================================================== сохранение
+    @Override
+    public CompoundTag save(CompoundTag t) {
+        t.putBoolean("founded", founded);
+        t.putLong("center", center.asLong());
+        t.putInt("radius", radius);
+        ListTag tl = new ListTag();
+        for (Tile x : tiles.values()) tl.add(x.save());
+        t.put("tiles", tl);
+        ListTag dl = new ListTag();
+        for (District d : districts.values()) dl.add(d.save());
+        t.put("districts", dl);
+        t.putInt("nextD", nextDistrict);
+        for (Res r : Res.values()) t.putDouble("s_" + r.name(), stock[r.ordinal()]);
+        t.putDouble("pop", pop);
+        t.putInt("week", week);
+        t.putDouble("wf", weekFrac);
+        t.putLong("weekMs", weekMs);
+        t.putDouble("speed", speed);
+        t.putDouble("temp", tempBase);
+        t.putDouble("storm", tempStorm);
+        t.putInt("gp", genPower);
+        t.putInt("gl", genLevel);
+        for (int i = 0; i < 5; i++) t.putDouble("tr" + i, trouble[i]);
+        if (steward != null) { t.putUUID("stew", steward); t.putString("stewN", stewardName); }
+        CompoundTag m = new CompoundTag();
+        merit.forEach((k, v) -> m.putDouble(k.toString(), v));
+        t.put("merit", m);
+        return t;
+    }
+
+    public static City load(CompoundTag t) {
+        City c = new City();
+        c.founded = t.getBoolean("founded");
+        c.center = BlockPos.of(t.getLong("center"));
+        c.radius = t.getInt("radius");
+        for (Tag x : t.getList("tiles", Tag.TAG_COMPOUND)) { Tile tl = Tile.load((CompoundTag) x); c.tiles.put(tl.key(), tl); }
+        for (Tag x : t.getList("districts", Tag.TAG_COMPOUND)) { District d = District.load((CompoundTag) x); c.districts.put(d.id, d); }
+        c.nextDistrict = Math.max(1, t.getInt("nextD"));
+        for (Res r : Res.values()) c.stock[r.ordinal()] = t.getDouble("s_" + r.name());
+        c.pop = t.getDouble("pop");
+        c.week = Math.max(1, t.getInt("week"));
+        c.weekFrac = t.getDouble("wf");
+        if (t.contains("weekMs")) c.weekMs = t.getLong("weekMs");
+        c.speed = t.contains("speed") ? t.getDouble("speed") : 1;
+        c.tempBase = t.contains("temp") ? t.getDouble("temp") : -25;
+        c.tempStorm = t.getDouble("storm");
+        c.genPower = Math.max(1, t.getInt("gp"));
+        c.genLevel = Math.max(1, t.getInt("gl"));
+        for (int i = 0; i < 5; i++) c.trouble[i] = t.getDouble("tr" + i);
+        if (t.hasUUID("stew")) { c.steward = t.getUUID("stew"); c.stewardName = t.getString("stewN"); }
+        CompoundTag m = t.getCompound("merit");
+        for (String k : m.getAllKeys()) {
+            try { c.merit.put(UUID.fromString(k), m.getDouble(k)); } catch (Exception e) { FrostCity.LOG.warn("bad merit key {}", k); }
+        }
+        return c;
+    }
+}

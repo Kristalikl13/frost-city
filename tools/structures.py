@@ -1,0 +1,878 @@
+"""Постройки клеток города (data/frostcity/tiles/*.txt.gz). Своё оформление в духе паро-стимпанка вечной зимы.
+Локальные координаты: (0,0) — центр клетки, y=0 — уровень мостовой. Java ставит блоки только внутри своей клетки.
+python3 tools/structures.py  → пишет файлы;  python3 tools/render.py <имя> → предпросмотр."""
+import gzip
+import math
+import os
+import random
+
+from hexlib import CELL, edge, inside
+
+OUT = os.path.join(os.path.dirname(__file__), "..", "src", "main", "resources", "data", "frostcity", "tiles")
+
+
+def mc(s):
+    return s if ":" in s.split("[")[0] else "minecraft:" + s
+
+
+class P:
+    def __init__(self, seed=1):
+        self.e = {}
+        self.rnd = random.Random(seed)
+
+    def b(self, x, y, z, s):
+        if s is None:
+            return
+        self.e[(x, y, z)] = mc(s)
+
+    def get(self, x, y, z):
+        return self.e.get((x, y, z))
+
+    def box(self, x0, y0, z0, x1, y1, z1, s, hollow=False):
+        for x in range(min(x0, x1), max(x0, x1) + 1):
+            for y in range(min(y0, y1), max(y0, y1) + 1):
+                for z in range(min(z0, z1), max(z0, z1) + 1):
+                    if hollow and min(x - min(x0, x1), max(x0, x1) - x, z - min(z0, z1), max(z0, z1) - z) > 0:
+                        continue
+                    self.b(x, y, z, s(x, y, z) if callable(s) else s)
+
+    def cyl(self, cx, cz, r, y0, y1, s, hollow=True, inner=None):
+        R = int(math.ceil(max(r(y) for y in range(y0, y1 + 1)) if callable(r) else r)) + 1
+        for y in range(y0, y1 + 1):
+            rr = r(y) if callable(r) else r
+            for x in range(cx - R, cx + R + 1):
+                for z in range(cz - R, cz + R + 1):
+                    d = math.hypot(x - cx, z - cz)
+                    if d <= rr + 0.45:
+                        if d > rr - 0.75 or not hollow:
+                            self.b(x, y, z, s(x, y, z) if callable(s) else s)
+                        elif inner:
+                            self.b(x, y, z, inner)
+
+    def line(self, a, b, s, w=0):
+        (x0, y0, z0), (x1, y1, z1) = a, b
+        n = int(max(abs(x1 - x0), abs(y1 - y0), abs(z1 - z0))) + 1
+        for i in range(n + 1):
+            t = i / n
+            x, y, z = round(x0 + (x1 - x0) * t), round(y0 + (y1 - y0) * t), round(z0 + (z1 - z0) * t)
+            for dx in range(-w, w + 1):
+                for dz in range(-w, w + 1):
+                    self.b(x + dx, y, z + dz, s)
+
+
+# ------------------------------------------------------------------ блоки
+def st(m, f, half="bottom", shape="straight"):
+    return f"{m}_stairs[facing={f},half={half},shape={shape}]"
+
+
+def slab(m, t="bottom"):
+    return f"{m}_slab[type={t}]"
+
+
+def pane(m="glass_pane"):
+    return m
+
+
+def lit():
+    return "light[level=13]"
+
+
+OPP = {"north": "south", "south": "north", "east": "west", "west": "east"}
+SNOW1, SNOW2 = "snow[layers=1]", "snow[layers=2]"
+
+
+# ------------------------------------------------------------------ земля клетки: мостовая по краю, снег внутри
+def ground(p, inner="snow_block", street=("stone_bricks", "cobblestone", "andesite", "polished_andesite", "cracked_stone_bricks"),
+           lamps=True, curb="polished_blackstone_bricks"):
+    for x, z in CELL:
+        e = edge(x, z)
+        if e < 2.6:
+            s = p.rnd.choice(street)
+            p.b(x, 0, z, s)
+            if p.rnd.random() < 0.18:
+                p.b(x, 1, z, SNOW1)
+        elif e < 3.5:
+            p.b(x, 0, z, curb)
+        else:
+            p.b(x, 0, z, inner if p.rnd.random() > 0.12 else "packed_ice")
+            if p.rnd.random() < 0.3:
+                p.b(x, 1, z, SNOW1 if p.rnd.random() < 0.7 else SNOW2)
+    if lamps:
+        street_lamps(p)
+
+
+def street_lamps(p, step=11):
+    done = []
+    for x, z in sorted(CELL, key=lambda q: math.atan2(q[1], q[0])):
+        e = edge(x, z)
+        if 3.0 <= e < 3.5 and all((x - a) ** 2 + (z - b) ** 2 > step * step for a, b in done):
+            done.append((x, z))
+            lamp(p, x, z)
+
+
+def lamp(p, x, z, h=5):
+    p.b(x, 1, z, "polished_blackstone_wall")
+    for y in range(2, h):
+        p.b(x, y, z, "dark_oak_fence")
+    p.b(x, h, z, "polished_blackstone_wall")
+    p.b(x, h + 1, z, "lantern[hanging=false]")
+    p.b(x, 1 + 0, z, "polished_blackstone_wall")
+
+
+def clear_air(p, x0, y0, z0, x1, y1, z1):
+    p.box(x0, y0, z0, x1, y1, z1, "air")
+
+
+# ------------------------------------------------------------------ доходный дом
+BRICKS = [("bricks", "brick"), ("mud_bricks", "mud_brick"), ("deepslate_bricks", "deepslate_brick"), ("red_nether_bricks", "red_nether_brick")]
+
+
+def tenement(p, x0, z0, x1, z1, floors=4, axis="x", wall=("bricks", "brick"), roof="deepslate_tile", fh=4, base="polished_blackstone_bricks",
+             door_side="south", chimneys=2, balcony=True):
+    """Кирпичный доходный дом. axis — вдоль какой оси конёк. Окна светятся тёплым светом."""
+    w_full, w_m = wall
+    rnd = p.rnd
+    top = 1 + floors * fh
+    for y in range(1, top):
+        for x in range(x0, x1 + 1):
+            for z in range(z0, z1 + 1):
+                edge_ = x in (x0, x1) or z in (z0, z1)
+                if not edge_:
+                    p.b(x, y, z, "air")
+                    continue
+                corner = x in (x0, x1) and z in (z0, z1)
+                fy = (y - 1) % fh
+                floor_line = fy == 0 and y > 1
+                if y <= fh:
+                    m = base
+                elif corner:
+                    m = "stone_bricks" if (y // 2) % 2 else w_full
+                elif floor_line:
+                    m = "stone_bricks"
+                else:
+                    m = w_full
+                # окна: через 3 блока, 2 высотой, в каждом этаже
+                along = x if z in (z0, z1) else z
+                lo = x0 if z in (z0, z1) else z0
+                if not corner and (along - lo) % 3 == 2 and fy in (1, 2) and not (y <= fh and fy == 0):
+                    if rnd.random() < 0.62 or y <= fh:
+                        m = "yellow_stained_glass_pane" if rnd.random() < 0.75 else "orange_stained_glass_pane"
+                        # свет за окном
+                        ix = x + (1 if x == x0 else -1 if x == x1 else 0)
+                        iz = z + (1 if z == z0 else -1 if z == z1 else 0)
+                        p.b(ix, y, iz, lit())
+                    else:
+                        m = "gray_stained_glass_pane"
+                p.b(x, y, z, m)
+        # перекрытия
+        if (y - 1) % fh == 0 and y > 1:
+            p.box(x0 + 1, y, z0 + 1, x1 - 1, y, z1 - 1, "dark_oak_planks")
+    # карниз
+    for x in range(x0 - 1, x1 + 2):
+        for z in range(z0 - 1, z1 + 2):
+            if x in (x0 - 1, x1 + 1) or z in (z0 - 1, z1 + 1):
+                f = "south" if z == z1 + 1 else "north" if z == z0 - 1 else "east" if x == x1 + 1 else "west"
+                p.b(x, top, z, st("stone_brick", OPP[f], "top"))
+    p.box(x0, top, z0, x1, top, z1, "stone_bricks")
+    # двускатная крыша
+    if axis == "x":
+        half = (z1 - z0) // 2 + 1
+        for i in range(half + 1):
+            y = top + 1 + i
+            za, zb = z0 - 1 + i, z1 + 1 - i
+            if za > zb:
+                break
+            for x in range(x0 - 1, x1 + 2):
+                if za == zb:
+                    p.b(x, y, za, slab(roof, "bottom"))
+                    if rnd.random() < 0.8:
+                        pass
+                else:
+                    p.b(x, y, za, st(roof, "south"))
+                    p.b(x, y, zb, st(roof, "north"))
+            # фронтоны
+            for z in range(za + 1, zb):
+                for x in (x0, x1):
+                    p.b(x, y, z, w_full)
+                for x in range(x0 + 1, x1):
+                    p.b(x, y, z, "air")
+            if za + 1 < zb and i == 1:
+                for x in (x0, x1):
+                    zc = (z0 + z1) // 2
+                    p.b(x, y, zc, "yellow_stained_glass_pane")
+        ridge = top + half
+    else:
+        half = (x1 - x0) // 2 + 1
+        for i in range(half + 1):
+            y = top + 1 + i
+            xa, xb = x0 - 1 + i, x1 + 1 - i
+            if xa > xb:
+                break
+            for z in range(z0 - 1, z1 + 2):
+                if xa == xb:
+                    p.b(xa, y, z, slab(roof, "bottom"))
+                else:
+                    p.b(xa, y, z, st(roof, "east"))
+                    p.b(xb, y, z, st(roof, "west"))
+            for x in range(xa + 1, xb):
+                for z in (z0, z1):
+                    p.b(x, y, z, w_full)
+                for z in range(z0 + 1, z1):
+                    p.b(x, y, z, "air")
+        ridge = top + half
+    # слуховые окна-мансарды на длинной стороне
+    # трубы с дымом
+    L = (x1 - x0) if axis == "x" else (z1 - z0)
+    for k in range(chimneys):
+        t = (k + 1) / (chimneys + 1)
+        if axis == "x":
+            cx, cz = x0 + int(L * t), (z0 + z1) // 2 + (1 if k % 2 else -1)
+        else:
+            cx, cz = (x0 + x1) // 2 + (1 if k % 2 else -1), z0 + int(L * t)
+        for y in range(top + 1, ridge + 3):
+            p.b(cx, y, cz, w_full)
+        p.b(cx, ridge + 2, cz, "hay_block")
+        p.b(cx, ridge + 3, cz, "campfire[lit=true,signal_fire=true]")
+        p.b(cx, ridge + 4, cz, "air")
+    # снег на коньке
+    # дверь
+    if door_side in ("south", "north"):
+        dz = z1 if door_side == "south" else z0
+        out = 1 if door_side == "south" else -1
+        dx = (x0 + x1) // 2
+        p.b(dx, 1, dz, f"dark_oak_door[facing={door_side},half=lower,hinge=left]")
+        p.b(dx, 2, dz, f"dark_oak_door[facing={door_side},half=upper,hinge=left]")
+        p.b(dx, 3, dz, "stone_bricks")
+        p.b(dx, 4, dz + out, f"lantern[hanging=true]")
+        p.b(dx, 5, dz + out, "chain")
+        p.b(dx, 1, dz + out, st("stone_brick", OPP[door_side]))
+        p.b(dx, 0, dz + out, "stone_bricks")
+        if balcony and floors >= 3:
+            # железный балкон на втором этаже
+            for x in range(dx - 2, dx + 3):
+                p.b(x, 1 + fh, dz + out, "iron_trapdoor[facing=north,half=top,open=false]" if True else None)
+                p.b(x, 2 + fh, dz + out, "iron_bars")
+    else:
+        dx = x1 if door_side == "east" else x0
+        out = 1 if door_side == "east" else -1
+        dz = (z0 + z1) // 2
+        p.b(dx, 1, dz, f"dark_oak_door[facing={door_side},half=lower,hinge=left]")
+        p.b(dx, 2, dz, f"dark_oak_door[facing={door_side},half=upper,hinge=left]")
+        p.b(dx + out, 4, dz, "lantern[hanging=true]")
+        p.b(dx + out, 5, dz, "chain")
+        p.b(dx + out, 1, dz, st("stone_brick", OPP[door_side]))
+    return ridge
+
+
+def pipe(p, pts, m="waxed_exposed_copper", y=None):
+    for a, b in zip(pts, pts[1:]):
+        p.line(a, b, m)
+
+
+def snow_roofs(p, chance=0.55):
+    """Снег на верхних целых блоках (крыши, карнизы)."""
+    tops = {}
+    for (x, y, z), s in list(p.e.items()):
+        if s.endswith(("air", "light[level=13]")):
+            continue
+        if (x, z) not in tops or y > tops[(x, z)][0]:
+            tops[(x, z)] = (y, s)
+    for (x, z), (y, s) in tops.items():
+        if y < 2 or any(t in s for t in ("pane", "bars", "fence", "wall", "chain", "lantern", "campfire", "stairs", "snow", "door", "trapdoor", "rod", "glass", "light")):
+            continue
+        if p.rnd.random() < chance:
+            p.b(x, y + 1, z, SNOW1 if p.rnd.random() < 0.6 else SNOW2)
+
+
+# ================================================================== ГЕНЕРАТОР (центр города)
+def generator():
+    p = P(7)
+    ground(p, inner="polished_blackstone_bricks", lamps=True)
+    # площадь вокруг: круг из камня с узором
+    for x, z in CELL:
+        d = math.hypot(x, z)
+        if d < 15 and edge(x, z) > 3.5:
+            p.b(x, 0, z, "polished_deepslate" if int(d) % 4 == 0 else "deepslate_tiles" if (x + z) % 2 else "polished_blackstone_bricks")
+            p.b(x, 1, z, "air")
+    # цоколь — восьмиугольник
+    for y in range(1, 5):
+        r = 11.5 - (y - 1) * 0.3
+        for x in range(-12, 13):
+            for z in range(-12, 13):
+                if max(abs(x), abs(z)) <= r and abs(x) + abs(z) <= r * 1.42:
+                    edge_ = max(abs(x), abs(z)) > r - 1 or abs(x) + abs(z) > r * 1.42 - 1.4
+                    p.b(x, y, z, ("polished_blackstone_bricks" if y < 4 else "deepslate_tiles") if edge_ else "blackstone")
+    # 4 угольных пандуса (рампы подачи угля) с рельсами
+    for dx, dz, f in ((1, 0, "west"), (-1, 0, "east"), (0, 1, "north"), (0, -1, "south")):
+        for i in range(0, 9):
+            y = 1 + i // 2
+            for w in (-2, -1, 0, 1, 2):
+                x = dx * (12 + 8 - i) + (w if dz else 0)
+                z = dz * (12 + 8 - i) + (w if dx else 0)
+                if not inside(x, z):
+                    continue
+                for yy in range(1, y):
+                    p.b(x, yy, z, "stone_bricks")
+                if abs(w) == 2:
+                    p.b(x, y, z, "polished_blackstone_wall")
+                    p.b(x, y - 1 if i % 2 == 0 else y, z, "polished_blackstone_bricks")
+                elif w == 0:
+                    p.b(x, y, z, "rail[shape=" + ("east_west" if dx else "north_south") + "]" if i % 2 else st("stone_brick", f))
+                    if i % 2 == 0:
+                        p.b(x, y, z, st("stone_brick", f))
+                else:
+                    p.b(x, y, z, st("stone_brick", f) if i % 2 == 0 else "stone_bricks")
+        # пасть топки у рампы
+        for w in (-1, 0, 1):
+            for y in (5, 6):
+                x = dx * 9 + (w if dz else 0)
+                z = dz * 9 + (w if dx else 0)
+                p.b(x, y, z, "iron_bars")
+                p.b(x - dx, y, z - dz, "magma_block")
+                p.b(x - 2 * dx, y, z - 2 * dz, "shroomlight")
+    # топочный барабан — клёпаное железо с медными поясами
+    def drum(x, y, z):
+        a = math.atan2(z, x)
+        rib = int((a + math.pi) / (2 * math.pi) * 24) % 3 == 0
+        if y in (6, 11, 16):
+            return "waxed_weathered_cut_copper"
+        if rib:
+            return "polished_deepslate"
+        return "iron_block" if (y % 5) else "waxed_exposed_cut_copper"
+
+    p.cyl(0, 0, 9, 5, 17, drum, hollow=True, inner="air")
+    # светящиеся щели топки по кругу (жалюзи)
+    for k in range(12):
+        a = k / 12 * 2 * math.pi + 0.13
+        x, z = round(math.cos(a) * 9), round(math.sin(a) * 9)
+        for y in (8, 9, 13, 14):
+            p.b(x, y, z, "iron_bars")
+            p.b(round(math.cos(a) * 8), y, round(math.sin(a) * 8), "magma_block")
+    # огненное ядро внутри
+    p.cyl(0, 0, 6, 5, 17, "shroomlight", hollow=False)
+    p.cyl(0, 0, 4, 6, 16, "magma_block", hollow=False)
+    # галерея-кольцо с перилами на 18
+    p.cyl(0, 0, 10.5, 18, 18, "polished_blackstone_bricks", hollow=False)
+    p.cyl(0, 0, 10.6, 19, 19, "iron_bars", hollow=True)
+    # конус-переход и ствол дымовой трубы
+    p.cyl(0, 0, lambda y: 8.5 - (y - 19) * 0.8, 19, 22, "deepslate_tiles", hollow=True, inner="shroomlight")
+    p.cyl(0, 0, 5, 23, 40, lambda x, y, z: "waxed_weathered_cut_copper" if y % 6 == 0 else "bricks" if (y // 3) % 2 else "mud_bricks", hollow=True, inner="air")
+    # теплообменные рёбра (радиаторы) вокруг ствола
+    for k in range(8):
+        a = k / 8 * 2 * math.pi
+        for r in (6, 7):
+            x, z = round(math.cos(a) * r), round(math.sin(a) * r)
+            for y in range(23, 34):
+                p.b(x, y, z, "iron_bars" if r == 7 else "polished_deepslate")
+    # венец: огненная корона с решёткой
+    p.cyl(0, 0, 6.5, 41, 41, "polished_blackstone_bricks", hollow=False)
+    p.cyl(0, 0, 6.5, 42, 43, "iron_bars", hollow=True)
+    p.cyl(0, 0, 4, 41, 41, "magma_block", hollow=False)
+    for k in range(6):
+        a = k / 6 * 2 * math.pi
+        x, z = round(math.cos(a) * 2), round(math.sin(a) * 2)
+        p.b(x, 41, z, "hay_block")
+        p.b(x, 42, z, "campfire[lit=true,signal_fire=true]")
+    p.b(0, 41, 0, "hay_block")
+    p.b(0, 42, 0, "campfire[lit=true,signal_fire=true]")
+    # 4 тепломагистрали — от барабана к краям клетки (по диагоналям, между пандусами)
+    for sx_, sz_ in ((1, 1), (1, -1), (-1, 1), (-1, -1)):
+        pts = []
+        for i in range(7, 30):
+            x, z = round(sx_ * i * 0.72), round(sz_ * i * 0.72)
+            if not inside(x, z) or edge(x, z) < 1:
+                break
+            pts.append((x, z))
+        for j, (x, z) in enumerate(pts):
+            for y in (6, 7):
+                p.b(x, y, z, "waxed_exposed_copper")
+            if j % 4 == 2 and j > 2:
+                for y in range(1, 6):
+                    p.b(x, y, z, "polished_blackstone_wall")
+                p.b(x, 8, z, "waxed_cut_copper_slab[type=bottom]")
+    # лестница на галерею
+    for i in range(14):
+        a = -0.9 + i * 0.11
+        x, z = round(math.cos(a) * 11.5), round(math.sin(a) * 11.5)
+        y = 5 + i
+        if y > 18:
+            break
+        p.b(x, y, z, "polished_blackstone_bricks")
+        p.b(x, y + 1, z, "air")
+    snow_roofs(p, 0.35)
+    return p
+
+
+# ================================================================== ЖИЛЬЁ
+def housing(seed):
+    p = P(100 + seed)
+    ground(p)
+    rnd = p.rnd
+    wall = BRICKS[seed % len(BRICKS)]
+    wall2 = BRICKS[(seed + 1) % len(BRICKS)]
+    if seed % 3 == 0:
+        # четыре дома вокруг двора
+        tenement(p, -13, -12, -2, -5, floors=4, axis="x", wall=wall, door_side="north")
+        tenement(p, 2, -12, 13, -5, floors=5, axis="x", wall=wall2, door_side="north", chimneys=3)
+        tenement(p, -13, 4, -3, 11, floors=5, axis="x", wall=wall2, door_side="south")
+        tenement(p, 2, 4, 13, 11, floors=4, axis="x", wall=wall, door_side="south")
+        courtyard(p, -12, -3, 12, 2)
+        # крытый переход между верхними этажами
+        bridge(p, -2, 2, -9, 14, "x")
+        bridge(p, -3, 2, 7, 14, "x")
+    elif seed % 3 == 1:
+        # длинный корпус + два флигеля, буквой П
+        tenement(p, -14, -11, 14, -4, floors=5, axis="x", wall=wall, door_side="north", chimneys=4)
+        tenement(p, -14, -1, -7, 11, floors=4, axis="z", wall=wall2, door_side="west")
+        tenement(p, 7, -1, 14, 11, floors=4, axis="z", wall=wall2, door_side="east")
+        courtyard(p, -5, -2, 5, 12)
+        bridge(p, -10, 2, -4, 17, "z")
+    else:
+        # высокий дом-башня и два низких
+        tenement(p, -6, -12, 6, -2, floors=7, axis="z", wall=wall, door_side="south", chimneys=3)
+        tenement(p, -14, 2, -4, 11, floors=4, axis="x", wall=wall2, door_side="north")
+        tenement(p, 4, 2, 14, 11, floors=4, axis="x", wall=wall2, door_side="north")
+        courtyard(p, -13, -1, 13, 1)
+    snow_roofs(p)
+    return p
+
+
+def courtyard(p, x0, z0, x1, z1):
+    """Двор: брусчатка, обогреваемая труба, бочки, жаровня."""
+    rnd = p.rnd
+    for x in range(x0, x1 + 1):
+        for z in range(z0, z1 + 1):
+            if inside(x, z) and edge(x, z) > 3.5 and p.get(x, 1, z) in (None, mc(SNOW1), mc(SNOW2)):
+                p.b(x, 0, z, rnd.choice(("cobblestone", "stone_bricks", "gravel", "snow_block")))
+    cx, cz = (x0 + x1) // 2, (z0 + z1) // 2
+    # жаровня
+    p.b(cx, 1, cz, "polished_blackstone_bricks")
+    p.b(cx, 2, cz, "campfire[lit=true]")
+    for dx, dz in ((2, 0), (-2, 0)):
+        p.b(cx + dx, 1, cz + dz, "spruce_stairs[facing=" + ("west" if dx > 0 else "east") + "]")
+    p.b(cx + 4, 1, cz, "barrel[facing=up]")
+    p.b(cx + 4, 2, cz, "barrel[facing=up]")
+    p.b(cx - 4, 1, cz, "hay_block")
+
+
+def bridge(p, xa, xb, z, y, axis):
+    """Крытый переход на высоте y (застеклённая галерея)."""
+    if axis == "x":
+        for x in range(xa, xb + 1):
+            for dz in (-1, 0, 1):
+                p.b(x, y, z + dz, "dark_oak_planks")
+                p.b(x, y + 3, z + dz, "dark_oak_slab[type=bottom]")
+            for dz in (-1, 1):
+                p.b(x, y + 1, z + dz, "dark_oak_fence" if x % 2 else "yellow_stained_glass_pane")
+                p.b(x, y + 2, z + dz, "yellow_stained_glass_pane")
+            p.b(x, y + 1, z, "air"); p.b(x, y + 2, z, "air")
+            if x % 3 == 0:
+                p.b(x, y - 1, z, "chain")
+    else:
+        for zz in range(xa, xb + 1):
+            for dx in (-1, 0, 1):
+                p.b(z + dx, y, zz, "dark_oak_planks")
+                p.b(z + dx, y + 3, zz, "dark_oak_slab[type=bottom]")
+            for dx in (-1, 1):
+                p.b(z + dx, y + 1, zz, "dark_oak_fence" if zz % 2 else "yellow_stained_glass_pane")
+                p.b(z + dx, y + 2, zz, "yellow_stained_glass_pane")
+            p.b(z, y + 1, zz, "air"); p.b(z, y + 2, zz, "air")
+
+
+ALL = {"generator": generator}
+for i in range(3):
+    ALL[f"housing_{i}"] = (lambda i=i: housing(i))
+
+
+# ================================================================== ПИЩЕВОЙ: теплицы
+def greenhouse(p, x0, z0, x1, z1, crop="wheat[age=7]"):
+    """Арочная теплица вдоль x: кирпичный цоколь, стеклянный свод на медных рёбрах, грядки и обогрев."""
+    w = z1 - z0
+    r = w / 2
+    cz = (z0 + z1) / 2
+    for x in range(x0, x1 + 1):
+        rib = (x - x0) % 4 == 0 or x in (x0, x1)
+        for z in range(z0, z1 + 1):
+            p.b(x, 1, z, "bricks" if z in (z0, z1) or x in (x0, x1) else "farmland[moisture=7]")
+            dz = abs(z - cz)
+            h = int(round(math.sqrt(max(0, r * r - dz * dz)) * 0.9)) + 2
+            for y in range(2, h + 1):
+                shell = y == h or z in (z0, z1)
+                if x in (x0, x1):
+                    p.b(x, y, z, "waxed_weathered_cut_copper" if (shell or z in (z0, z1)) else "glass")
+                elif shell:
+                    p.b(x, y, z, "waxed_weathered_cut_copper" if rib else "glass")
+                else:
+                    p.b(x, y, z, "air")
+            if not rib and z not in (z0, z1) and x not in (x0, x1):
+                if (z - z0) % 3 == 0:
+                    p.b(x, 1, z, "water")
+                else:
+                    p.b(x, 2, z, crop)
+        # подвесные лампы
+        if (x - x0) % 4 == 2 and x < x1:
+            hy = int(r * 0.9) + 1
+            p.b(x, hy, int(cz), "chain")
+            p.b(x, hy - 1, int(cz), "lantern[hanging=true]")
+    # двери с торцов
+    zc = int(cz)
+    for x, f in ((x0, "west"), (x1, "east")):
+        p.b(x, 2, zc, f"spruce_door[facing={f},half=lower,hinge=left]")
+        p.b(x, 3, zc, f"spruce_door[facing={f},half=upper,hinge=left]")
+    # тёплая труба вдоль цоколя
+    for x in range(x0 + 1, x1):
+        p.b(x, 2, z0 + 1, "waxed_exposed_copper")
+
+
+def boiler_house(p, x0, z0, x1, z1, h=6, stack=18):
+    p.box(x0, 1, z0, x1, h, z1, "bricks", hollow=True)
+    p.box(x0 + 1, 1, z0 + 1, x1 - 1, h - 1, z1 - 1, "air")
+    p.box(x0 + 1, h, z0 + 1, x1 - 1, h, z1 - 1, "deepslate_tiles")
+    for x in range(x0 + 1, x1, 2):
+        for z in (z0, z1):
+            p.b(x, 3, z, "orange_stained_glass_pane")
+            p.b(x, 4, z, "orange_stained_glass_pane")
+            p.b(x, 3, z + (1 if z == z0 else -1), lit())
+    cx, cz = x1 - 1, z0 + 1
+    p.cyl(cx, cz, 1.2, h + 1, h + stack, lambda x, y, z: "bricks" if y % 5 else "stone_bricks", hollow=False)
+    p.b(cx, h + stack, cz, "hay_block")
+    p.b(cx, h + stack + 1, cz, "campfire[lit=true,signal_fire=true]")
+    p.b((x0 + x1) // 2, 1, z1, "iron_door[facing=south,half=lower,hinge=left]")
+    p.b((x0 + x1) // 2, 2, z1, "iron_door[facing=south,half=upper,hinge=left]")
+
+
+def food(seed):
+    p = P(200 + seed)
+    ground(p)
+    crops = ["wheat[age=7]", "carrots[age=7]", "potatoes[age=7]", "beetroots[age=3]"]
+    if seed == 0:
+        for i, z0 in enumerate((-12, -4, 4)):
+            greenhouse(p, -14, z0, 9, z0 + 6, crops[i % 4])
+        boiler_house(p, 11, -6, 15, 4)
+        pipe(p, [(10, 3, -9), (10, 3, 9)])
+    else:
+        greenhouse(p, -14, -12, 14, -4, crops[1])
+        greenhouse(p, -14, 2, 2, 10, crops[2])
+        boiler_house(p, 6, 3, 13, 10, h=7, stack=20)
+        # силос
+        p.cyl(9, -1, 2.3, 1, 10, "waxed_weathered_copper", hollow=True, inner="air")
+        p.cyl(9, -1, 2.3, 11, 11, "waxed_weathered_cut_copper_slab[type=bottom]", hollow=False)
+    snow_roofs(p, 0.25)
+    return p
+
+
+# ================================================================== ДОБЫВАЮЩИЙ
+def headframe(p, cx, cz, h=22):
+    """Копёр шахты: башня-решётка, подкос, шкив наверху."""
+    for y in range(1, h + 1):
+        for dx, dz in ((-2, -2), (2, -2), (-2, 2), (2, 2)):
+            p.b(cx + dx, y, cz + dz, "polished_deepslate" if y % 6 else "iron_block")
+        if y % 5 == 0:
+            for d in range(-2, 3):
+                for a, b in ((d, -2), (d, 2), (-2, d), (2, d)):
+                    p.b(cx + a, y, cz + b, "iron_bars" if abs(d) < 2 else "iron_block")
+    p.box(cx - 2, h + 1, cz - 2, cx + 2, h + 1, cz + 2, "iron_block")
+    # шкив — кольцо в плоскости xy
+    for k in range(32):
+        a = k / 32 * 2 * math.pi
+        p.b(cx + round(math.cos(a) * 3), h + 4 + round(math.sin(a) * 3), cz, "polished_blackstone_bricks")
+    p.line((cx - 3, h + 4, cz), (cx + 3, h + 4, cz), "iron_bars")
+    p.line((cx, h + 1, cz), (cx, h + 7, cz), "iron_bars")
+    # подкос к машинному залу
+    p.line((cx + 2, h, cz), (cx + 12, 4, cz), "polished_deepslate")
+    p.line((cx + 2, h - 1, cz + 1), (cx + 12, 3, cz + 1), "iron_bars")
+    # клеть внизу
+    p.box(cx - 1, 1, cz - 1, cx + 1, 3, cz + 1, "air")
+    p.b(cx, 1, cz, "iron_trapdoor[facing=north,half=bottom,open=false]")
+    for y in range(2, h):
+        p.b(cx, y, cz, "chain")
+
+
+def heap(p, cx, cz, r, h, m=("coal_block", "black_concrete_powder", "blackstone")):
+    for x in range(int(cx - r - 1), int(cx + r + 2)):
+        for z in range(int(cz - r - 1), int(cz + r + 2)):
+            d = math.hypot(x - cx, z - cz) / r
+            if d > 1 or not inside(x, z) or edge(x, z) < 3.5:
+                continue
+            top = int(round(h * (1 - d))) + 1
+            for y in range(1, top + 1):
+                p.b(x, y, z, p.rnd.choice(m))
+            if p.rnd.random() < 0.5:
+                p.b(x, top + 1, z, SNOW1)
+
+
+def coal_mine():
+    p = P(301)
+    ground(p, inner="gravel")
+    headframe(p, -6, -3)
+    boiler_house(p, 6, -8, 14, 0, h=7, stack=16)
+    heap(p, 3, 8, 7, 7)
+    heap(p, -11, 8, 4.5, 4)
+    # наклонная галерея-транспортёр от копра к бункеру
+    for i in range(14):
+        x, y = -4 + i, 9 - i // 2
+        for dz in (2, 3, 4):
+            p.b(x, y, dz, "spruce_planks")
+            p.b(x, y + 2, dz, "spruce_slab[type=bottom]")
+        p.b(x, y + 1, 2, "spruce_fence"); p.b(x, y + 1, 4, "spruce_fence")
+        p.b(x, y + 1, 3, "coal_block" if i % 2 else "black_carpet")
+        if i % 4 == 0:
+            for yy in range(1, y):
+                p.b(x, yy, 3, "spruce_fence")
+    # вагонетки с углём на путях
+    for x in range(-14, 2):
+        p.b(x, 1, -12, "rail[shape=east_west]")
+    snow_roofs(p, 0.3)
+    return p
+
+
+def derrick(p, cx, cz, h=20):
+    for y in range(1, h + 1):
+        r = 3 - y * 2.2 / h
+        ri = int(round(r))
+        for dx, dz in ((-1, -1), (1, -1), (-1, 1), (1, 1)):
+            p.b(cx + dx * ri, y, cz + dz * ri, "iron_block")
+        if y % 4 == 0:
+            for d in range(-ri, ri + 1):
+                for a, b in ((d, -ri), (d, ri), (-ri, d), (ri, d)):
+                    p.b(cx + a, y, cz + b, "iron_bars")
+    p.box(cx - 1, h + 1, cz - 1, cx + 1, h + 1, cz + 1, "polished_blackstone_bricks")
+    p.b(cx, h + 2, cz, "lightning_rod")
+    p.box(cx - 3, 1, cz - 3, cx + 3, 1, cz + 3, "spruce_planks")
+    for y in range(2, h):
+        p.b(cx, y, cz, "chain")
+
+
+def pumpjack(p, x, z, f="x"):
+    p.box(x - 1, 1, z, x + 1, 1, z, "polished_blackstone_bricks")
+    for y in range(2, 6):
+        p.b(x, y, z, "iron_block" if y < 5 else "polished_deepslate")
+    for i in range(-4, 4):
+        p.b(x + i, 6, z, "iron_block")
+    p.b(x - 5, 6, z, "iron_block"); p.b(x - 5, 5, z, "iron_block"); p.b(x - 5, 4, z, "chain"); p.b(x - 5, 3, z, "chain")
+    p.b(x - 5, 1, z, "polished_blackstone_wall"); p.b(x - 5, 2, z, "iron_bars")
+    p.b(x + 3, 5, z, "polished_blackstone_bricks"); p.b(x + 3, 4, z, "polished_blackstone_bricks")
+
+
+def tank(p, cx, cz, r, h, m="iron_block", ring="waxed_exposed_cut_copper"):
+    p.cyl(cx, cz, r, 1, h, lambda x, y, z: ring if y % 4 == 0 else m, hollow=True, inner="air")
+    p.cyl(cx, cz, r - 0.5, h + 1, h + 1, "smooth_stone_slab[type=bottom]", hollow=False)
+
+
+def oil_field():
+    p = P(302)
+    ground(p, inner="gravel")
+    derrick(p, -7, -5)
+    pumpjack(p, 6, -10)
+    pumpjack(p, 9, 2)
+    tank(p, -8, 9, 4, 7)
+    tank(p, 2, 10, 3, 6)
+    pipe(p, [(-7, 2, -1), (-7, 2, 5)])
+    pipe(p, [(-4, 2, 9), (-1, 2, 10)])
+    pipe(p, [(4, 2, -10), (4, 2, 8)])
+    p.b(-7, 1, -5, "black_concrete")
+    snow_roofs(p, 0.3)
+    return p
+
+
+def gantry(p, x0, x1, z, h=12):
+    for x in (x0, x1):
+        for dz in (-6, 6):
+            for y in range(1, h + 1):
+                p.b(x, y, z + dz, "yellow_concrete" if (y // 2) % 2 else "black_concrete")
+    for x in range(x0, x1 + 1):
+        for dz in (-6, 6):
+            p.b(x, h + 1, z + dz, "iron_block")
+    xm = (x0 + x1) // 2
+    for dz in range(-6, 7):
+        p.b(xm, h + 2, z + dz, "yellow_concrete")
+    for y in range(h - 5, h + 2):
+        p.b(xm, y, z, "chain")
+    p.b(xm, h - 6, z, "iron_block")
+
+
+def materials_yard():
+    p = P(303)
+    ground(p, inner="gravel")
+    # штабели брёвен
+    for k, (x0, z0) in enumerate(((-14, -10), (-14, -4), (-6, -10))):
+        for y in range(1, 4):
+            for x in range(x0, x0 + 6):
+                for z in range(z0, z0 + 4 - (y // 2)):
+                    p.b(x, y, z, "spruce_log[axis=x]" if k != 2 else "dark_oak_log[axis=x]")
+    # кучи металлолома
+    heap(p, 8, 8, 5, 5, ("iron_block", "exposed_copper", "weathered_copper", "polished_deepslate", "anvil", "iron_bars", "chain"))
+    heap(p, -8, 9, 4, 3, ("cobblestone", "stone_bricks", "iron_bars", "gravel"))
+    gantry(p, -2, 12, 0, 11)
+    # лесопилка — навес
+    p.box(2, 1, -12, 12, 1, -6, "spruce_planks")
+    for x in (2, 12):
+        for z in (-12, -6):
+            for y in range(2, 7):
+                p.b(x, y, z, "spruce_log[axis=y]")
+    for x in range(1, 14):
+        for z in range(-13, -4):
+            p.b(x, 7, z, st("spruce", "north") if z < -9 else st("spruce", "south") if z > -9 else slab("spruce", "bottom"))
+    p.b(7, 2, -9, "stonecutter[facing=north]")
+    snow_roofs(p, 0.35)
+    return p
+
+
+def salvage_site():
+    """Разбор руин: остатки старых домов, леса, краны, штабели префаб-панелей."""
+    p = P(304)
+    ground(p, inner="snow_block")
+    rnd = p.rnd
+    for (x0, z0, x1, z1, h) in ((-14, -12, -4, -4, 14), (3, 3, 13, 11, 10)):
+        for y in range(1, h):
+            for x in range(x0, x1 + 1):
+                for z in range(z0, z1 + 1):
+                    if (x in (x0, x1) or z in (z0, z1)):
+                        broken = y > h * (0.4 + 0.6 * ((math.sin(x * 1.3 + z * 0.7) + 1) / 2))
+                        if broken:
+                            continue
+                        m = rnd.choice(("bricks", "cracked_stone_bricks", "mud_bricks", "bricks"))
+                        if (x + z) % 3 == 0 and (y - 1) % 4 in (1, 2):
+                            m = "air"
+                        p.b(x, y, z, m)
+        # строительные леса у руин
+        for y in range(1, h - 2):
+            for x in range(x0, x1 + 1, 2):
+                p.b(x, y, z1 + 1, "scaffolding[bottom=false,distance=0,waterlogged=false]")
+    # стопки панелей
+    for i, (x, z) in enumerate(((-12, 4), (-8, 4), (-12, 9), (-3, -12))):
+        for y in range(1, 4 + i % 2):
+            for dx in range(3):
+                for dz in range(2):
+                    p.b(x + dx, y, z + dz, "stripped_spruce_wood[axis=x]" if y % 2 else "iron_block")
+    gantry(p, -3, 10, -6, 13)
+    heap(p, -1, 6, 3, 2, ("bricks", "cobblestone", "gravel", "snow_block"))
+    snow_roofs(p, 0.4)
+    return p
+
+
+# ================================================================== ПРОМЫШЛЕННЫЙ: завод с пилообразной крышей
+def factory():
+    p = P(401)
+    ground(p)
+    x0, x1, z0, z1, h = -14, 9, -11, 7, 8
+    p.box(x0, 1, z0, x1, h, z1, "bricks", hollow=True)
+    p.box(x0 + 1, 1, z0 + 1, x1 - 1, h, z1 - 1, "air")
+    for x in range(x0 + 1, x1):
+        for z in (z0, z1):
+            if (x - x0) % 3 != 0:
+                for y in range(3, 7):
+                    p.b(x, y, z, "yellow_stained_glass_pane" if y > 3 else "stone_bricks")
+                    p.b(x, y, z + (1 if z == z0 else -1), lit() if y == 5 else "air")
+    # пилообразная крыша: зубцы вдоль x, остекление на север
+    for z in range(z0, z1 + 1):
+        k = (z - z0) % 5
+        for x in range(x0, x1 + 1):
+            if k == 0:
+                for y in range(h + 1, h + 5):
+                    p.b(x, y, z, "glass" if x % 3 else "polished_deepslate")
+            else:
+                p.b(x, h + 5 - k, z, st("deepslate_tile", "north"))
+    # трубы
+    for cx, cz, hh in ((12, -9, 26), (12, -2, 22)):
+        p.cyl(cx, cz, 1.6, 1, hh, lambda x, y, z: "stone_bricks" if y % 7 == 0 else "bricks", hollow=True, inner="air")
+        p.b(cx, hh, cz, "hay_block"); p.b(cx, hh + 1, cz, "campfire[lit=true,signal_fire=true]")
+    # паропроводы
+    pipe(p, [(10, 6, -9), (10, 6, 5), (-14, 6, 9)])
+    # погрузочная рампа и ворота
+    for x in range(-6, -1):
+        for y in range(1, 5):
+            p.b(x, y, z1, "air" if y < 4 else "iron_block")
+    p.box(-7, 1, z1 + 1, -1, 1, z1 + 2, "polished_blackstone_bricks")
+    # станки внутри
+    for x in range(x0 + 2, x1 - 1, 4):
+        p.b(x, 1, -4, "blast_furnace[facing=south,lit=true]")
+        p.b(x + 1, 1, -4, "anvil[facing=north]")
+        p.b(x, 1, 1, "smithing_table")
+    snow_roofs(p, 0.3)
+    return p
+
+
+# ================================================================== ЛОГИСТИКА: депо, причальная мачта, дирижабль
+def logistics():
+    p = P(501)
+    ground(p)
+    x0, x1, z0, z1, h = -14, 4, -12, 0, 9
+    p.box(x0, 1, z0, x1, h, z1, "polished_blackstone_bricks", hollow=True)
+    p.box(x0 + 1, 1, z0 + 1, x1 - 1, h - 1, z1 - 1, "air")
+    # ворота-арки
+    for gx in (-11, -4, 2):
+        for dx in (-2, -1, 0, 1, 2):
+            for y in range(1, 7 - (1 if abs(dx) == 2 else 0)):
+                p.b(gx + dx, y, z1, "air")
+        p.b(gx, 7, z1, "lantern[hanging=false]")
+    # полукруглая крыша ангара
+    for x in range(x0, x1 + 1):
+        for z in range(z0, z1 + 1):
+            d = abs(z - (z0 + z1) / 2) / ((z1 - z0) / 2 + 0.5)
+            y = h + int(round(4 * math.sqrt(max(0, 1 - d * d))))
+            p.b(x, y, z, "waxed_weathered_cut_copper" if x % 4 == 0 else "deepslate_tiles")
+    # сани-тягачи
+    for gx in (-11, -4):
+        for dx in (-1, 0, 1):
+            for dz in range(-6, -2):
+                p.b(gx + dx, 1, dz, "dark_oak_planks" if dz > -6 else "iron_block")
+            p.b(gx + dx, 2, -6, "iron_block")
+        p.b(gx, 2, -4, "furnace[facing=south,lit=true]")
+        p.b(gx, 3, -4, "iron_bars")
+    # причальная мачта
+    mx, mz = 9, 8
+    for y in range(1, 26):
+        for dx, dz in ((-1, -1), (1, -1), (-1, 1), (1, 1)):
+            p.b(mx + dx, y, mz + dz, "iron_block" if y % 5 else "polished_deepslate")
+        if y % 3 == 0:
+            p.b(mx, y, mz, "iron_bars")
+    p.box(mx - 2, 26, mz - 2, mx + 2, 26, mz + 2, "polished_blackstone_bricks")
+    p.b(mx, 27, mz, "lantern[hanging=false]")
+    # дирижабль у мачты (корпус-эллипсоид из шерсти, гондола)
+    ax, ay, az = mx - 12, 24, mz
+    L, R = 11, 3.6
+    for x in range(-L, L + 1):
+        rr = R * math.sqrt(max(0, 1 - (x / (L + 0.5)) ** 2))
+        for y in range(-4, 5):
+            for z in range(-4, 5):
+                d = math.hypot(y, z)
+                if rr - 1.0 < d <= rr + 0.4:
+                    p.b(ax + x, ay + y, az + z, "white_wool" if (x % 5) else "light_gray_wool")
+    for x in range(-4, 4):
+        for z in (-1, 0, 1):
+            p.b(ax + x, ay - 6, az + z, "dark_oak_planks")
+        p.b(ax + x, ay - 5, az - 1, "yellow_stained_glass_pane"); p.b(ax + x, ay - 5, az + 1, "yellow_stained_glass_pane")
+    for x in (-3, 2):
+        p.b(ax + x, ay - 5, az, "chain"); p.b(ax + x, ay - 4, az, "chain")
+    for z in (-1, 0, 1):
+        p.b(ax - L - 1, ay, az + z, "dark_oak_planks")
+    p.line((ax + L, ay, az), (mx - 1, 25, mz), "chain")
+    snow_roofs(p, 0.3)
+    return p
+
+
+ALL.update({"food_0": lambda: food(0), "food_1": lambda: food(1), "coal_mine": coal_mine, "oil_field": oil_field,
+            "materials_yard": materials_yard, "salvage_site": salvage_site, "factory": factory, "logistics": logistics})
+
+
+def write(p, name):
+    os.makedirs(OUT, exist_ok=True)
+    pal, idx, rows = [], {}, []
+    for (x, y, z), s in sorted(p.e.items(), key=lambda q: (q[0][1], q[0][0], q[0][2])):
+        if not inside(x, z):
+            continue
+        if s not in idx:
+            idx[s] = len(pal)
+            pal.append(s)
+        rows.append(f"{x} {y} {z} {idx[s]}")
+    with gzip.open(os.path.join(OUT, name + ".txt.gz"), "wt", encoding="utf-8") as f:
+        f.write(f"{len(pal)}\n")
+        f.write("\n".join(pal) + "\n")
+        f.write("\n".join(rows) + "\n")
+    return len(rows)
+
+
+if __name__ == "__main__":
+    for n, fn in ALL.items():
+        print(n, write(fn(), n))

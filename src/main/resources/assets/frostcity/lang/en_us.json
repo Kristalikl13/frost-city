@@ -1,0 +1,11 @@
+{
+  "itemGroup.frostcity": "Frost City",
+  "block.frostcity.frozen_crust": "Ancient Ice",
+  "block.frostcity.city_depot": "City Depot",
+  "block.frostcity.steward_desk": "Steward's Desk",
+  "item.frostcity.heatstamp": "Heatstamp",
+  "item.frostcity.city_map": "City Map",
+  "key.categories.frostcity": "Frost City",
+  "key.frostcity.map": "City map",
+  "key.frostcity.hud": "Toggle city panel"
+}

@@ -1,0 +1,12 @@
+{
+  "parent": "minecraft:block/cube",
+  "textures": {
+    "particle": "frostcity:block/city_depot_side",
+    "north": "frostcity:block/city_depot_front",
+    "south": "frostcity:block/city_depot_front",
+    "east": "frostcity:block/city_depot_side",
+    "west": "frostcity:block/city_depot_side",
+    "up": "frostcity:block/city_depot_top",
+    "down": "frostcity:block/city_depot_top"
+  }
+}

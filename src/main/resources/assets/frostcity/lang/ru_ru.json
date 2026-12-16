@@ -1,0 +1,11 @@
+{
+  "itemGroup.frostcity": "Город Стужи",
+  "block.frostcity.frozen_crust": "Вековой лёд",
+  "block.frostcity.city_depot": "Городской склад",
+  "block.frostcity.steward_desk": "Стол распорядителя",
+  "item.frostcity.heatstamp": "Теплоталон",
+  "item.frostcity.city_map": "Карта города",
+  "key.categories.frostcity": "Город Стужи",
+  "key.frostcity.map": "Карта города",
+  "key.frostcity.hud": "Панель города вкл/выкл"
+}
