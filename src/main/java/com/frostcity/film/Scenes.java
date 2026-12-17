@@ -558,6 +558,72 @@ final class Scenes {
             return t > 20 * 8;
         }, 10);
         cam(net.minecraft.client.CameraType.FIRST_PERSON);
+        cmd("city opsbypass true");
+        scouts();
         run("end", () -> mark("END_SCRIPT"));
+    }
+
+    // ================================================================== разведчики
+    static int SITE = 3;   // шахта: котёл, два вентиля, проба
+
+    static net.minecraft.world.phys.Vec3 siteV(double dx, double dy, double dz) {
+        var s = city().wastes.site(SITE);
+        return v(s.x + dx, s.y + dy, s.z + dz);
+    }
+
+    static void useRelic(String n, com.frostcity.block.RelicBlock.Kind k, int idx) {
+        order(n, () -> {
+            City c = City.get(sp().server);
+            var s = c.wastes.site(SITE);
+            int seen = 0;
+            for (int i = 0; i < s.relics.size(); i++) {
+                if (s.relicKind.get(i) != k) continue;
+                if (seen++ != idx) continue;
+                var pos = net.minecraft.core.BlockPos.of(s.relics.get(i));
+                var l = sp().serverLevel();
+                com.frostcity.city.Scouts.use(l, pos, l.getBlockState(pos), sp());
+                return;
+            }
+        });
+    }
+
+    static void scouts() {
+        mode("creative");
+        order("site", () -> { City c = City.get(sp().server); for (var s : c.wastes.sites) if (s.kind == com.frostcity.city.Wastes.Kind.MINE) { SITE = s.id; s.known = true; break; } c.setDirty(); });
+        until("placed", () -> Boolean.TRUE.equals(onServer(() -> { var s = City.get(sp().server).wastes.site(SITE); return s.placed && !s.relics.isEmpty() && !Builder.busy(); })), 120);
+        run("hud on", () -> hud(true));
+        cmd("give @s coal 16");
+        cap("Разведчики", "Город зовёт в разведку", "Распорядитель отправил экспедицию — город выбрал случайного жителя. Приглашение с кнопками «Иду» / «Не могу».");
+        order("force", () -> { City c = City.get(sp().server); var s = c.wastes.site(SITE); var t = new com.frostcity.city.Wastes.Trip(); t.site = s.id; t.days = 3; c.wastes.trips.add(t); t.want = 1; t.deadline = System.currentTimeMillis() + 3600000; com.frostcity.city.Scouts.invite(c, t, sp()); });
+        pause(5);
+        cmd("city scout accept");
+        pause(4);
+        cap("Разведчики", "Старая шахта", "Компас и задание на панели справа. Цели светятся искрами — видно даже в метель.");
+        tpR(() -> siteV(-2, 3, 14), 180, 15);
+        hold("coal");
+        pause(8);
+        cap("Разведчики", "Шаг 1: растопить подъёмник", "8 угля в топку парового котла — топка загорается, из трубы идёт дым.");
+        run("look1", () -> { var s = city().wastes.site(SITE); pose(siteV(3.5, 3, -5), siteV(6.5, 1.2, -2)); });
+        pause(3);
+        useRelic("engine", com.frostcity.block.RelicBlock.Kind.ENGINE, 0);
+        pause(6);
+        cap("Разведчики", "Шаг 2: два вентиля", "Маховик поворачивается, лёд с трубы сходит, идёт пар.");
+        run("look2", () -> pose(siteV(-5, 3, 4.5), siteV(-5, 1.2, 1)));
+        pause(3);
+        useRelic("valve1", com.frostcity.block.RelicBlock.Kind.VALVE, 0);
+        pause(3);
+        run("look3", () -> pose(siteV(5, 3, 5), siteV(5, 1.2, 2)));
+        pause(2);
+        useRelic("valve2", com.frostcity.block.RelicBlock.Kind.VALVE, 1);
+        pause(4);
+        cap("Разведчики", "Шаг 3: проба угля", "Из стойки забирают керн — задание выполнено, награда и полная добыча экспедиции.");
+        run("look4", () -> pose(siteV(1, 2.6, 0.5), siteV(1, 1.2, -3)));
+        pause(3);
+        useRelic("sample", com.frostcity.block.RelicBlock.Kind.SAMPLE, 0);
+        pause(7);
+        cap("Разведчики", "Все находки", "Котёл, вентили, жаровня, колокол, стойка с керном, журнал, вмёрзший ящик — свои модели, не кубы.");
+        orbit(() -> siteV(0, 1, 0), 12, 7, 0, 200, 12);
+        free();
+        run("hud off", () -> hud(false));
     }
 }

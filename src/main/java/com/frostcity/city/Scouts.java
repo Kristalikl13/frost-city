@@ -118,7 +118,7 @@ public final class Scouts {
         return false;
     }
 
-    static void invite(City c, Wastes.Trip t, ServerPlayer p) {
+    public static void invite(City c, Wastes.Trip t, ServerPlayer p) {
         Wastes.Site s = c.wastes.site(t.site);
         t.invites.put(p.getUUID(), System.currentTimeMillis() + INVITE_MS);
         p.connection.send(new ClientboundSetTitlesAnimationPacket(10, 60, 20));
