@@ -72,7 +72,7 @@ public final class CityGen extends Feature<NoneFeatureConfiguration> {
                 }
                 // кольцо фонарей по гребню
                 double rim = FrostHeight.CRATER + FrostHeight.WALL + 3;
-                if (Math.abs(r - rim) < 0.5 && ((int) Math.toDegrees(a + Math.PI)) % 7 == 0 && ad > 8) lampPost(l, p, x, y + 1, z);
+                if (Math.abs(r - rim) < 0.5 && ((int) ((a + Math.PI) * rim)) % 24 == 0 && ad > 8) lampPost(l, p, x, y + 1, z);
             }
     }
 
