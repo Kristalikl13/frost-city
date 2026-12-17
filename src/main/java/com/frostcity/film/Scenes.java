@@ -7,6 +7,7 @@ import com.frostcity.city.Dep;
 import com.frostcity.city.Hex;
 import com.frostcity.client.ClientState;
 import com.frostcity.client.MapScreen;
+import com.frostcity.net.Net;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.phys.Vec3;
 
