@@ -634,7 +634,7 @@ public final class Net {
             if (t.state == City.TState.ICE && (ice == null || (ice.dep == com.frostcity.city.Dep.NONE && t.dep != com.frostcity.city.Dep.NONE && Hex.dist(t.q, t.r) == 2))) ice = t;
         }
         // пролог-кино: живые кадры кратера вместо картинок (значок −1 — «сюжетный» кадр: крупный титр по центру)
-        in.shots.add(shot(new double[]{x + 160, y + 84, z - 120}, new double[]{x + 118, y + 70, z - 84}, new double[]{x, y + 30, z}, -1, "Великая Стужа",
+        in.shots.add(shot(new double[]{x + 105, y + 66, z - 78}, new double[]{x + 80, y + 56, z - 52}, new double[]{x, y + 30, z}, -1, "Великая Стужа",
                 "Тридцать лет назад небо затянуло пеплом, и зима больше не ушла. Мороз держится у −30, бури приносят −60. Старые города вымерли."));
         in.shots.add(shot(new double[]{x + 70, y + 76, z + 40}, new double[]{x + 18, y + 62, z + 72}, new double[]{x, y + 55, z}, -1, "Предел",
                 "Те, кто выжил, собрались в кратере вокруг огромного угольного генератора. Так появился Предел — последний город."));

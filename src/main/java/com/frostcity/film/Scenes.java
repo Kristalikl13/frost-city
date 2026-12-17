@@ -29,6 +29,7 @@ final class Scenes {
             case "pack11" -> pack11();
             case "pack12" -> pack12();
             case "pack13" -> pack13();
+            case "pack14" -> pack14();
             default -> pack1();
         }
     }
@@ -988,6 +989,37 @@ final class Scenes {
     static Vec3 G(double x, double y, double z) { return v(C.getX() + x + 0.5, C.getY() + y, C.getZ() + z + 0.5); }
 
     static BlockPos GB(int x, int y, int z) { return new BlockPos(C.getX() + x, C.getY() + y, C.getZ() + z); }
+
+    /** Пакет 14: пролог-кино (ближние кадры), пустошь низко над землёй, буря в пустоши. */
+    static void pack14() {
+        mode("spectator");
+        tough();
+        cmd("time set 12800", "weather clear", "gamerule doDaylightCycle false", "city weather 0");
+        until("prep", () -> Boolean.TRUE.equals(onServer(() -> City.get(sp().server).founded && !Builder.busy())), 240);
+        run("no screen", () -> { if (mc().screen != null) mc().setScreen(null); });
+        run("center", () -> { City c = city(); if (c != null) C = c.center; mark("CENTER " + C); });
+        run("main", () -> { slow(); mark("MAIN_START|" + Film.SLOW); });
+        tpR(() -> G(4, 1, 17), 180, 0);
+        pause(4);
+        cap("Пролог", "Кино", "Сюжетные кадры кратера с крупными титрами.");
+        cmd("city intro");
+        pause(40);
+        closeScreen();
+        cap("Пустошь", "Низко над снегом", "Застругии, низины, трещины, хребты — вдоль съезда наружу.");
+        tpR(() -> G(150, 80, 85), 60, 10);
+        move(() -> G(150, 80, 85), () -> G(300, 100, 170), () -> G(500, 80, 290), 25);
+        move(() -> G(300, 100, 170), () -> G(420, 105, 240), () -> G(600, 70, 340), 25);
+        run("hill", () -> pose(G(420, 105, 240), G(380, 85, 420)));
+        pause(6);
+        cap("Пустошь", "Буря", "За городом метёт сильнее всего.");
+        cmd("city storm 2 1");
+        pause(10);
+        cmd("city storm 0 0", "city weather 2");
+        cap("Пустошь", "Туман в пустоши", "");
+        pause(8);
+        cmd("city weather 0");
+        free();
+    }
 
     /** Пакет 13: пролог-кино, карта Пустоши с рельефом, облёт кратера вблизи, вылет в пустошь. */
     static void pack13() {

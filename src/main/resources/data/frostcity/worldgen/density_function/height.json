@@ -24,7 +24,7 @@
   },
   "ridge": {
    "type": "minecraft:mul",
-   "argument1": 1.8,
+   "argument1": 1.25,
    "argument2": {
     "type": "minecraft:noise",
     "noise": "frostcity:frost_ridge",

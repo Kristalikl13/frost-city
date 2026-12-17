@@ -34,7 +34,8 @@ public record FrostHeight(DensityFunction large, DensityFunction warp, DensityFu
     static double wild(double x, double z, double large, double warp, double ridge, double crev, double mask) {
         double dune = Math.pow(Math.sin((x * 0.8 + z * 0.6) / 9.0 + warp * 4.0) * 0.5 + 0.5, 2) * 4.5 * (0.4 + 0.6 * smooth(large + 0.6));
         double rg = 1 - Math.abs(ridge);
-        double mount = Math.pow(Math.max(0, rg - 0.62), 1.6) * 520 * smooth((large + 0.1) * 2);
+        double m = Math.max(0, rg - 0.58) / 0.42;                       // 0..1 к гребню
+        double mount = m * m * (3 - 2 * m) * 85 * smooth((large + 0.1) * 2);   // плавные хребты до ~85 блоков
         double h = PLAIN + large * 14 + dune + mount;
         double crevasse = smooth(1 - Math.abs(crev) / 0.035) * 28 * smooth((mask - 0.05) * 4);
         double r = Math.hypot(x, z);

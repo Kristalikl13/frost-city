@@ -44,7 +44,8 @@ def height(x, z, large, dunes_warp, ridge, crev):
     # пустошь
     dune = (np.sin((x * 0.8 + z * 0.6) / 9.0 + dunes_warp * 4.0) * 0.5 + 0.5) ** 2 * 4.5 * (0.4 + 0.6 * smooth(large + 0.6))
     rg = 1 - np.abs(ridge)
-    mount = np.clip(rg - 0.62, 0, None) ** 1.6 * 520 * smooth((large + 0.1) * 2)
+    m = np.clip((rg - 0.58) / 0.42, 0, 1)
+    mount = m * m * (3 - 2 * m) * 85 * smooth((large + 0.1) * 2)
     h = PLAIN + large * 14 + dune + mount
     cv = np.abs(crev)
     crevasse = smooth(1 - cv / 0.035) * 28
