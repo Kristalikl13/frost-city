@@ -450,8 +450,7 @@ final class Scenes {
         tough();
         cmd("time set 5000", "weather clear", "city budget 40000", "city coldrate 1", "gamerule doDaylightCycle false");
         pause(1);
-        run("found", () -> mc().player.connection.sendCommand("city found 3"));
-        until("prep", () -> Boolean.TRUE.equals(onServer(() -> City.get(sp().server).founded && !Builder.busy())), 120);
+        until("prep", () -> Boolean.TRUE.equals(onServer(() -> City.get(sp().server).founded && !Builder.busy())), 240);
         cmd("city give fuel 30000", "city give food 20000");
         run("center", () -> { City c = city(); if (c != null) C = c.center; mark("CENTER " + C); });
         pause(2);
