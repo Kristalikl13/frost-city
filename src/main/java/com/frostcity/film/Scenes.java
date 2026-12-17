@@ -564,17 +564,17 @@ final class Scenes {
     }
 
     // ================================================================== разведчики
-    static int SITE = 3;   // шахта: котёл, два вентиля, проба
+    static int SCOUT_SITE = 3;   // шахта: котёл, два вентиля, проба
 
     static net.minecraft.world.phys.Vec3 siteV(double dx, double dy, double dz) {
-        var s = city().wastes.site(SITE);
+        var s = city().wastes.site(SCOUT_SITE);
         return v(s.x + dx, s.y + dy, s.z + dz);
     }
 
     static void useRelic(String n, com.frostcity.block.RelicBlock.Kind k, int idx) {
         order(n, () -> {
             City c = City.get(sp().server);
-            var s = c.wastes.site(SITE);
+            var s = c.wastes.site(SCOUT_SITE);
             int seen = 0;
             for (int i = 0; i < s.relics.size(); i++) {
                 if (s.relicKind.get(i) != k) continue;
@@ -589,12 +589,12 @@ final class Scenes {
 
     static void scouts() {
         mode("creative");
-        order("site", () -> { City c = City.get(sp().server); for (var s : c.wastes.sites) if (s.kind == com.frostcity.city.Wastes.Kind.MINE) { SITE = s.id; s.known = true; break; } c.setDirty(); });
-        until("placed", () -> Boolean.TRUE.equals(onServer(() -> { var s = City.get(sp().server).wastes.site(SITE); return s.placed && !s.relics.isEmpty() && !Builder.busy(); })), 120);
+        order("site", () -> { City c = City.get(sp().server); for (var s : c.wastes.sites) if (s.kind == com.frostcity.city.Wastes.Kind.MINE) { SCOUT_SITE = s.id; s.known = true; break; } c.setDirty(); });
+        until("placed", () -> Boolean.TRUE.equals(onServer(() -> { var s = City.get(sp().server).wastes.site(SCOUT_SITE); return s.placed && !s.relics.isEmpty() && !Builder.busy(); })), 120);
         run("hud on", () -> hud(true));
         cmd("give @s coal 16");
         cap("Разведчики", "Город зовёт в разведку", "Распорядитель отправил экспедицию — город выбрал случайного жителя. Приглашение с кнопками «Иду» / «Не могу».");
-        order("force", () -> { City c = City.get(sp().server); var s = c.wastes.site(SITE); var t = new com.frostcity.city.Wastes.Trip(); t.site = s.id; t.days = 3; c.wastes.trips.add(t); t.want = 1; t.deadline = System.currentTimeMillis() + 3600000; com.frostcity.city.Scouts.invite(c, t, sp()); });
+        order("force", () -> { City c = City.get(sp().server); var s = c.wastes.site(SCOUT_SITE); var t = new com.frostcity.city.Wastes.Trip(); t.site = s.id; t.days = 3; c.wastes.trips.add(t); t.want = 1; t.deadline = System.currentTimeMillis() + 3600000; com.frostcity.city.Scouts.invite(c, t, sp()); });
         pause(5);
         cmd("city scout accept");
         pause(4);
@@ -603,7 +603,7 @@ final class Scenes {
         hold("coal");
         pause(8);
         cap("Разведчики", "Шаг 1: растопить подъёмник", "8 угля в топку парового котла — топка загорается, из трубы идёт дым.");
-        run("look1", () -> { var s = city().wastes.site(SITE); pose(siteV(3.5, 3, -5), siteV(6.5, 1.2, -2)); });
+        run("look1", () -> { var s = city().wastes.site(SCOUT_SITE); pose(siteV(3.5, 3, -5), siteV(6.5, 1.2, -2)); });
         pause(3);
         useRelic("engine", com.frostcity.block.RelicBlock.Kind.ENGINE, 0);
         pause(6);

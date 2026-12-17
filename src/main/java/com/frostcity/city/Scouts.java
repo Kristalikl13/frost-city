@@ -106,7 +106,7 @@ public final class Scouts {
         for (ServerPlayer p : srv.getPlayerList().getPlayers()) {
             if (p.isSpectator() || t.scouts.contains(p.getUUID()) || t.invites.containsKey(p.getUUID()) || t.declined.contains(p.getUUID())) continue;
             if (busy(c, p.getUUID())) continue;
-            if (c.soc.steward != null && c.soc.steward.equals(p.getUUID()) && srv.getPlayerList().getPlayerCount() > 1) continue;
+            if (c.steward != null && c.steward.equals(p.getUUID()) && srv.getPlayerList().getPlayerCount() > 1) continue;
             l.add(p);
         }
         Collections.shuffle(l);
