@@ -657,12 +657,23 @@ def st_depot(c):
     poly(c, [(8, 30), (32, 12), (56, 30), (56, 26), (32, 8), (8, 26)]); c.set_source_rgb(0.92, 0.96, 1); c.fill()
 
 
+def st_icecave(c):
+    poly(c, [(6, 54), (14, 30), (24, 18), (34, 14), (46, 22), (56, 40), (58, 54)])
+    g = cairo.LinearGradient(0, 14, 0, 54); g.add_color_stop_rgb(0, 0.92, 0.97, 1); g.add_color_stop_rgb(1, 0.55, 0.75, 0.92)
+    c.set_source(g); c.fill_preserve(); c.set_source_rgb(0.2, 0.35, 0.5); c.set_line_width(1.8); c.stroke()
+    c.save(); c.translate(32, 54); c.scale(1.0, 1.25); c.arc(0, 0, 10, math.pi, 2 * math.pi); c.restore()
+    c.set_source_rgb(0.08, 0.16, 0.28); c.fill()
+    c.set_source_rgb(0.75, 0.9, 1)
+    for x in (24, 30, 36, 41):
+        poly(c, [(x - 1.5, 41), (x + 1.5, 41), (x, 47)]); c.fill()
+
+
 ICONS = [ic_fuel, ic_food, ic_materials, ic_goods, ic_prefabs, ic_stamp, ic_core, ic_heat,
          ic_thermo, ic_people, ic_work, ic_cold, ic_hunger, ic_squalor, ic_disease, ic_crime,
          ic_tension, ic_trust, ic_generator, ic_housing, ic_foodd, ic_extraction, ic_industrial, ic_logistics,
          ic_hub, ic_ice, ic_clock, ic_storm, ic_steward, ic_council, ic_idea, ic_compass,
          em_commune, em_engineers, em_guild, em_reborn, em_artel, em_hearth, em_wardens, em_iceclans,
-         st_wreck, st_airship, st_settlement, st_mine, st_oil, st_ruins, st_depot]
+         st_wreck, st_airship, st_settlement, st_mine, st_oil, st_ruins, st_depot, st_icecave]
 
 
 def icons():

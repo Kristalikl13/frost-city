@@ -2,6 +2,7 @@ package com.frostcity.city;
 
 import com.frostcity.FrostCity;
 import com.frostcity.net.Net;
+import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraftforge.event.RegisterCommandsEvent;
@@ -47,6 +48,7 @@ public final class Events {
             com.frostcity.weather.Weather.tick(l, c);
             if (c.season.live()) Scouts.tick(e.getServer(), c);
             if (ticks % 40 == 0) com.frostcity.people.People.tick(l, c);
+            if (ticks % 40 == 20 && c.founded && c.season.live()) Wilds.tick(l, c);
             if (ticks % 1200 == 0) for (ServerPlayer pl : e.getServer().getPlayerList().getPlayers()) c.stat(pl.getUUID(), City.ST_MIN, 1);
             for (ServerPlayer p : e.getServer().getPlayerList().getPlayers()) {
                 float feel = Body.update(p, c);
@@ -57,6 +59,10 @@ public final class Events {
                     java.util.List<Long> tg = new java.util.ArrayList<>();
                     for (var b : Scouts.targets(c, p)) tg.add(b.asLong());
                     for (long v : c.gen.valves) if (!c.gen.fixed.contains(v)) tg.add(v);
+                    var lostT = Wilds.lostTarget(c);
+                    if (lostT != null && p.distanceToSqr(lostT.x, p.getY(), lostT.z) < 140 * 140) tg.add(BlockPos.containing(lostT.x, p.getY() + 4, lostT.z).asLong());
+                    var raid = Wilds.raidTarget(c);
+                    if (raid != null) tg.add(raid.asLong());
                     h.targets = tg.stream().mapToLong(Long::longValue).toArray();
                     Net.CH.send(PacketDistributor.PLAYER.with(() -> p), h);
                 }
@@ -94,6 +100,7 @@ public final class Events {
         City c = City.get(p.server);
         Notes.replay(p);
         c.soc.names.put(p.getUUID(), p.getGameProfile().getName());
+        Net.CH.send(PacketDistributor.PLAYER.with(() -> p), new Net.Ropes(c.ropes));
         if (!c.founded) return;
         if (c.season.live()) c.season.welcome(p, c);
         else if (c.season.state == Season.LOBBY) Notes.send(p, Notes.Cat.CITY, "Сезон ещё не начался. Осмотритесь в городе — когда все соберутся, администратор даст старт.", net.minecraft.ChatFormatting.AQUA);

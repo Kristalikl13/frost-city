@@ -25,7 +25,8 @@ public final class Wastes {
         MINE("Старая шахта", "site_mine", Res.FUEL, 700, 1),
         OIL("Нефтяное поле", "site_oil", Res.FUEL, 1100, 2),
         RUINS("Руины города", "site_ruins", Res.PREFABS, 90, 3),
-        DEPOT("Склад экспедиции", "site_depot", null, 0, 1);
+        DEPOT("Склад экспедиции", "site_depot", null, 0, 1),
+        ICE_CAVE("Ледяная пещера", "site_icecave", Res.CORES, 1, 2);
 
         public final String ru, tile;
         public final Res yield;
@@ -125,7 +126,7 @@ public final class Wastes {
         sites.clear();
         trips.clear();
         Kind[] order = {Kind.WRECK, Kind.DEPOT, Kind.MINE, Kind.AIRSHIP, Kind.SETTLEMENT, Kind.RUINS, Kind.OIL, Kind.WRECK, Kind.MINE,
-                Kind.SETTLEMENT, Kind.RUINS, Kind.OIL, Kind.AIRSHIP, Kind.DEPOT};
+                Kind.SETTLEMENT, Kind.RUINS, Kind.OIL, Kind.AIRSHIP, Kind.DEPOT, Kind.ICE_CAVE, Kind.ICE_CAVE};
         double a0 = rnd.nextDouble() * Math.PI * 2;
         for (int i = 0; i < order.length; i++) {
             Site s = new Site();
@@ -135,7 +136,7 @@ public final class Wastes {
             double a = a0 + i * 2.399963 + rnd.nextGaussian() * 0.15;     // золотой угол — места разбросаны по кругу
             s.x = c.center.getX() + (int) (Math.cos(a) * d);
             s.z = c.center.getZ() + (int) (Math.sin(a) * d);
-            s.known = i < 3;
+            s.known = i < 3 || (order[i] == Kind.ICE_CAVE && i == 14);
             sites.add(s);
         }
     }
@@ -243,6 +244,7 @@ public final class Wastes {
                 case OIL -> add(c, msg, Res.FUEL, 800);
                 case RUINS -> { add(c, msg, Res.PREFABS, 250 + rnd.nextInt(150)); if (rnd.nextFloat() < 0.4F) add(c, msg, Res.CORES, 1); }
                 case DEPOT -> { add(c, msg, Res.FOOD, 1500 + rnd.nextInt(1000)); add(c, msg, Res.FUEL, 600); }
+                case ICE_CAVE -> { add(c, msg, Res.CORES, 1 + rnd.nextInt(2)); add(c, msg, Res.MATERIALS, 200); }
             }
             // открыть два ближайших неизвестных места
             int opened = 0;

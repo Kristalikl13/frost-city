@@ -76,6 +76,9 @@ public final class Scouts {
             case DEPOT -> new Step[]{
                     new Step(Kind.ENGINE, 1, Need.COAL, "Запусти старый генератор склада: 8 угля в топку"),
                     new Step(Kind.JOURNAL, 1, Need.NONE, "Сверь опись запасов на складе")};
+            case ICE_CAVE -> new Step[]{
+                    new Step(Kind.JOURNAL, 1, Need.NONE, "Найди дневник замёрзшего путника в глубине грота"),
+                    new Step(Kind.CACHE, 2, Need.PICKAXE, "Вырубь киркой два вмёрзших в лёд ящика")};
         };
     }
 

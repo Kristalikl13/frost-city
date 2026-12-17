@@ -328,6 +328,7 @@ public final class Builder {
             case MINE -> { items.add(st(net.minecraft.world.item.Items.COAL, 32 + r.nextInt(32))); items.add(st(net.minecraft.world.item.Items.IRON_PICKAXE, 1)); }
             case OIL -> { items.add(st(net.minecraft.world.item.Items.COAL_BLOCK, 2 + r.nextInt(4))); items.add(st(net.minecraft.world.item.Items.IRON_INGOT, 4)); }
             case RUINS -> { items.add(st(net.minecraft.world.item.Items.BRICKS, 16 + r.nextInt(32))); items.add(st(net.minecraft.world.item.Items.IRON_INGOT, 8 + r.nextInt(8))); items.add(st(Reg.HEATSTAMP.get(), 3 + r.nextInt(5))); }
+            case ICE_CAVE -> { items.add(st(net.minecraft.world.item.Items.BLUE_ICE, 8 + r.nextInt(8))); items.add(st(Reg.OINTMENT.get(), 2)); items.add(st(Reg.ICE_AXE.get(), 1)); items.add(st(Reg.HEATSTAMP.get(), 6 + r.nextInt(6))); }
             case DEPOT -> { items.add(st(net.minecraft.world.item.Items.COOKED_BEEF, 8 + r.nextInt(12))); items.add(st(net.minecraft.world.item.Items.COAL, 16 + r.nextInt(16))); items.add(st(net.minecraft.world.item.Items.LEATHER_BOOTS, 1)); }
         }
         for (int k = 0; k < items.size(); k++) chest.setItem(r.nextInt(9) + k * 9 % 27, items.get(k));

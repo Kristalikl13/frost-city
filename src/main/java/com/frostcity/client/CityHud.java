@@ -137,7 +137,7 @@ public final class CityHud {
         if (d.chapter.isEmpty()) return y;
         float s = 0.62F;
         int bw = 150;
-        int lines = d.goals.size() + (d.dilemma.isEmpty() ? 0 : 1) + (d.steward.isEmpty() ? 0 : 1);
+        int lines = d.goals.size() + (d.dilemma.isEmpty() ? 0 : 1) + (d.steward.isEmpty() ? 0 : 1) + (d.forecast.isEmpty() ? 0 : 1);
         int bh = 18 + (int) (lines * 9 * s / 0.62F * 0.62F) + lines * 2;
         int x = w - bw - 4;
         int ph = Math.max(30, 20 + lines * 8);
@@ -153,7 +153,8 @@ public final class CityHud {
             yy += 8;
         }
         if (!d.steward.isEmpty()) { Ui.small(g, f, "Распорядитель: " + d.steward, x + 8, yy, Ui.DIM, 0.55F); yy += 8; }
-        if (!d.dilemma.isEmpty()) Ui.small(g, f, "⚑ Решение: " + d.dilemma + " (K)", x + 8, yy, 0xFFFFD060, 0.58F);
+        if (!d.dilemma.isEmpty()) { Ui.small(g, f, "⚑ Решение: " + d.dilemma + " (K)", x + 8, yy, 0xFFFFD060, 0.58F); yy += 8; }
+        if (!d.forecast.isEmpty()) Ui.small(g, f, "☁ " + d.forecast, x + 8, yy, 0xFFA8D4FF, 0.55F);
         return y + ph;
     }
 

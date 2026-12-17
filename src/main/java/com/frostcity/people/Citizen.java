@@ -37,7 +37,7 @@ public class Citizen extends PathfinderMob {
     static final EntityDataAccessor<Integer> AGE = SynchedEntityData.defineId(Citizen.class, EntityDataSerializers.INT);
     /** WALKER — прохожий; WORKER — идёт на смену/со смены; QUEUE — очередь за пайком; SICK — больной; MOURNER — похоронная процессия;
      *  HUDDLE — греется у огня; THIEF — карманник; NAMED — житель с поручением. */
-    public static final int WALKER = 0, PROTEST = 1, RALLY = 2, WORKER = 3, QUEUE = 4, SICK = 5, MOURNER = 6, HUDDLE = 7, THIEF = 8, NAMED = 9;
+    public static final int WALKER = 0, PROTEST = 1, RALLY = 2, WORKER = 3, QUEUE = 4, SICK = 5, MOURNER = 6, HUDDLE = 7, THIEF = 8, NAMED = 9, LOST = 10, TRADER = 11;
     public static final int ADULT = 0, CHILD = 1, ELDER = 2;
     /** Для карманника: у кого и сколько украл; для поручений — номер жителя. */
     public java.util.UUID victim;
@@ -82,6 +82,7 @@ public class Citizen extends PathfinderMob {
         goalSelector.addGoal(0, new FloatGoal(this));
         goalSelector.addGoal(1, new Gather());
         goalSelector.addGoal(1, new Thief());
+        goalSelector.addGoal(1, new Follow());
         goalSelector.addGoal(2, new WaterAvoidingRandomStrollGoal(this, 0.55) {
             @Override public boolean canUse() { return (role() == WALKER || role() == SICK) && super.canUse(); }
         });
@@ -93,7 +94,7 @@ public class Citizen extends PathfinderMob {
     class Gather extends Goal {
         Gather() { setFlags(EnumSet.of(Flag.MOVE, Flag.JUMP, Flag.LOOK)); }
 
-        @Override public boolean canUse() { return role() != WALKER && role() != THIEF && role() != SICK && gather != null; }
+        @Override public boolean canUse() { return role() != WALKER && role() != THIEF && role() != SICK && role() != LOST && gather != null; }
 
         @Override
         public void tick() {
@@ -105,7 +106,7 @@ public class Citizen extends PathfinderMob {
             switch (role()) {
                 case WORKER -> { discard(); return; }                       // ушёл в цех / домой
                 case MOURNER -> { if (next != null) { gather = next; next = null; } else discard(); return; }
-                case QUEUE, HUDDLE, NAMED -> { if (look != null) getLookControl().setLookAt(look.x, look.y + 1.4, look.z); return; }
+                case QUEUE, HUDDLE, NAMED, TRADER -> { if (look != null) getLookControl().setLookAt(look.x, look.y + 1.4, look.z); return; }
                 default -> {}
             }
             getLookControl().setLookAt(gather.x + (getId() % 2 == 0 ? 6 : -6), gather.y + 1.6, gather.z);
@@ -142,6 +143,24 @@ public class Citizen extends PathfinderMob {
         }
     }
 
+    /** Заблудившийся: идёт за тем, кто его нашёл. */
+    class Follow extends Goal {
+        Follow() { setFlags(EnumSet.of(Flag.MOVE, Flag.LOOK)); }
+
+        @Override public boolean canUse() { return role() == LOST && victim != null; }
+
+        @Override
+        public void tick() {
+            Player v = level().getPlayerByUUID(victim);
+            if (v == null) return;
+            getLookControl().setLookAt(v);
+            double d = distanceToSqr(v);
+            if (d > 40 * 40) { teleportTo(v.getX() + 1, v.getY(), v.getZ() + 1); return; }
+            if (d > 9) { if (tickCount % 10 == 0) getNavigation().moveTo(v, 1.0); }
+            else getNavigation().stop();
+        }
+    }
+
     @Override
     public boolean hurt(DamageSource s, float amount) {
         if (role() == THIEF && s.getEntity() instanceof ServerPlayer p && !level().isClientSide) { People.caught(this, p); return false; }
@@ -163,6 +182,12 @@ public class Citizen extends PathfinderMob {
             getLookControl().setLookAt(p);
             if (role() == THIEF) { People.caught(this, sp); return InteractionResult.SUCCESS; }
             if (role() == NAMED) { Named.talk(City.get(sp.server), this, sp); return InteractionResult.SUCCESS; }
+            if (role() == TRADER) { com.frostcity.city.Wilds.trade(City.get(sp.server), sp, -1); return InteractionResult.SUCCESS; }
+            if (role() == LOST) {
+                victim = sp.getUUID();
+                sp.displayClientMessage(Component.literal("Разведчик: «Живой человек! Веди, я за тобой — только не быстро...»").withStyle(net.minecraft.ChatFormatting.AQUA), true);
+                return InteractionResult.SUCCESS;
+            }
             if (role() == SICK) { People.helpSick(City.get(sp.server), this, sp); return InteractionResult.SUCCESS; }
             String who = age() == CHILD ? "Ребёнок" : age() == ELDER ? "Старик" : "Горожанин";
             sp.displayClientMessage(Component.literal(who + ": «" + People.say(City.get(sp.server), this) + "»").withStyle(net.minecraft.ChatFormatting.WHITE), true);

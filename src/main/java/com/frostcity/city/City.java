@@ -142,6 +142,11 @@ public final class City extends SavedData {
     public final Story story = new Story();
     public final Season season = new Season();
     public final Generator gen = new Generator();
+    public final Wilds.State wilds = new Wilds.State();
+    /** Метеостанции в городе (позиции): с ними виден прогноз бурь. */
+    public final java.util.Set<Long> stations = new java.util.HashSet<>();
+    /** Канатная дорога: пары опор (позиции). */
+    public final java.util.List<long[]> ropes = new java.util.ArrayList<>();
     /** Кварталы фракций: главы, пропуска, ворота. */
     public final Quarters quarters = new Quarters();
     /** Общество: фракции, законы, Совет, выборы. */
@@ -737,6 +742,11 @@ public final class City extends SavedData {
         t.put("gen", gen.save());
         t.put("named", com.frostcity.people.Named.save());
         t.putDouble("deadW", deadWeek);
+        t.put("wilds", wilds.save());
+        t.putLongArray("stations", stations.stream().mapToLong(Long::longValue).toArray());
+        long[] rp = new long[ropes.size() * 2];
+        for (int i = 0; i < ropes.size(); i++) { rp[2 * i] = ropes.get(i)[0]; rp[2 * i + 1] = ropes.get(i)[1]; }
+        t.putLongArray("ropes", rp);
         t.put("quarters", quarters.save());
         CompoundTag id = new CompoundTag();
         ideas.forEach((k, v) -> id.putInt(k.name(), v));
@@ -782,6 +792,10 @@ public final class City extends SavedData {
         c.gen.load(t.getCompound("gen"));
         com.frostcity.people.Named.load(t.getCompound("named"));
         c.deadWeek = t.getDouble("deadW");
+        c.wilds.load(t.getCompound("wilds"));
+        for (long v : t.getLongArray("stations")) c.stations.add(v);
+        long[] rp = t.getLongArray("ropes");
+        for (int i = 0; i + 1 < rp.length; i += 2) c.ropes.add(new long[]{rp[i], rp[i + 1]});
         c.quarters.load(t.getCompound("quarters"));
         CompoundTag id = t.getCompound("ideas");
         for (String k : id.getAllKeys()) try { c.ideas.put(Idea.valueOf(k), id.getInt(k)); } catch (Exception ignored) {}

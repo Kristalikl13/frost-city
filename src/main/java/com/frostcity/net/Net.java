@@ -51,6 +51,8 @@ public final class Net {
         public float strain;
         public boolean broken, boilerOn;
         public int cores, valvesLeft;
+        /** Прогноз метеостанции (пусто — станции нет). */
+        public String forecast = "";
 
         public static Hud of(City c, float feel, float body) {
             Hud h = new Hud();
@@ -59,6 +61,7 @@ public final class Net {
             h.countdown = c.season.countdownLeft();
             h.strain = (float) c.gen.strain; h.broken = c.gen.broken; h.boilerOn = c.gen.boilerOn; h.cores = c.gen.cores;
             h.valvesLeft = c.gen.valves.size() - c.gen.fixed.size();
+            h.forecast = c.stations.isEmpty() ? "" : com.frostcity.wild.WildBlocks.forecast(c);
             h.week = c.week;
             h.weekFrac = (float) c.weekFrac;
             h.msLeft = (long) ((1 - c.weekFrac) * c.weekMs / Math.max(0.0001, c.speed));
@@ -107,6 +110,7 @@ public final class Net {
             b.writeVarInt(cityX); b.writeVarInt(cityZ); b.writeVarInt(cityR);
             b.writeVarInt(season); b.writeVarInt(online); b.writeLong(countdown);
             b.writeFloat(strain); b.writeBoolean(broken); b.writeBoolean(boilerOn); b.writeVarInt(cores); b.writeVarInt(valvesLeft);
+            b.writeUtf(forecast);
         }
 
         static Hud read(FriendlyByteBuf b) {
@@ -124,6 +128,7 @@ public final class Net {
             h.cityX = b.readVarInt(); h.cityZ = b.readVarInt(); h.cityR = b.readVarInt();
             h.season = b.readVarInt(); h.online = b.readVarInt(); h.countdown = b.readLong();
             h.strain = b.readFloat(); h.broken = b.readBoolean(); h.boilerOn = b.readBoolean(); h.cores = b.readVarInt(); h.valvesLeft = b.readVarInt();
+            h.forecast = b.readUtf();
             return h;
         }
 
@@ -886,6 +891,27 @@ public final class Net {
         }
     }
 
+    // ------------------------------------------------------------------ тросы канатной дороги (сервер → все)
+    public static final class Ropes {
+        public final List<long[]> list = new ArrayList<>();
+
+        public Ropes(List<long[]> l) { list.addAll(l); }
+
+        void write(FriendlyByteBuf b) { b.writeVarInt(list.size()); for (long[] r : list) { b.writeLong(r[0]); b.writeLong(r[1]); } }
+
+        static Ropes read(FriendlyByteBuf b) {
+            int n = b.readVarInt();
+            List<long[]> l = new ArrayList<>();
+            for (int i = 0; i < n; i++) l.add(new long[]{b.readLong(), b.readLong()});
+            return new Ropes(l);
+        }
+
+        void handle(Supplier<NetworkEvent.Context> c) {
+            c.get().enqueueWork(() -> DistExecutor.unsafeRunWhenOn(Dist.CLIENT, () -> () -> com.frostcity.client.WildFx.ropes(list)));
+            c.get().setPacketHandled(true);
+        }
+    }
+
     public static void init() {
         int i = 0;
         CH.registerMessage(i++, Hud.class, Hud::write, Hud::read, Hud::handle, Optional.of(NetworkDirection.PLAY_TO_CLIENT));
@@ -905,6 +931,7 @@ public final class Net {
         CH.registerMessage(i++, AdminAct.class, AdminAct::write, AdminAct::read, AdminAct::handle, Optional.of(NetworkDirection.PLAY_TO_SERVER));
         CH.registerMessage(i++, GenAct.class, GenAct::write, GenAct::read, GenAct::handle, Optional.of(NetworkDirection.PLAY_TO_SERVER));
         CH.registerMessage(i++, GenData.class, GenData::write, GenData::read, GenData::handle, Optional.of(NetworkDirection.PLAY_TO_CLIENT));
+        CH.registerMessage(i++, Ropes.class, Ropes::write, Ropes::read, Ropes::handle, Optional.of(NetworkDirection.PLAY_TO_CLIENT));
         CH.registerMessage(i++, AdminData.class, AdminData::write, AdminData::read, AdminData::handle, Optional.of(NetworkDirection.PLAY_TO_CLIENT));
     }
 

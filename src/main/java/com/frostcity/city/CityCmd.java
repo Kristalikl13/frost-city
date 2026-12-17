@@ -136,13 +136,19 @@ public final class CityCmd {
                 .then(Commands.literal("generator").executes(c -> { com.frostcity.net.Net.genOpen(c.getSource().getPlayerOrException()); return 1; })
                         .then(Commands.literal("accident").requires(s -> s.hasPermission(2)).executes(c -> { City city = City.get(c.getSource().getServer()); city.gen.accident(c.getSource().getServer().overworld(), city); return 1; }))
                         .then(Commands.literal("horn").requires(s -> s.hasPermission(2)).executes(c -> { City city = City.get(c.getSource().getServer()); city.gen.horn(c.getSource().getServer().overworld(), city, 1, null); return 1; })))
+                .then(Commands.literal("caravan").executes(c -> { Wilds.trade(City.get(c.getSource().getServer()), c.getSource().getPlayerOrException(), -1); return 1; })
+                        .then(Commands.argument("i", IntegerArgumentType.integer(0, 20)).executes(c -> { Wilds.trade(City.get(c.getSource().getServer()), c.getSource().getPlayerOrException(), IntegerArgumentType.getInteger(c, "i")); return 1; }))
+                        .then(Commands.literal("come").requires(s -> s.hasPermission(2)).executes(c -> { City city = City.get(c.getSource().getServer()); city.wilds.nextCaravan = 1; city.wilds.caravanUntil = 0; return 1; })))
+                .then(Commands.literal("wild").requires(s -> s.hasPermission(2))
+                        .then(Commands.literal("lost").executes(c -> { City city = City.get(c.getSource().getServer()); city.wilds.nextLost = 0; city.wilds.lostAt = null; return 1; }))
+                        .then(Commands.literal("raid").executes(c -> { City city = City.get(c.getSource().getServer()); city.wilds.nextRaid = 0; return 1; })))
                 .then(Commands.literal("guide").executes(c -> { Guide.give(c.getSource().getPlayerOrException()); return 1; }))
                 .then(Commands.literal("scout")
                         .then(Commands.literal("accept").executes(c -> { Scouts.accept(City.get(c.getSource().getServer()), c.getSource().getPlayerOrException()); return 1; }))
                         .then(Commands.literal("decline").executes(c -> { Scouts.decline(City.get(c.getSource().getServer()), c.getSource().getPlayerOrException()); return 1; }))
                         .then(Commands.literal("quit").executes(c -> { Scouts.quit(City.get(c.getSource().getServer()), c.getSource().getPlayerOrException()); return 1; }))
                         .then(Commands.literal("force").requires(s -> s.hasPermission(2))
-                                .then(Commands.argument("site", IntegerArgumentType.integer(0, 13)).executes(c -> {
+                                .then(Commands.argument("site", IntegerArgumentType.integer(0, 15)).executes(c -> {
                                     City city = City.get(c.getSource().getServer());
                                     Wastes.Site st = city.wastes.site(IntegerArgumentType.getInteger(c, "site"));
                                     if (st != null) { st.known = true; Scouts.force(city, c.getSource().getPlayerOrException(), st); }

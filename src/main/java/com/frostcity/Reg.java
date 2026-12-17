@@ -29,6 +29,12 @@ public final class Reg {
     public static final RegistryObject<net.minecraft.world.entity.EntityType<com.frostcity.people.Citizen>> CITIZEN = ENTITIES.register("citizen",
             () -> net.minecraft.world.entity.EntityType.Builder.of(com.frostcity.people.Citizen::new, net.minecraft.world.entity.MobCategory.MISC)
                     .sized(0.6F, 1.8F).clientTrackingRange(10).build("frostcity:citizen"));
+    public static final RegistryObject<net.minecraft.world.entity.EntityType<com.frostcity.wild.Sled>> SLED = ENTITIES.register("sled",
+            () -> net.minecraft.world.entity.EntityType.Builder.<com.frostcity.wild.Sled>of(com.frostcity.wild.Sled::new, net.minecraft.world.entity.MobCategory.MISC)
+                    .sized(1.375F, 0.5625F).clientTrackingRange(10).build("frostcity:sled"));
+    public static final RegistryObject<net.minecraft.world.entity.EntityType<com.frostcity.wild.Zip.Car>> ZIPCAR = ENTITIES.register("zipcar",
+            () -> net.minecraft.world.entity.EntityType.Builder.<com.frostcity.wild.Zip.Car>of(com.frostcity.wild.Zip.Car::new, net.minecraft.world.entity.MobCategory.MISC)
+                    .sized(0.5F, 0.5F).clientTrackingRange(12).updateInterval(1).build("frostcity:zipcar"));
     public static final DeferredRegister<CreativeModeTab> TABS = DeferredRegister.create(Registries.CREATIVE_MODE_TAB, FrostCity.MODID);
 
     /** Вековой лёд: снять можно только ледоломом города. */
@@ -95,6 +101,11 @@ public final class Reg {
     public static final RegistryObject<net.minecraft.world.effect.MobEffect> GLARE = EFFECTS.register("snow_glare", () -> new com.frostcity.survival.Ailment(2));
     public static final RegistryObject<net.minecraft.world.effect.MobEffect> FROST_FINGERS = EFFECTS.register("frost_fingers", () -> new com.frostcity.survival.Ailment(3));
     public static final RegistryObject<net.minecraft.world.effect.MobEffect> COLD = EFFECTS.register("chill_fever", () -> new com.frostcity.survival.Ailment(4));
+    public static final RegistryObject<Item> SLED_ITEM = ITEMS.register("sled", com.frostcity.wild.Sled.SledItem::new);
+    public static final RegistryObject<Item> CABLE = ITEMS.register("steel_cable", com.frostcity.wild.Zip.CableItem::new);
+    public static final RegistryObject<Block> FROZEN_CRATE = block("frozen_crate", () -> new com.frostcity.wild.WildBlocks.FrozenCrate(BlockBehaviour.Properties.of().mapColor(MapColor.ICE).strength(1.5F).sound(SoundType.GLASS).noOcclusion()));
+    public static final RegistryObject<Block> STATION = block("weather_station", () -> new com.frostcity.wild.WildBlocks.Station(metal().noOcclusion()));
+    public static final RegistryObject<Block> PYLON = block("cable_pylon", () -> new com.frostcity.wild.WildBlocks.Pylon(metal().noOcclusion()));
     public static final RegistryObject<Item> VALENKI = ITEMS.register("valenki", () -> new com.frostcity.weather.WinterClothes(net.minecraft.world.item.ArmorItem.Type.BOOTS, 9, "Валенки с галошами"));
     public static final RegistryObject<net.minecraft.world.effect.MobEffect> FROSTBITE = EFFECTS.register("frostbite", com.frostcity.weather.Frostbite::new);
     public static final RegistryObject<net.minecraft.core.particles.SimpleParticleType> SNOWFLAKE = PARTICLES.register("snowflake", () -> new net.minecraft.core.particles.SimpleParticleType(true));
@@ -135,6 +146,9 @@ public final class Reg {
                 out.accept(VALENKI.get());
                 for (var it : java.util.List.of(USHANKA_GOGGLES, SNOWSHOES, SKIS, CRAMPONS, HOT_TEA, HOT_STEW, HANDWARMER, BANDAGE, OINTMENT, FEVER_POWDER, ICE_AXE)) out.accept(it.get());
                 out.accept(BRAZIER.get());
+                for (var it : java.util.List.of(SLED_ITEM, CABLE)) out.accept(it.get());
+                out.accept(STATION.get());
+                out.accept(PYLON.get());
                 out.accept(TENT.get());
             }).build());
 

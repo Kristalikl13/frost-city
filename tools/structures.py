@@ -1253,8 +1253,75 @@ def site_depot():
     return p
 
 
+def site_icecave():
+    """Ледяная пещера: снежный холм со входом-аркой, внутри грот из голубого и плотного льда, сосульки,
+    сталагмиты, вмёрзший ящик, дневник замёрзшего путника."""
+    p = P(708)
+    snow_patch(p, 13)
+    rnd = p.rnd
+    # купол-холм
+    for x in range(-11, 12):
+        for z in range(-11, 12):
+            for y in range(1, 10):
+                d = math.sqrt(x * x + (y * 1.25) ** 2 + z * z)
+                n = rnd.random() * 0.8
+                if d < 10.5 + n:
+                    inner = math.sqrt(x * x + ((y - 1) * 1.6) ** 2 + (z * 1.1) ** 2) < 7.2 + n * 0.5
+                    if inner:
+                        p.b(x, y, z, "air")
+                    else:
+                        shell = d > 9.4 + n
+                        p.b(x, y, z, "snow_block" if shell and y > 2 else rnd.choice(("packed_ice", "packed_ice", "blue_ice", "ice")))
+    # вход-арка с юга
+    for z in range(6, 13):
+        for x in range(-2, 3):
+            for y in range(1, 5 - (1 if abs(x) == 2 else 0)):
+                p.b(x, y, z, "air")
+    for x in (-3, 3):
+        for y in range(1, 5):
+            p.b(x, y, 10, "blue_ice")
+    # пол грота
+    for x in range(-7, 8):
+        for z in range(-7, 9):
+            if x * x + z * z < 52:
+                p.b(x, 0, z, rnd.choice(("packed_ice", "blue_ice", "snow_block")))
+    # сосульки с потолка и сталагмиты
+    for k in range(22):
+        x, z = rnd.randint(-6, 6), rnd.randint(-6, 6)
+        if x * x + z * z > 40:
+            continue
+        top = None
+        for y in range(9, 1, -1):
+            if p.get(x, y, z) is not None and not p.get(x, y, z).endswith(":air") and p.get(x, y - 1, z) is not None and p.get(x, y - 1, z).endswith(":air"):
+                top = y - 1
+                break
+        if top:
+            p.b(x, top, z, "frostcity:icicles")
+            if rnd.random() < 0.4:
+                p.b(x, top - 1, z, "frostcity:icicles")
+    for x, z, h in ((-5, -2, 2), (4, -4, 3), (5, 2, 1), (-3, 4, 2)):
+        for y in range(1, 1 + h):
+            p.b(x, y, z, "blue_ice" if y == h else "packed_ice")
+    # свет: светящиеся лишайники на стенах, сине-зелёный отблеск
+    for k in range(14):
+        a = rnd.random() * math.pi * 2
+        y = rnd.randint(1, 5)
+        x, z = round(math.cos(a) * 6.6), round(math.sin(a) * 6.6)
+        if p.get(x, y, z) is not None and p.get(x, y, z).endswith(":air"):
+            p.b(x, y, z, "glow_lichen[north=true]")
+    p.b(0, 1, -5, "sea_lantern")
+    p.b(0, 2, -5, "blue_ice")
+    # находки разведчиков и сундук
+    p.b(-4, 1, -4, "frostcity:relic[kind=journal,facing=east,n=0,done=false]")
+    p.b(3, 1, -5, "frostcity:relic[kind=cache,facing=south,n=0,done=false]")
+    p.b(-5, 1, 3, "frostcity:relic[kind=cache,facing=east,n=0,done=false]")
+    p.b(2, 1, 4, "chest[facing=west]")
+    signal(p, 9, 9, 5)
+    return p
+
+
 ALL.update({"site_wreck": site_wreck, "site_airship": site_airship, "site_settlement": site_settlement, "site_mine": site_mine,
-            "site_oil": site_oil, "site_ruins": site_ruins, "site_depot": site_depot})
+            "site_oil": site_oil, "site_ruins": site_ruins, "site_depot": site_depot, "site_icecave": site_icecave})
 
 
 DIRS = {"north": (0, 0, -1), "south": (0, 0, 1), "west": (-1, 0, 0), "east": (1, 0, 0), "up": (0, 1, 0), "down": (0, -1, 0)}

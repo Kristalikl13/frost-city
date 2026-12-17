@@ -87,7 +87,7 @@ public final class People {
         }
     }
 
-    static double cityRadius(City c) {
+    public static double cityRadius(City c) {
         double r = 30;
         for (City.Tile t : c.tiles.values())
             if (t.state == City.TState.BUILT) r = Math.max(r, Math.hypot(Hex.cx(t.q, t.r), Hex.cz(t.q, t.r)) + 18);
