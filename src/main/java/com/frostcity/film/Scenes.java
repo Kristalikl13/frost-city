@@ -20,6 +20,7 @@ final class Scenes {
         switch (m) {
             case "pack2" -> pack34();
             case "pack5" -> pack5();
+            case "pack6" -> pack6();
             default -> pack1();
         }
     }
@@ -420,6 +421,113 @@ final class Scenes {
         run("map2", ClientState::openMap);
         pause(5);
         closeScreen();
+        run("end", () -> mark("END_SCRIPT"));
+    }
+
+    // ================================================================== пакет 6–7: снег, мороз, обморожение, живые движения
+    static void keys(boolean up, boolean sprint, boolean jump, boolean shift) {
+        run("keys", () -> {
+            var o = mc().options;
+            o.keyUp.setDown(up);
+            o.keyJump.setDown(jump);
+            o.keyShift.setDown(shift);
+            mc().player.setSprinting(sprint);
+            if (sprint) o.keySprint.setDown(true); else o.keySprint.setDown(false);
+        });
+    }
+
+    static void turn(float yaw) { run("turn", () -> { mc().player.setYRot(yaw); mc().player.setYHeadRot(yaw); mc().player.yBodyRot = yaw; mc().player.setXRot(8); }); }
+
+    static void swingFor(double sec) {
+        add("swing", () -> {}, t -> {
+            if (t % 9 == 0) mc().player.swing(net.minecraft.world.InteractionHand.MAIN_HAND);
+            return t >= sec * 20;
+        }, sec + 1);
+    }
+
+    static void pack6() {
+        mode("creative");
+        tough();
+        cmd("time set 5000", "weather clear", "city budget 40000", "city coldrate 1", "gamerule doDaylightCycle false");
+        pause(1);
+        run("found", () -> mc().player.connection.sendCommand("city found 3"));
+        until("prep", () -> Boolean.TRUE.equals(onServer(() -> City.get(sp().server).founded && !Builder.busy())), 120);
+        cmd("city give fuel 30000", "city give food 20000");
+        run("center", () -> { City c = city(); if (c != null) C = c.center; mark("CENTER " + C); });
+        pause(2);
+        run("main", () -> { slow(); mark("MAIN_START|" + Film.SLOW); });
+
+        // --- снегопад за городом, тихий день
+        tpR(() -> tileC(0, 0, 0).add(150, 3, 40), 90, 10);
+        mode("survival");
+        free();
+        cam(net.minecraft.client.CameraType.FIRST_PERSON);
+        cap("Снег", "Вечный снегопад", "Снежинки падают и кружатся, ветер сносит их порывами. Тише или гуще — погода меняется сама.");
+        pause(9);
+        cap("Мороз", "Пар изо рта", "На морозе у каждого игрока идёт пар при дыхании, у бегущих — чаще.");
+        cam(net.minecraft.client.CameraType.THIRD_PERSON_FRONT);
+        pause(8);
+        // --- живые движения
+        cam(net.minecraft.client.CameraType.THIRD_PERSON_BACK);
+        cap("Движение", "Шаг и бег", "Колени и локти сгибаются, при беге корпус наклоняется, руки работают. Это слой под Emotecraft — эмоции его перекрывают.");
+        turn(90);
+        keys(true, false, false, false);
+        pause(5);
+        keys(true, true, false, false);
+        pause(5);
+        keys(false, false, false, false);
+        cap("Движение", "Прыжок и приземление", "В прыжке ноги поджаты, при приземлении — присед.");
+        keys(true, false, true, false);
+        pause(5);
+        keys(false, false, false, false);
+        cap("Движение", "Удар и работа киркой", "Замах идёт всем корпусом, шаг опорной ногой.");
+        hold("iron_pickaxe");
+        swingFor(5);
+        hold("air");
+        cap("Движение", "Присед", "На корточках колени согнуты.");
+        keys(true, false, false, true);
+        pause(4);
+        keys(false, false, false, false);
+        // --- озноб и обморожение
+        cmd("city coldrate 40");
+        cam(net.minecraft.client.CameraType.THIRD_PERSON_FRONT);
+        cap("Мороз", "Озноб", "Когда тело остывает, игрок обхватывает себя руками и дрожит, камера мелко трясётся, экран зарастает инеем.");
+        pause(10);
+        cam(net.minecraft.client.CameraType.FIRST_PERSON);
+        cap("Мороз", "Обморожение", "Три стадии: пальцы немеют, руки не слушаются, тело замерзает. Медленнее ходьба, копание и удары, раны не заживают.");
+        pause(10);
+        cmd("city coldrate 1", "effect clear @s");
+        run("warm", () -> onServer(() -> { sp().getPersistentData().putFloat("frostcity_body", 100F); return true; }));
+        cap("Одежда", "Ушанка, тулуп, ватники, валенки", "Зимняя одежда греет: вместе +40 °C к ощущаемой температуре.");
+        cmd("item replace entity @s armor.head with frostcity:ushanka", "item replace entity @s armor.chest with frostcity:tulup",
+                "item replace entity @s armor.legs with frostcity:vatniki", "item replace entity @s armor.feet with frostcity:valenki");
+        cam(net.minecraft.client.CameraType.THIRD_PERSON_FRONT);
+        pause(7);
+        // --- буря
+        cam(net.minecraft.client.CameraType.FIRST_PERSON);
+        cmd("city storm 1 1", "city snowrate 60");
+        cap("Буря", "Буря", "Снег гуще и крупнее, понизу метёт позёмка, ветер воет громче.");
+        pause(9);
+        cmd("city storm 2 1");
+        cap("Буря", "Лютая буря", "Видно на сорок шагов, ветер сносит с ног, на открытом месте выдувает тепло.");
+        pause(9);
+        cmd("city storm 3 1");
+        cap("Буря", "Белая мгла", "Ничего не видно дальше вытянутой руки.");
+        pause(9);
+        cam(net.minecraft.client.CameraType.THIRD_PERSON_BACK);
+        cap("Буря", "Идти против ветра", "Игрок с трудом идёт, его сносит.");
+        keys(true, false, false, false);
+        pause(6);
+        keys(false, false, false, false);
+        cmd("city storm 0 1");
+        cam(net.minecraft.client.CameraType.FIRST_PERSON);
+        mode("creative");
+        cap("Снег", "Сугробы", "Снег копится слоями, в бурю — сугробы до колена, у стен выше. Протоптанные тропы проседают.");
+        run("look", () -> pose(tileC(0, 0, 0).add(150, 14, 52), tileC(0, 0, 0).add(150, 0, 40)));
+        pause(8);
+        cap("Снег", "Тепло генератора топит снег", "Вокруг работающего генератора и в обогретых районах снег тает — видно, где город живёт.");
+        orbit(() -> tileC(0, 0, 0), 60, 40, 0, 120, 14);
+        free();
         run("end", () -> mark("END_SCRIPT"));
     }
 }

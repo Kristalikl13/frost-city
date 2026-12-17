@@ -29,6 +29,8 @@ public final class Weather {
 
     /** Наибольшая высота сугроба по силе бури. */
     static final int[] MAX_LAYERS = {2, 3, 5, 7};
+    /** Множитель скорости снегонакопления (для съёмки и ивентов: /city snowrate). */
+    public static int RATE = 1;
     static final RandomSource R = RandomSource.create();
     static final Map<UUID, Float> WALK = new HashMap<>();
 
@@ -48,7 +50,7 @@ public final class Weather {
         int storm = c.story.stormLevel;
         int max = MAX_LAYERS[Math.max(0, Math.min(3, storm))];
         for (ServerPlayer p : l.players()) {
-            int n = 3 + storm * 6;
+            int n = (3 + storm * 6) * RATE;
             for (int i = 0; i < n; i++) {
                 int x = p.getBlockX() + R.nextInt(81) - 40, z = p.getBlockZ() + R.nextInt(81) - 40;
                 if (!l.hasChunk(x >> 4, z >> 4)) continue;

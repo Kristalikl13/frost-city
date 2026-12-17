@@ -113,6 +113,8 @@ public final class CityCmd {
                             city.setDirty();
                             return 1;
                         })))
+                .then(Commands.literal("snowrate").requires(s -> s.hasPermission(2))
+                        .then(Commands.argument("x", IntegerArgumentType.integer(1, 200)).executes(c -> { com.frostcity.weather.Weather.RATE = IntegerArgumentType.getInteger(c, "x"); return 1; })))
                 .then(Commands.literal("coldrate").requires(s -> s.hasPermission(2))
                         .then(Commands.argument("x", DoubleArgumentType.doubleArg(0, 100)).executes(c -> { Body.RATE = (float) DoubleArgumentType.getDouble(c, "x"); return 1; })))
                 .then(Commands.literal("chapter").requires(s -> s.hasPermission(2))
