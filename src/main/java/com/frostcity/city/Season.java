@@ -35,7 +35,7 @@ public final class Season {
     public boolean live() { return state == RUNNING; }
 
     /** Съёмка роликов: город сразу живёт. */
-    static final boolean FILM = !System.getProperty("frost.film", "").isEmpty();
+    static final boolean FILM = !System.getProperty("frost.film", "").isEmpty() && !System.getProperty("frost.film", "").endsWith("pack10");
 
     public long countdownLeft() { return state == COUNTDOWN ? Math.max(0, countdownEnd - System.currentTimeMillis()) : 0; }
 

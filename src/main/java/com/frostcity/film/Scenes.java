@@ -25,6 +25,7 @@ final class Scenes {
             case "pack7" -> pack7();
             case "pack8" -> pack8();
             case "pack9" -> pack9();
+            case "pack10" -> pack10();
             default -> pack1();
         }
     }
@@ -977,6 +978,116 @@ final class Scenes {
         run("rally cam", () -> airPose(tileC(0, 0, 0).add(Math.cos(com.frostcity.city.Faction.WARDENS.ordinal() * Math.PI / 4) * 17, srvGround((int) (C.getX() + Math.cos(com.frostcity.city.Faction.WARDENS.ordinal() * Math.PI / 4) * 17), (int) (C.getZ() + Math.sin(com.frostcity.city.Faction.WARDENS.ordinal() * Math.PI / 4) * 17)) - C.getY(), Math.sin(com.frostcity.city.Faction.WARDENS.ordinal() * Math.PI / 4) * 17), 9));
         pause(11);
         free();
+        run("end", () -> mark("END_SCRIPT"));
+    }
+
+    // ================================================================== пакет 10: старт сезона и машинный зал
+    static Vec3 G(double x, double y, double z) { return v(C.getX() + x + 0.5, C.getY() + y, C.getZ() + z + 0.5); }
+
+    static BlockPos GB(int x, int y, int z) { return new BlockPos(C.getX() + x, C.getY() + y, C.getZ() + z); }
+
+    static void pack10() {
+        mode("creative");
+        tough();
+        cmd("time set 5000", "weather clear", "gamerule doDaylightCycle false", "city budget 60000");
+        until("prep", () -> Boolean.TRUE.equals(onServer(() -> City.get(sp().server).founded && !Builder.busy())), 240);
+        run("no screen", () -> { if (mc().screen != null) mc().setScreen(null); });
+        run("center", () -> { City c = city(); if (c != null) C = c.center; mark("CENTER " + C); });
+        order("steward", () -> { City c = City.get(sp().server); c.steward = sp().getUUID(); c.stewardName = sp().getGameProfile().getName(); c.season.lobby(c); });
+        run("main", () -> { slow(); mark("MAIN_START|" + Film.SLOW); });
+        hud(true);
+        // --- ожидание
+        tpR(() -> G(6, 1, 34), 170, 8);
+        cap("Сезон", "Ожидание игроков", "Пока админ не дал старт, время города стоит, бурь нет, мороз не ранит. Внизу — плашка ожидания.");
+        pause(7);
+        cap("Сезон", "Админ-панель (F6)", "Большая кнопка «Начать сезон», отсчёт 0/10/30/60 с, сбор всех у генератора. Справа — кто онлайн.");
+        run("admin", com.frostcity.client.AdminScreen::open);
+        pause(6);
+        run("start", () -> { if (mc().screen instanceof com.frostcity.client.AdminScreen s) s.click(Net.AD_START, 10); });
+        pause(1.5);
+        closeScreen();
+        cap("Сезон", "Общий отсчёт", "У всех онлайн на экране одни и те же цифры. На нуле — гудок генератора, все собираются на площади.");
+        pause(10.5);
+        cap("Сезон", "Старт", "Гудок, сбор у генератора, пролог — и первая глава. Кто зайдёт позже, увидит пролог при входе.");
+        pause(5);
+        closeScreen();
+        pause(2);
+        // --- машинный зал
+        cap("Генератор", "Машинный зал", "Генератор теперь можно пройти насквозь: вход по южной рампе, внутри огненное ядро за решёткой.");
+        tpR(() -> G(0, 6, 15), 180, 5);
+        pause(2);
+        move(() -> G(0, 6.6, 15), () -> G(0, 5.6, 6.5), () -> G(0, 9, 0), 4);
+        pause(1);
+        run("hall pose", () -> pose(G(3.5, 9.5, 5.5), G(0, 7, -3)));
+        pause(6);
+        free();
+        cap("Генератор", "Топочные люки", "Уголь можно бросать прямо в топку: ПКМ — кусок, Shift — стопка. Кочегары получают заслуги.");
+        tpR(() -> G(0, 5, 6.2), 180, 25);
+        hold("coal_block");
+        cmd("give @s coal 32");
+        pause(2);
+        run("look stoker", () -> pose(G(1.8, 6.4, 7.4), G(0, 5.5, 4)));
+        useOn(() -> GB(0, 5, 4));
+        pause(1.5);
+        useOn(() -> GB(0, 5, 4));
+        pause(4);
+        free();
+        // --- пульт
+        cap("Генератор", "Пульт", "Манометр износа, рычаги режимов, паровые ядра, резервный котёл и гудок. Режим меняет распорядитель.");
+        tpR(() -> G(0, 5, -4.6), 180, 12);
+        run("gen", com.frostcity.client.GeneratorScreen::open);
+        pause(5);
+        cap("Генератор", "Перегрузка", "Режим 4 даёт больше тепла, но стрелка износа ползёт к красной зоне. На 100% — авария.");
+        run("overdrive", () -> { if (mc().screen instanceof com.frostcity.client.GeneratorScreen s) s.press(103); });
+        cmd("city speed 4000");
+        pause(8);
+        cmd("city speed 1");
+        closeScreen();
+        // --- авария и ремонт
+        cmd("city generator accident");
+        pause(1);
+        cap("Генератор", "Авария", "Сорвало вентили — свистит пар, тепла втрое меньше. Вентили подсвечены искрами у всех на экране.");
+        run("valve pose", () -> pose(G(2.5, 8, 6.5), G(5, 6.3, 5)));
+        pause(7);
+        free();
+        cap("Генератор", "Ремонт", "Железный слиток в руку и ПКМ по вентилю. Последний вентиль — и тепло возвращается.");
+        tpR(() -> G(5, 5, 3.3), 0, 20);
+        hold("iron_ingot");
+        pause(1.5);
+        useOn(() -> GB(5, 6, 5));
+        pause(3);
+        order("fix rest", () -> {
+            City c = City.get(sp().server);
+            var l = sp().serverLevel();
+            for (long v : new java.util.ArrayList<>(c.gen.valves)) {
+                BlockPos b = BlockPos.of(v);
+                var st = l.getBlockState(b);
+                if (st.hasProperty(com.frostcity.block.GenBlocks.Valve.BROKEN) && st.getValue(com.frostcity.block.GenBlocks.Valve.BROKEN)) {
+                    c.gen.fix(l, c, sp(), b);
+                    l.setBlock(b, st.setValue(com.frostcity.block.GenBlocks.Valve.BROKEN, false), 3);
+                }
+            }
+        });
+        pause(4);
+        // --- гудок
+        cap("Генератор", "Гудок", "Сам гудит в 6:00 и 18:00 на смену, трижды — перед бурей. Можно дать гудок с пульта (раз в минуту).");
+        run("top", () -> pose(G(30, 30, 40), G(0, 40, 0)));
+        cmd("city generator horn");
+        pause(6);
+        free();
+        // --- слой тепла
+        cap("Карта", "Слой тепла", "На карте города переключатель «Слой: тепло»: синие районы мёрзнут, оранжевые в тепле.");
+        run("map", ClientState::openMap);
+        pause(2);
+        run("heat", () -> com.frostcity.client.MapScreen.heatLayer = true);
+        pause(6);
+        closeScreen();
+        // --- пауза
+        cap("Сезон", "Пауза", "Если нужно — админ останавливает время для всех и потом продолжает.");
+        cmd("city season pause");
+        pause(5);
+        cmd("city season resume");
+        pause(3);
         run("end", () -> mark("END_SCRIPT"));
     }
 }
