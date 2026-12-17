@@ -7,7 +7,7 @@ on:
         description: сцена (pack1, pack2, …)
         default: pack1
   push:
-    branches: [film-pack1, film-pack2, film-pack3, film-pack4, film-pack5, film-pack6, film-pack7, film-pack8]
+    branches: ["film-pack*"]
 
 permissions:
   contents: write
