@@ -46,8 +46,11 @@ public final class Body {
         } else if (tile.state != City.TState.ICE) t += 4;
         if (!sky) t += 6;                                           // под крышей нет ветра
         else t -= 4 * c.story.stormLevel;                           // в бурю ветер выдувает тепло
-        t += nearFire(p) ? 30 : 0;
+        int sh = com.frostcity.survival.Survival.shelter(p);
+        t += nearFire(p) || sh == 1 ? 30 : 0;
+        if (sh == 2) t += 12 + (sky ? 4 * c.story.stormLevel : 0);    // в палатке нет ветра
         t += clothes(p);
+        t += com.frostcity.survival.Survival.warmth(p);
         return (float) t;
     }
 
@@ -72,6 +75,9 @@ public final class Body {
         return w;
     }
 
+    /** Горячая еда: тело сразу теплее. */
+    public static void warm(ServerPlayer p, float up) { p.getPersistentData().putFloat(KEY, Math.min(100, body(p) + up)); }
+
     /** Раз в секунду. */
     public static float update(ServerPlayer p, City c) {
         float feel = feel(p, c);
@@ -81,6 +87,7 @@ public final class Body {
         else if (feel < 0) b = Math.max(0, b + feel * 0.025F * RATE);
         p.getPersistentData().putFloat(KEY, b);
         com.frostcity.weather.Weather.frostbite(p, b, feel);
+        if (c.founded && c.season.live()) com.frostcity.survival.Survival.tick(p, c, b, feel);
         return feel;
     }
 

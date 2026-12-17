@@ -77,6 +77,7 @@ public final class Events {
     public static void breakSpeed(net.minecraftforge.event.entity.player.PlayerEvent.BreakSpeed e) {
         var fx = e.getEntity().getEffect(com.frostcity.Reg.FROSTBITE.get());
         if (fx != null) e.setNewSpeed(e.getNewSpeed() * (1 - 0.22F * (fx.getAmplifier() + 1)));
+        if (e.getEntity().hasEffect(com.frostcity.Reg.FROST_FINGERS.get())) e.setNewSpeed(e.getNewSpeed() * 0.88F);
     }
 
     /** На третьей стадии раны не заживают сами. */

@@ -29,11 +29,22 @@ public class WinterClothes extends ArmorItem {
 
     public final float warmth;
     private final String what;
+    /** Своя текстура на теле (очки, снегоступы, лыжи, кошки); null — общая зимняя. */
+    private final String layer;
 
-    public WinterClothes(Type t, float warmth, String what) {
+    public WinterClothes(Type t, float warmth, String what) { this(t, warmth, what, null); }
+
+    public WinterClothes(Type t, float warmth, String what, String layer) {
         super(WINTER, t, new Properties());
         this.warmth = warmth;
         this.what = what;
+        this.layer = layer;
+    }
+
+    @Override
+    public String getArmorTexture(ItemStack s, net.minecraft.world.entity.Entity e, net.minecraft.world.entity.EquipmentSlot slot, String type) {
+        if (layer == null || "overlay".equals(type)) return null;
+        return "frostcity:textures/models/armor/" + layer + ".png";
     }
 
     @Override

@@ -119,6 +119,10 @@ public final class Weather {
             // отогреваться у огня — секунд десять, на холоде само не пройдёт быстрее
             p.removeEffect(fx);
             p.addEffect(new MobEffectInstance(fx, 200, Math.max(0, cur.getAmplifier() - 1), false, false, true));
+            if (cur.getAmplifier() >= 2) {   // третья стадия не проходит бесследно
+                p.addEffect(new MobEffectInstance(Reg.FROST_FINGERS.get(), 20 * 60 * 20, 0, false, true, true));
+                p.displayClientMessage(Component.literal("Пальцы отошли, но плохо слушаются — нужна мазь от обморожения.").withStyle(ChatFormatting.AQUA), true);
+            }
         }
     }
 }

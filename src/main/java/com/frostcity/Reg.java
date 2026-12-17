@@ -76,6 +76,25 @@ public final class Reg {
     public static final RegistryObject<Item> USHANKA = ITEMS.register("ushanka", () -> new com.frostcity.weather.WinterClothes(net.minecraft.world.item.ArmorItem.Type.HELMET, 8, "Меховая шапка с ушами"));
     public static final RegistryObject<Item> TULUP = ITEMS.register("tulup", () -> new com.frostcity.weather.WinterClothes(net.minecraft.world.item.ArmorItem.Type.CHESTPLATE, 14, "Овчинный тулуп до колен"));
     public static final RegistryObject<Item> VATNIKI = ITEMS.register("vatniki", () -> new com.frostcity.weather.WinterClothes(net.minecraft.world.item.ArmorItem.Type.LEGGINGS, 9, "Стёганые ватные штаны"));
+    public static final RegistryObject<Item> USHANKA_GOGGLES = ITEMS.register("ushanka_goggles", () -> new com.frostcity.weather.WinterClothes(net.minecraft.world.item.ArmorItem.Type.HELMET, 8, "Ушанка со снежными очками: не слепит снег", "goggles_layer_1"));
+    public static final RegistryObject<Item> SNOWSHOES = ITEMS.register("snowshoes", () -> new com.frostcity.weather.WinterClothes(net.minecraft.world.item.ArmorItem.Type.BOOTS, 5, "Снегоступы: не вязнешь в глубоком снегу", "snowshoes_layer_1"));
+    public static final RegistryObject<Item> SKIS = ITEMS.register("skis", () -> new com.frostcity.weather.WinterClothes(net.minecraft.world.item.ArmorItem.Type.BOOTS, 3, "Лыжи: по снегу на треть быстрее, по камню — медленно", "skis_layer_1"));
+    public static final RegistryObject<Item> CRAMPONS = ITEMS.register("crampons", () -> new com.frostcity.weather.WinterClothes(net.minecraft.world.item.ArmorItem.Type.BOOTS, 7, "Валенки с кошками: не скользишь по льду", "crampons_layer_1"));
+    public static final RegistryObject<Item> HOT_TEA = ITEMS.register("hot_tea", () -> new com.frostcity.survival.Gear.HotFood(2, 0.3F, 25, 180, true, "Чай из ягод, кипяток прямо с жаровни"));
+    public static final RegistryObject<Item> HOT_STEW = ITEMS.register("hot_stew", () -> new com.frostcity.survival.Gear.HotFood(8, 0.7F, 35, 300, false, "Похлёбка из картошки и моркови, ещё дымится"));
+    public static final RegistryObject<Item> HANDWARMER = ITEMS.register("handwarmer", com.frostcity.survival.Gear.Handwarmer::new);
+    public static final RegistryObject<Item> BANDAGE = ITEMS.register("bandage", () -> new com.frostcity.survival.Gear.Medicine(0));
+    public static final RegistryObject<Item> OINTMENT = ITEMS.register("frost_ointment", () -> new com.frostcity.survival.Gear.Medicine(1));
+    public static final RegistryObject<Item> FEVER_POWDER = ITEMS.register("fever_powder", () -> new com.frostcity.survival.Gear.Medicine(2));
+    public static final RegistryObject<Item> ICE_AXE = ITEMS.register("ice_axe", com.frostcity.survival.Gear.IceAxe::new);
+    public static final RegistryObject<Block> BRAZIER = block("brazier", () -> new com.frostcity.survival.Camp.Brazier(BlockBehaviour.Properties.of().mapColor(MapColor.METAL).strength(1F).sound(SoundType.LANTERN).noOcclusion()
+            .lightLevel(s -> s.getValue(com.frostcity.survival.Camp.Brazier.LIT) ? 15 : 0)));
+    public static final RegistryObject<Block> TENT = block("tent", () -> new com.frostcity.survival.Camp.Tent(BlockBehaviour.Properties.of().mapColor(MapColor.WOOL).strength(0.6F).sound(SoundType.WOOL).noOcclusion()));
+    public static final RegistryObject<net.minecraft.world.effect.MobEffect> WARM = EFFECTS.register("warm", () -> new com.frostcity.survival.Ailment(0));
+    public static final RegistryObject<net.minecraft.world.effect.MobEffect> WET = EFFECTS.register("wet", () -> new com.frostcity.survival.Ailment(1));
+    public static final RegistryObject<net.minecraft.world.effect.MobEffect> GLARE = EFFECTS.register("snow_glare", () -> new com.frostcity.survival.Ailment(2));
+    public static final RegistryObject<net.minecraft.world.effect.MobEffect> FROST_FINGERS = EFFECTS.register("frost_fingers", () -> new com.frostcity.survival.Ailment(3));
+    public static final RegistryObject<net.minecraft.world.effect.MobEffect> COLD = EFFECTS.register("chill_fever", () -> new com.frostcity.survival.Ailment(4));
     public static final RegistryObject<Item> VALENKI = ITEMS.register("valenki", () -> new com.frostcity.weather.WinterClothes(net.minecraft.world.item.ArmorItem.Type.BOOTS, 9, "Валенки с галошами"));
     public static final RegistryObject<net.minecraft.world.effect.MobEffect> FROSTBITE = EFFECTS.register("frostbite", com.frostcity.weather.Frostbite::new);
     public static final RegistryObject<net.minecraft.core.particles.SimpleParticleType> SNOWFLAKE = PARTICLES.register("snowflake", () -> new net.minecraft.core.particles.SimpleParticleType(true));
@@ -114,6 +133,9 @@ public final class Reg {
                 out.accept(TULUP.get());
                 out.accept(VATNIKI.get());
                 out.accept(VALENKI.get());
+                for (var it : java.util.List.of(USHANKA_GOGGLES, SNOWSHOES, SKIS, CRAMPONS, HOT_TEA, HOT_STEW, HANDWARMER, BANDAGE, OINTMENT, FEVER_POWDER, ICE_AXE)) out.accept(it.get());
+                out.accept(BRAZIER.get());
+                out.accept(TENT.get());
             }).build());
 
     private static <B extends Block> RegistryObject<B> block(String n, java.util.function.Supplier<B> s) {

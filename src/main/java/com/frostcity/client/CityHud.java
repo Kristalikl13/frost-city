@@ -37,6 +37,7 @@ public final class CityHud {
         if (mc.screen instanceof MapScreen || mc.screen instanceof CouncilScreen || mc.screen instanceof IdeasScreen || mc.screen instanceof WastesScreen) return;
         // иней на экране — по теплу тела (живые игроки)
         if (mc.player != null && !mc.player.isCreative() && !mc.player.isSpectator()) Ui.frost(g, w, h, (60 - d.body) / 60F * 1.1F);
+        SurvivalFx.overlay(g, w, h);
         Tablet.hud(g, w, h);
         season(g, mc.font, w, h, d);
         if (!shown) return;
