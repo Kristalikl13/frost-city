@@ -120,6 +120,7 @@ public final class Named {
                 if (!p.getInventory().add(pay)) p.drop(pay, false);
                 c.merit.merge(p.getUUID(), d.need() * 2.0, Double::sum);
                 c.stat(p.getUUID(), City.ST_DELIVER, d.need());
+                c.stat(p.getUUID(), City.ST_HELP, 1);
                 Notes.send(p, Notes.Cat.PERSONAL, d.name() + ": «" + d.thanks() + "» Ты получил " + d.reward() + " теплоталонов.", ChatFormatting.GREEN);
                 ((ServerLevel) e.level()).sendParticles(net.minecraft.core.particles.ParticleTypes.HAPPY_VILLAGER, e.getX(), e.getY() + 2, e.getZ(), 10, 0.4, 0.3, 0.4, 0);
                 p.playNotifySound(net.minecraft.sounds.SoundEvents.PLAYER_LEVELUP, net.minecraft.sounds.SoundSource.PLAYERS, 0.6F, 1.4F);

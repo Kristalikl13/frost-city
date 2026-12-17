@@ -41,7 +41,8 @@ public final class ClientSetup {
         }
 
         @SubscribeEvent
-        public static void keys(RegisterKeyMappingsEvent e) { e.register(MAP_KEY); e.register(HUD_KEY); e.register(COUNCIL_KEY); e.register(IDEAS_KEY); e.register(WASTES_KEY); e.register(TABLET_KEY); e.register(ADMIN_KEY); }
+        public static void keys(RegisterKeyMappingsEvent e) {
+            Cfg.load(); e.register(MAP_KEY); e.register(HUD_KEY); e.register(COUNCIL_KEY); e.register(IDEAS_KEY); e.register(WASTES_KEY); e.register(TABLET_KEY); e.register(ADMIN_KEY); }
     }
 
     @Mod.EventBusSubscriber(modid = FrostCity.MODID, bus = Mod.EventBusSubscriber.Bus.FORGE, value = Dist.CLIENT)

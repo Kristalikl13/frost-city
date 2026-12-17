@@ -689,6 +689,25 @@ public final class Net {
         public String faction = "", leader = "", role = "";
         public int passes, online, members;
         public List<String> top = new ArrayList<>();
+        /** Задания дня: текст|сделано|нужно|награда|готово. */
+        public List<String> daily = new ArrayList<>();
+        /** Достижения: название|описание|1/0. */
+        public List<String> ach = new ArrayList<>();
+        /** Рейтинги: раздел|имя|значение. */
+        public List<String> boards = new ArrayList<>();
+        /** Летопись: неделя|текст (новые сверху). */
+        public List<String> journal = new ArrayList<>();
+        /** Игроки онлайн: имя|x|z. */
+        public List<String> players = new ArrayList<>();
+        public List<Integer> offerId = new ArrayList<>(), offerPrice = new ArrayList<>();
+        public List<String> offerSeller = new ArrayList<>();
+        public List<Boolean> offerMine = new ArrayList<>();
+        public List<net.minecraft.world.item.ItemStack> offerItem = new ArrayList<>();
+        /** Заседание Совета: закон (пусто — нет), сколько осталось, мой голос (-1 нет, 0 против, 1 за). */
+        public String law = "";
+        public long lawLeft;
+        public int myVote = -1;
+        public int cityX, cityZ;
 
         static TabData of(com.frostcity.city.City c, ServerPlayer p) {
             TabData d = new TabData();
@@ -711,6 +730,40 @@ public final class Net {
                 var e = list.get(i);
                 d.top.add(c.soc.names.getOrDefault(e.getKey(), "?") + "|" + Math.round(e.getValue()));
             }
+            var u = p.getUUID();
+            var dl = c.life.daily(c, u);
+            for (int i = 0; i < 3; i++) {
+                var t = com.frostcity.city.Life.TASKS.get(dl.ids[i]);
+                d.daily.add(t.text() + "|" + Math.min(t.need(), c.life.progress(c, u, dl, i)) + "|" + t.need() + "|" + t.reward() + "|" + (dl.done[i] ? 1 : 0));
+            }
+            var have = c.life.ach.getOrDefault(u, java.util.Set.of());
+            for (var a : com.frostcity.city.Life.ACH) d.ach.add(a.title() + "|" + a.text() + "|" + (have.contains(a.id()) ? 1 : 0));
+            String[][] cats = {{"Сдано на склад", String.valueOf(City.ST_DELIVER)}, {"Кочегары", String.valueOf(City.ST_STOKE)}, {"Разведка и находки", "-1"},
+                    {"Помощь горожанам", String.valueOf(City.ST_HELP)}, {"Охота", String.valueOf(City.ST_KILL)}, {"Время в городе, мин", String.valueOf(City.ST_MIN)}};
+            for (String[] cat : cats) {
+                int k = Integer.parseInt(cat[1]);
+                var rows = new ArrayList<>(c.stats.entrySet());
+                java.util.function.ToIntFunction<int[]> val = k >= 0 ? a -> a[k] : a -> a[City.ST_SCOUT] * 5 + a[City.ST_FIND];
+                rows.sort((a, b) -> Integer.compare(val.applyAsInt(b.getValue()), val.applyAsInt(a.getValue())));
+                for (int i = 0; i < Math.min(5, rows.size()); i++) {
+                    int v = val.applyAsInt(rows.get(i).getValue());
+                    if (v <= 0) break;
+                    d.boards.add(cat[0] + "|" + c.soc.names.getOrDefault(rows.get(i).getKey(), "?") + "|" + v);
+                }
+            }
+            var j = c.life.journal;
+            for (int i = j.size() - 1; i >= Math.max(0, j.size() - 120); i--) d.journal.add(j.get(i).week() + "|" + j.get(i).text());
+            for (ServerPlayer o : p.server.getPlayerList().getPlayers()) d.players.add(o.getGameProfile().getName() + "|" + o.getBlockX() + "|" + o.getBlockZ());
+            for (var o : c.life.market) {
+                d.offerId.add(o.id); d.offerPrice.add(o.price); d.offerSeller.add(o.name); d.offerMine.add(o.seller.equals(u)); d.offerItem.add(o.item);
+            }
+            if (c.soc.session != null) {
+                d.law = c.soc.session.ru;
+                d.lawLeft = Math.max(0, c.soc.sessionEnd - System.currentTimeMillis());
+                Boolean v = c.soc.votes.get(u);
+                d.myVote = v == null ? -1 : v ? 1 : 0;
+            }
+            d.cityX = c.center.getX(); d.cityZ = c.center.getZ();
             return d;
         }
 
@@ -718,6 +771,10 @@ public final class Net {
             b.writeVarIntArray(stats); b.writeDouble(merit); b.writeUtf(faction); b.writeUtf(leader); b.writeUtf(role);
             b.writeVarInt(passes); b.writeVarInt(online); b.writeVarInt(members);
             b.writeVarInt(top.size()); for (String t : top) b.writeUtf(t);
+            for (List<String> l : List.of(daily, ach, boards, journal, players)) { b.writeVarInt(l.size()); for (String t : l) b.writeUtf(t, 1024); }
+            b.writeVarInt(offerId.size());
+            for (int i = 0; i < offerId.size(); i++) { b.writeVarInt(offerId.get(i)); b.writeVarInt(offerPrice.get(i)); b.writeUtf(offerSeller.get(i)); b.writeBoolean(offerMine.get(i)); b.writeItem(offerItem.get(i)); }
+            b.writeUtf(law); b.writeLong(lawLeft); b.writeVarInt(myVote); b.writeInt(cityX); b.writeInt(cityZ);
         }
 
         static TabData read(FriendlyByteBuf b) {
@@ -725,6 +782,10 @@ public final class Net {
             d.stats = b.readVarIntArray(); d.merit = b.readDouble(); d.faction = b.readUtf(); d.leader = b.readUtf(); d.role = b.readUtf();
             d.passes = b.readVarInt(); d.online = b.readVarInt(); d.members = b.readVarInt();
             int n = b.readVarInt(); for (int i = 0; i < n; i++) d.top.add(b.readUtf());
+            for (List<String> l : List.of(d.daily, d.ach, d.boards, d.journal, d.players)) { int k = b.readVarInt(); for (int i = 0; i < k; i++) l.add(b.readUtf(1024)); }
+            int m = b.readVarInt();
+            for (int i = 0; i < m; i++) { d.offerId.add(b.readVarInt()); d.offerPrice.add(b.readVarInt()); d.offerSeller.add(b.readUtf()); d.offerMine.add(b.readBoolean()); d.offerItem.add(b.readItem()); }
+            d.law = b.readUtf(); d.lawLeft = b.readLong(); d.myVote = b.readVarInt(); d.cityX = b.readInt(); d.cityZ = b.readInt();
             return d;
         }
 

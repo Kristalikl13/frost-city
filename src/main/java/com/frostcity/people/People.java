@@ -339,6 +339,7 @@ public final class People {
             if (to != p) City.say(to, p.getGameProfile().getName() + " поймал карманника и вернул тебе " + e.stolen + " теплоталон(а).", ChatFormatting.GREEN);
         }
         c.merit.merge(p.getUUID(), 15.0, Double::sum);
+        c.stat(p.getUUID(), City.ST_THIEF, 1);
         c.trouble[4] = Math.max(0, c.trouble[4] - 0.5);
         p.displayClientMessage(Component.literal("Карманник пойман и сдан страже." + (e.stolen > 0 ? " Украденное возвращено." : "")).withStyle(ChatFormatting.GREEN), true);
         ((ServerLevel) e.level()).sendParticles(net.minecraft.core.particles.ParticleTypes.CRIT, e.getX(), e.getY() + 1, e.getZ(), 12, 0.3, 0.4, 0.3, 0.1);
@@ -350,6 +351,7 @@ public final class People {
         if (h.isEdible() || h.is(Items.HONEY_BOTTLE) || h.is(Items.MILK_BUCKET) || h.is(Items.WHITE_WOOL)) {
             if (!p.isCreative()) h.shrink(1);
             c.merit.merge(p.getUUID(), 6.0, Double::sum);
+            c.stat(p.getUUID(), City.ST_HELP, 1);
             c.trouble[3] = Math.max(0, c.trouble[3] - 0.15);
             p.displayClientMessage(Component.literal("Больной: «Спасибо... дойду до лазарета.»").withStyle(ChatFormatting.GREEN), true);
             ((ServerLevel) e.level()).sendParticles(net.minecraft.core.particles.ParticleTypes.HEART, e.getX(), e.getY() + 2, e.getZ(), 3, 0.3, 0.2, 0.3, 0);
@@ -379,6 +381,7 @@ public final class People {
             e.setDropChance(EquipmentSlot.MAINHAND, 0);
         }
         c.gen.horn(l, c, 1, null);
+        com.frostcity.city.Life.log(c, "Похороны: город простился с " + dead + " умершими.");
         c.broadcast("Похороны: город прощается с " + dead + " умершими за неделю. Процессия идёт от генератора к краю льда.", ChatFormatting.GRAY);
     }
 

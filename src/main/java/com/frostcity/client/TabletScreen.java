@@ -18,8 +18,11 @@ import java.util.List;
 
 /** Экран планшета: уведомления, город, я, задачи, приложения. Корпус — латунь и вороненое железо, экран светится. */
 public class TabletScreen extends Screen {
-    static final String[] TABS = {"Сообщения", "Город", "Я", "Задачи", "Приложения"};
-    static final int[] TAB_ICON = {Ui.I_COMPASS, Ui.I_GEN, Ui.I_PEOPLE, Ui.I_IDEA, Ui.I_HUB};
+    static final String[] TABS = {"Сообщения", "Город", "Я", "Задачи", "Карта", "Рейтинг", "Рынок", "Чат", "Летопись", "Приложения"};
+    static final int[] TAB_ICON = {Ui.I_COMPASS, Ui.I_GEN, Ui.I_PEOPLE, Ui.I_IDEA, Ui.I_HOUSE, Ui.I_TRUST, Ui.I_STAMP, Ui.I_COUNCIL, Ui.I_CLOCK, Ui.I_HUB};
+    static final int T_APPS = 9, T_CHAT = 7, T_MARKET = 6, T_MAP = 4;
+    net.minecraft.client.gui.components.EditBox chatBox, priceBox;
+    static String chatTo = "";
     static int tab;
     static int filter = -1;   // -1 — все категории
     double scroll;
@@ -46,10 +49,32 @@ public class TabletScreen extends Screen {
         y = (height - h) / 2;
         float k = w / 1024F;
         sx = x + (int) (64 * k); sy = y + (int) (58 * k); sw = (int) (896 * k); sh = (int) (524 * k);
+        int cx = sx + 80;
+        chatBox = new net.minecraft.client.gui.components.EditBox(font, cx, sy + sh - 18, sw - 80 - 56, 13, Component.literal("Сообщение"));
+        chatBox.setMaxLength(240);
+        chatBox.setHint(Component.literal("Сообщение…").withStyle(net.minecraft.ChatFormatting.DARK_GRAY));
+        addRenderableWidget(chatBox);
+        priceBox = new net.minecraft.client.gui.components.EditBox(font, cx + 150, sy + sh - 18, 40, 13, Component.literal("Цена"));
+        priceBox.setMaxLength(4);
+        priceBox.setFilter(s -> s.matches("\\d*"));
+        priceBox.setValue("10");
+        addRenderableWidget(priceBox);
+        boxes();
     }
 
+    void boxes() {
+        if (chatBox != null) chatBox.visible = tab == T_CHAT;
+        if (priceBox != null) priceBox.visible = tab == T_MARKET;
+    }
+
+    int tabH() { return Math.min(22, (sh - 18) / TABS.length); }
+
     @Override
-    public void tick() { if (open < 1) open = Math.min(1, open + 0.25F); }
+    public void tick() {
+        if (open < 1) open = Math.min(1, open + 0.25F);
+        if (++tick2 % 40 == 0 && (tab >= 1 && tab <= 8)) Net.CH.sendToServer(new Net.TabReq());
+        if (tab == T_MAP && tick2 % 40 == 1) Net.CH.sendToServer(new Net.MapReq());
+    }
 
     @Override
     public void render(GuiGraphics g, int mx, int my, float pt) {
@@ -69,14 +94,14 @@ public class TabletScreen extends Screen {
         Ui.small(g, f, st, sx + sw - f.width(st) * 0.6F - 6, top, 0xFF7FD6D0, 0.6F);
         g.fill(sx + 4, top + 7, sx + sw - 4, top + 8, 0x407FD6D0);
         // вкладки слева
-        int ty = sy + 16, tw = 70;
+        int ty = sy + 16, tw = 70, th = tabH();
         for (int i = 0; i < TABS.length; i++) {
-            int yy = ty + i * 22;
-            boolean on = tab == i, hov = mx >= sx + 3 && mx < sx + 3 + tw && my >= yy && my < yy + 19;
-            g.fill(sx + 3, yy, sx + 3 + tw, yy + 19, on ? 0x5536A0A0 : hov ? 0x3036A0A0 : 0x18000000);
-            if (on) g.fill(sx + 3, yy, sx + 5, yy + 19, 0xFF7FE6E0);
-            Ui.icon(g, TAB_ICON[i], sx + 8, yy + 3, 13);
-            Ui.small(g, f, TABS[i], sx + 25, yy + 6, on ? 0xFFE6FFFC : 0xFF9CC8C4, 0.68F);
+            int yy = ty + i * th;
+            boolean on = tab == i, hov = mx >= sx + 3 && mx < sx + 3 + tw && my >= yy && my < yy + th - 2;
+            g.fill(sx + 3, yy, sx + 3 + tw, yy + th - 2, on ? 0x5536A0A0 : hov ? 0x3036A0A0 : 0x18000000);
+            if (on) g.fill(sx + 3, yy, sx + 5, yy + th - 2, 0xFF7FE6E0);
+            Ui.icon(g, TAB_ICON[i], sx + 8, yy + (th - 2 - 11) / 2, 11);
+            Ui.small(g, f, TABS[i], sx + 23, yy + (th - 2) / 2F - 2.5F, on ? 0xFFE6FFFC : 0xFF9CC8C4, 0.64F);
             if (i == 0 && Tablet.unread > 0) g.fill(sx + tw - 3, yy + 3, sx + tw + 1, yy + 7, 0xFFE0553E);
         }
         int cx = sx + tw + 10, cy = sy + 16, cw = sw - tw - 16, ch = sh - 20;
@@ -87,11 +112,20 @@ public class TabletScreen extends Screen {
             case 1 -> city(g, f, cx, cy, cw);
             case 2 -> me(g, f, cx, cy, cw);
             case 3 -> tasks(g, f, cx, cy, cw);
+            case 4 -> TabletPages.map(this, g, f, cx, cy, cw, ch, mx, my);
+            case 5 -> TabletPages.boards(this, g, f, cx, cy, cw, ch);
+            case 6 -> TabletPages.market(this, g, f, cx, cy, cw, ch, mx, my);
+            case 7 -> TabletPages.chat(this, g, f, cx, cy, cw, ch, mx, my);
+            case 8 -> TabletPages.journal(this, g, f, cx, cy, cw, ch);
             default -> apps(g, f, cx, cy, cw, mx, my);
         }
         g.disableScissor();
         g.pose().popPose();
+        boxes();
+        super.render(g, mx, my, pt);
     }
+
+    int tick2;
 
     // ------------------------------------------------------------------ сообщения
     static final String[] FILTERS = {"Все", "Город", "Совет", "Пустошь", "Разведка", "Погода", "Лично"};
@@ -177,6 +211,7 @@ public class TabletScreen extends Screen {
         yy += 3 * 12 + 4;
         Ui.small(g, f, "Люди " + Ui.num(d.pop) + " · кров " + Ui.num(d.shelter) + " · работа " + Ui.num(d.workforce) + "/" + Ui.num(d.workNeed)
                 + " · тепло " + Ui.num(d.heatSupply) + "/" + Ui.num(d.heatDemand), cx, yy, Ui.CREAM, 0.6F);
+        TabletPages.vote(this, g, f, cx, yy + 10, cw);
     }
 
     // ------------------------------------------------------------------ я
@@ -212,21 +247,16 @@ public class TabletScreen extends Screen {
             yy += 11;
         }
         int tx = cx + half + 10;
-        Ui.small(g, f, "ЛУЧШИЕ ПО ЗАСЛУГАМ", tx, cy + 42, Ui.GOLD, 0.58F);
-        for (int i = 0; i < d.top.size(); i++) {
-            String[] t = d.top.get(i).split("\\|");
-            Ui.small(g, f, (i + 1) + ". " + t[0], tx, cy + 53 + i * 10, i == 0 ? 0xFFFFE08A : Ui.CREAM, 0.6F);
-            if (t.length > 1) Ui.small(g, f, t[1], tx + 100, cy + 53 + i * 10, 0xFF9CC8C4, 0.6F);
-        }
-        Ui.small(g, f, "Онлайн: " + d.online, tx, cy + 53 + 5 * 10 + 4, 0xFF6E9A96, 0.55F);
+        TabletPages.achievements(this, g, f, tx, cy + 30, cw - half - 10);
     }
 
     // ------------------------------------------------------------------ задачи
     void tasks(GuiGraphics g, Font f, int cx, int cy, int cw) {
         var d = ClientState.hud;
         if (d == null) return;
-        Ui.small(g, f, d.chapter, cx, cy, Ui.GOLD, 0.75F);
-        int yy = cy + 12;
+        int yy = TabletPages.daily(this, g, f, cx, cy, cw);
+        Ui.small(g, f, d.chapter, cx, yy, Ui.GOLD, 0.75F);
+        yy += 12;
         for (String gl : d.goals) {
             boolean ok = gl.startsWith("✔");
             g.fill(cx, yy + 1, cx + 5, yy + 6, ok ? 0xFF6FCF6A : 0xFF6B4A1E);
@@ -254,9 +284,9 @@ public class TabletScreen extends Screen {
     }
 
     // ------------------------------------------------------------------ приложения
-    static final String[] APPS = {"Карта", "Совет", "Идеи", "Пустошь", "Устав", "Панель", "Генератор", "Админ"};
+    static final String[] APPS = {"Карта", "Совет", "Идеи", "Пустошь", "Устав", "Настройки", "Генератор", "Админ"};
     static final int[] APP_ICON = {Ui.I_ICE, Ui.I_COUNCIL, Ui.I_IDEA, Ui.I_COMPASS, Ui.I_STEWARD, Ui.I_THERMO, Ui.I_GEN, Ui.I_CLOCK};
-    static final String[] APP_KEY = {"M", "K", "J", "L", "", "H", "", "F6"};
+    static final String[] APP_KEY = {"M", "K", "J", "L", "", "", "", "F6"};
 
     void apps(GuiGraphics g, Font f, int cx, int cy, int cw, int mx, int my) {
         int bs = 46, gap = 10, cols = Math.max(1, (cw + gap) / (bs + gap));
@@ -281,11 +311,18 @@ public class TabletScreen extends Screen {
     // ------------------------------------------------------------------ ввод
     @Override
     public boolean mouseClicked(double mx, double my, int b) {
-        int tw = 70, ty = sy + 16;
+        int tw = 70, ty = sy + 16, th = tabH();
         for (int i = 0; i < TABS.length; i++) {
-            int yy = ty + i * 22;
-            if (mx >= sx + 3 && mx < sx + 3 + tw && my >= yy && my < yy + 19) { tab = i; scroll = 0; click(); return true; }
+            int yy = ty + i * th;
+            if (mx >= sx + 3 && mx < sx + 3 + tw && my >= yy && my < yy + th - 2) {
+                tab = i; scroll = 0; click(); boxes();
+                Net.CH.sendToServer(new Net.TabReq());
+                if (i == T_MAP) Net.CH.sendToServer(new Net.MapReq());
+                return true;
+            }
         }
+        if (chatBox != null && chatBox.visible && chatBox.mouseClicked(mx, my, b)) { setFocused(chatBox); return true; }
+        if (priceBox != null && priceBox.visible && priceBox.mouseClicked(mx, my, b)) { setFocused(priceBox); return true; }
         for (int[] h : hot) {
             if (mx < h[0] || mx >= h[0] + h[2] || my < h[1] || my >= h[1] + h[3]) continue;
             click();
@@ -300,6 +337,7 @@ public class TabletScreen extends Screen {
                 Tablet.NOTES.set(id, new Notes.Note(n.cat(), n.text() + "  [ответ: " + act.substring(0, act.indexOf('|')) + "]", n.color(), n.week(), n.time(), List.of()));
             } else if (id <= -100 && id > -200) { filter = -100 - id - 1; scroll = 0; }
             else if (id <= -200 && id > -300) app(-200 - id);
+            else if (id >= 1000) TabletPages.click(this, id);
             else if (id == -300) Tablet.toastsOn = !Tablet.toastsOn;
             else if (id == -301) Tablet.soundOn = !Tablet.soundOn;
             return true;
@@ -323,6 +361,7 @@ public class TabletScreen extends Screen {
             case 4 -> mc.player.connection.sendCommand("city guide");
             case 6 -> { mc.setScreen(null); GeneratorScreen.open(); }
             case 7 -> { mc.setScreen(null); AdminScreen.open(); }
+            case 5 -> mc.setScreen(new SettingsScreen(this));
             default -> CityHud.shown = !CityHud.shown;
         }
     }
@@ -339,6 +378,10 @@ public class TabletScreen extends Screen {
 
     @Override
     public boolean keyPressed(int key, int sc, int mod) {
+        if (getFocused() instanceof net.minecraft.client.gui.components.EditBox eb && eb.visible) {
+            if (key == org.lwjgl.glfw.GLFW.GLFW_KEY_ENTER && eb == chatBox) { TabletPages.sendChat(this); return true; }
+            if (key != org.lwjgl.glfw.GLFW.GLFW_KEY_ESCAPE) return super.keyPressed(key, sc, mod);
+        }
         if (ClientSetup.TABLET_KEY.matches(key, sc)) { onClose(); return true; }
         return super.keyPressed(key, sc, mod);
     }

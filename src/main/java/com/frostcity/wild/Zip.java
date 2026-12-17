@@ -106,6 +106,7 @@ public final class Zip {
         car.a = a; car.b = b;
         p.level().addFreshEntity(car);
         p.startRiding(car, true);
+        c.stat(p.getUUID(), City.ST_ZIP, 1);
         p.level().playSound(null, from, SoundEvents.CHAIN_HIT, SoundSource.BLOCKS, 1F, 0.6F);
     }
 

@@ -61,7 +61,7 @@ public final class WeatherFx {
 
     static float density() {
         var ps = Minecraft.getInstance().options.particles().get();
-        return ps == ParticleStatus.ALL ? 1F : ps == ParticleStatus.DECREASED ? 0.45F : 0.15F;
+        return (ps == ParticleStatus.ALL ? 1F : ps == ParticleStatus.DECREASED ? 0.45F : 0.15F) * Cfg.snow;
     }
 
     // ================================================================== тик

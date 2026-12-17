@@ -143,6 +143,7 @@ public final class City extends SavedData {
     public final Season season = new Season();
     public final Generator gen = new Generator();
     public final Wilds.State wilds = new Wilds.State();
+    public final Life life = new Life();
     /** Метеостанции в городе (позиции): с ними виден прогноз бурь. */
     public final java.util.Set<Long> stations = new java.util.HashSet<>();
     /** Канатная дорога: пары опор (позиции). */
@@ -444,7 +445,7 @@ public final class City extends SavedData {
     }
 
     /** Личная статистика: минуты в городе, разведки, голоса, сдано на склад, обморожения. */
-    public static final int ST_MIN = 0, ST_SCOUT = 1, ST_VOTE = 2, ST_DELIVER = 3, ST_STAMPS = 4, ST_FROST = 5, ST_N = 6;
+    public static final int ST_MIN = 0, ST_SCOUT = 1, ST_VOTE = 2, ST_DELIVER = 3, ST_STAMPS = 4, ST_FROST = 5, ST_STOKE = 6, ST_THIEF = 7, ST_HELP = 8, ST_KILL = 9, ST_FIND = 10, ST_ZIP = 11, ST_FIX = 12, ST_N = 13;
     public final java.util.Map<java.util.UUID, int[]> stats = new java.util.HashMap<>();
 
     public void stat(java.util.UUID u, int k, int add) {
@@ -601,6 +602,7 @@ public final class City extends SavedData {
                 if (b.dislikes != null) soc.trust.merge(b.dislikes, -4.0, (a, x) -> Math.max(0, a + x));
                 for (long k : d.tiles) { Tile tt = tiles.get(k); if (tt != null) Signs.update(l, this, tt); }
                 broadcast("Готово: " + b.ru + " в районе «" + d.name + "»." + (b.likes != null ? " Довольна фракция «" + b.likes.ru + "»." : ""), ChatFormatting.GREEN);
+                Life.log(this, "Построено: " + b.ru + " в районе «" + d.name + "».");
                 setDirty();
             }
         }
@@ -743,6 +745,7 @@ public final class City extends SavedData {
         t.put("named", com.frostcity.people.Named.save());
         t.putDouble("deadW", deadWeek);
         t.put("wilds", wilds.save());
+        t.put("life", life.save());
         t.putLongArray("stations", stations.stream().mapToLong(Long::longValue).toArray());
         long[] rp = new long[ropes.size() * 2];
         for (int i = 0; i < ropes.size(); i++) { rp[2 * i] = ropes.get(i)[0]; rp[2 * i + 1] = ropes.get(i)[1]; }
@@ -793,6 +796,7 @@ public final class City extends SavedData {
         com.frostcity.people.Named.load(t.getCompound("named"));
         c.deadWeek = t.getDouble("deadW");
         c.wilds.load(t.getCompound("wilds"));
+        c.life.load(t.getCompound("life"));
         for (long v : t.getLongArray("stations")) c.stations.add(v);
         long[] rp = t.getLongArray("ropes");
         for (int i = 0; i + 1 < rp.length; i += 2) c.ropes.add(new long[]{rp[i], rp[i + 1]});

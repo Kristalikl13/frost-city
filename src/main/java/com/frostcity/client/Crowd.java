@@ -38,7 +38,7 @@ public final class Crowd {
 
         @Override
         public void tick() {
-            volume += (want * 0.55F - volume) * 0.05F;
+            volume += (want * 0.55F * Cfg.crowd - volume) * 0.05F;
             if (want <= 0.01F && volume < 0.012F) stop();
         }
     }

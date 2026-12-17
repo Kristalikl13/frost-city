@@ -70,6 +70,7 @@ public final class Notes {
         c.setDirty();
         Net.CH.send(PacketDistributor.ALL.noArg(), new Net.NoteMsg(n, false));
         s.sendSystemMessage(net.minecraft.network.chat.Component.literal("[Город] " + text));   // в журнал сервера
+        Telegram.send(text);
     }
 
     /** При входе — история общих уведомлений (без всплывашек). */

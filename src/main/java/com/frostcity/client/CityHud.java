@@ -41,10 +41,15 @@ public final class CityHud {
         Tablet.hud(g, w, h);
         season(g, mc.font, w, h, d);
         if (!shown) return;
-        int y = panel(g, mc.font, w, 2, d);
-        int sy = story(g, mc.font, w, y + 2, d);
-        scout(g, mc.font, w, sy + 3, d);
-        body(g, mc.font, w, h, d);
+        float k = Cfg.scale;
+        int sw = (int) (w / k), shh = (int) (h / k);
+        g.pose().pushPose();
+        g.pose().scale(k, k, 1);
+        int y = panel(g, mc.font, sw, 2, d);
+        int sy = Cfg.story ? story(g, mc.font, sw, y + 2, d) : y + 2;
+        if (Cfg.scout) scout(g, mc.font, sw, sy + 3, d);
+        if (Cfg.body) body(g, mc.font, sw, shh, d);
+        g.pose().popPose();
     }
 
     /** Ожидание старта, отсчёт на весь экран, пауза. */

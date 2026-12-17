@@ -50,7 +50,7 @@ public final class WildBlocks {
             ((ServerLevel) l).sendParticles(ParticleTypes.SNOWFLAKE, pos.getX() + 0.5, pos.getY() + 0.5, pos.getZ() + 0.5, 40, 0.4, 0.3, 0.4, 0.05);
             l.removeBlock(pos, false);
             City c = City.get(p.server);
-            c.stat(p.getUUID(), City.ST_SCOUT, 1);
+            c.stat(p.getUUID(), City.ST_FIND, 1);
             p.displayClientMessage(Component.literal(s.toString()).withStyle(ChatFormatting.AQUA), true);
             return InteractionResult.CONSUME;
         }

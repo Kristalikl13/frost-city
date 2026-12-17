@@ -70,6 +70,7 @@ public final class Season {
         state = ENDED;
         ServerLevel l = s.overworld();
         if (c.story.chapter < 6) { c.story.chapter = 5; c.story.next(l, c); }
+        Life.log(c, "Сезон завершён.");
         titleAll(s, "Сезон завершён", "Спасибо, что держали огонь", ChatFormatting.GOLD);
         c.setDirty();
     }
@@ -115,6 +116,7 @@ public final class Season {
             welcome(p, c);
         }
         c.gen.horn(l, c, 2, null);
+        Life.log(c, "Сезон начался: генератор Предела зажжён, на площади " + s.getPlayerCount() + " человек.");
         c.broadcast("Сезон начался. Генератор Предела зажжён — город живёт. Неделя здесь длится " + CityCmd.fmtMs((long) (c.weekMs / Math.max(0.0001, c.speed))) + ".", ChatFormatting.GOLD);
         c.story.announce(s, c);
         c.setDirty();

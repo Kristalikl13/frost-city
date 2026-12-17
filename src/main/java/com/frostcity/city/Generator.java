@@ -89,6 +89,7 @@ public final class Generator {
         if (valves.isEmpty()) { broken = false; strain = 60; c.broadcast("Генератор перегрелся и сбросил пар — износ снижен до 60%.", ChatFormatting.RED); c.setDirty(); return; }
         l.playSound(null, o.above(10), net.minecraft.sounds.SoundEvents.GENERIC_EXPLODE, SoundSource.BLOCKS, 6F, 0.5F);
         horn(l, c, 3, null);
+        Life.log(c, "Авария генератора: сорвало вентили, тепла втрое меньше.");
         c.broadcast("АВАРИЯ ГЕНЕРАТОРА! Сорвало вентили в машинном зале (" + valves.size() + "). Тепла втрое меньше. Нужен железный слиток на каждый вентиль — вход по южной рампе.", ChatFormatting.RED);
         c.setDirty();
     }
@@ -99,12 +100,14 @@ public final class Generator {
         fixed.add(pos.asLong());
         c.merit.merge(p.getUUID(), 40.0, Double::sum);
         c.stat(p.getUUID(), City.ST_DELIVER, 40);
+        c.stat(p.getUUID(), City.ST_FIX, 1);
         if (fixed.size() >= valves.size()) {
             broken = false;
             strain = 35;
             valves.clear();
             fixed.clear();
             horn(l, c, 2, null);
+            Life.log(c, "Генератор починен: последний вентиль закрутил " + p.getGameProfile().getName() + ".");
             c.broadcast("Генератор починен! " + p.getGameProfile().getName() + " закрутил последний вентиль. Тепло возвращается.", ChatFormatting.GREEN);
         } else c.broadcast("Вентиль починен (" + fixed.size() + "/" + valves.size() + "): " + p.getGameProfile().getName() + ".", ChatFormatting.YELLOW);
         c.setDirty();
@@ -117,6 +120,7 @@ public final class Generator {
         stoked.merge(p.getUUID(), units, Double::sum);
         c.merit.merge(p.getUUID(), units * 1.2, Double::sum);
         c.stat(p.getUUID(), City.ST_DELIVER, (int) Math.round(units));
+        c.stat(p.getUUID(), City.ST_STOKE, (int) Math.round(units));
         if (broken) strain = Math.max(0, strain - units * 0.05);
         c.setDirty();
     }

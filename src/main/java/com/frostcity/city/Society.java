@@ -258,6 +258,7 @@ public final class Society {
         Law l = session;
         session = null;
         nextSession = System.currentTimeMillis() + Math.max(60_000L, (long) (c.weekMs / Math.max(0.0001, c.speed) / 7));
+        if (pass) Life.log(c, "Совет принял закон «" + l.ru + "».");
         c.broadcast("Совет: «" + l.ru + "» — " + (pass ? "ПРИНЯТ" : "отклонён") + " (за " + t.yes + ", против " + t.no + ", воздержались " + t.undecided + ").",
                 pass ? ChatFormatting.GREEN : ChatFormatting.RED);
         if (pass) {

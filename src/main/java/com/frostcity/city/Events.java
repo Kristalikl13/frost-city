@@ -49,7 +49,7 @@ public final class Events {
             if (c.season.live()) Scouts.tick(e.getServer(), c);
             if (ticks % 40 == 0) com.frostcity.people.People.tick(l, c);
             if (ticks % 40 == 20 && c.founded && c.season.live()) Wilds.tick(l, c);
-            if (ticks % 1200 == 0) for (ServerPlayer pl : e.getServer().getPlayerList().getPlayers()) c.stat(pl.getUUID(), City.ST_MIN, 1);
+            if (ticks % 1200 == 0) { for (ServerPlayer pl : e.getServer().getPlayerList().getPlayers()) c.stat(pl.getUUID(), City.ST_MIN, 1); c.life.check(e.getServer(), c); }
             for (ServerPlayer p : e.getServer().getPlayerList().getPlayers()) {
                 float feel = Body.update(p, c);
                 if (ticks % 40 == 0) {
@@ -101,6 +101,7 @@ public final class Events {
         Notes.replay(p);
         c.soc.names.put(p.getUUID(), p.getGameProfile().getName());
         Net.CH.send(PacketDistributor.PLAYER.with(() -> p), new Net.Ropes(c.ropes));
+        c.life.login(c, p);
         if (!c.founded) return;
         if (c.season.live()) c.season.welcome(p, c);
         else if (c.season.state == Season.LOBBY) Notes.send(p, Notes.Cat.CITY, "Сезон ещё не начался. Осмотритесь в городе — когда все соберутся, администратор даст старт.", net.minecraft.ChatFormatting.AQUA);
@@ -108,4 +109,15 @@ public final class Events {
 
     @SubscribeEvent
     public static void commands(RegisterCommandsEvent e) { CityCmd.register(e.getDispatcher()); }
+
+    /** Звери и мародёры Пустоши: счёт охотника. */
+    @SubscribeEvent
+    public static void death(net.minecraftforge.event.entity.living.LivingDeathEvent e) {
+        var t = e.getEntity().getTags();
+        if (!(t.contains("frostcity_wild") || t.contains("frostcity_raid"))) return;
+        if (e.getSource().getEntity() instanceof ServerPlayer p) City.get(p.server).stat(p.getUUID(), City.ST_KILL, 1);
+    }
+
+    @SubscribeEvent
+    public static void started(net.minecraftforge.event.server.ServerStartingEvent e) { Telegram.load(); }
 }

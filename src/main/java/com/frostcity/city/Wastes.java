@@ -258,6 +258,7 @@ public final class Wastes {
         mul = 1;
         c.setDirty();
         c.broadcast(msg.toString(), ChatFormatting.AQUA);
+        Life.log(c, "Экспедиция вернулась из места «" + s.kind.ru + "».");
     }
 
     static double mul = 1;
