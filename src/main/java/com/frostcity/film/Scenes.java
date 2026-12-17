@@ -458,7 +458,8 @@ final class Scenes {
         run("main", () -> { slow(); mark("MAIN_START|" + Film.SLOW); });
 
         // --- снегопад за городом, тихий день
-        tpR(() -> { Vec3 a = tileC(0, 0, 0).add(-40, 0, 240); return v(a.x, groundAt((int) a.x, (int) a.z) + 0.2, a.z); }, 0, 10);
+        tpR(() -> { Vec3 a = tileC(0, 0, 0).add(-40, 0, 240); return v(a.x, srvGround((int) a.x, (int) a.z) + 0.2, a.z); }, 0, 10);
+        until("chunk1", () -> { var p = mc().player; return mc().level.hasChunk(p.getBlockX() >> 4, p.getBlockZ() >> 4); }, 20);
         pause(6);
         mode("survival");
         free();
@@ -568,6 +569,11 @@ final class Scenes {
     // ================================================================== разведчики
     static int SCOUT_SITE = 3;   // шахта: котёл, два вентиля, проба
 
+    /** Высота земли — с сервера (на клиенте чанк может быть ещё не загружен). */
+    static int srvGround(int x, int z) {
+        return onServer(() -> sp().serverLevel().getHeight(net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x, z));
+    }
+
     static net.minecraft.world.phys.Vec3 siteV(double dx, double dy, double dz) {
         var s = city().wastes.site(SCOUT_SITE);
         return v(s.x + dx, s.y + dy, s.z + dz);
@@ -601,7 +607,9 @@ final class Scenes {
         cmd("city scout accept");
         pause(4);
         cap("Разведчики", "Старая шахта", "Компас и задание на панели справа. Цели светятся искрами — видно даже в метель.");
-        tpR(() -> siteV(-2, 3, 14), 180, 15);
+        tpR(() -> { var st = city().wastes.site(SCOUT_SITE); return v(st.x - 2, srvGround(st.x - 2, st.z + 14) + 0.2, st.z + 14); }, 180, 15);
+        until("chunk2", () -> { var p = mc().player; return mc().level.hasChunk(p.getBlockX() >> 4, p.getBlockZ() >> 4); }, 20);
+        run("sy", () -> { var st = city().wastes.site(SCOUT_SITE); mark("SITE " + st.x + " " + st.y + " " + st.z + " ground " + srvGround(st.x, st.z) + " me " + mc().player.blockPosition()); });
         hold("coal");
         cmd("give @s coal 16");
         pause(14);
