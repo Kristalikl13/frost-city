@@ -128,7 +128,7 @@ public class IntroScreen extends Screen {
 
     void renderSlide(GuiGraphics g) {
         float a = age();
-        if (a > 11F) nextSlide();
+        if (a > 11F) { nextSlide(); if (phase != 0) return; a = age(); }
         // иллюстрация с медленным наездом
         Ui.blend();
         float zoom = 1.04F + a * 0.004F + slide * 0.03F;

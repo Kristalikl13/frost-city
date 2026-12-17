@@ -121,9 +121,6 @@ public final class WeatherFx {
         for (AbstractClientPlayer p : l.players()) {
             if (p.distanceToSqr(mc.player) > 32 * 32 || p.isInvisible() || p.isUnderWater()) continue;
             boolean me = p == mc.player;
-            if (me && mc.options.getCameraType().isFirstPerson() && !Film()) {
-                // в первом лице пар виден чуть впереди и ниже глаз
-            }
             int period = p.isSprinting() ? 22 : 46;
             int ph = (int) ((p.getId() * 7919L + ticks) % period);
             if (ph > 6 || ph % 2 != 0) continue;
@@ -134,8 +131,6 @@ public final class WeatherFx {
             mc.particleEngine.createParticle(Reg.BREATH.get(), e.x, e.y, e.z, look.x * v + wx * 0.3, 0.004, look.z * v + wz * 0.3);
         }
     }
-
-    static boolean Film() { return false; }
 
     // ================================================================== звук
     static void sounds(Minecraft mc, boolean cold, int storm, boolean sky) {
@@ -198,6 +193,7 @@ public final class WeatherFx {
     static final class Flake extends Base {
         final double fall, flutter, phase, weight;
         int ground;
+        boolean hit;
 
         Flake(ClientLevel l, double x, double y, double z, SpriteSet s) {
             super(l, x, y, z);
@@ -223,7 +219,7 @@ public final class WeatherFx {
         public void tick() {
             xo = x; yo = y; zo = z;
             if (age++ >= lifetime) { remove(); return; }
-            if (onGround || stoppedByCollision) {
+            if (onGround || hit) {
                 alpha *= 0.82F;
                 if (++ground > 10) remove();
                 return;
@@ -233,7 +229,9 @@ public final class WeatherFx {
             xd += (wx * (1.15 - weight * 0.2) - xd) * lag + Math.cos(a) * flutter;
             zd += (wz * (1.15 - weight * 0.2) - zd) * lag + Math.sin(a * 1.3) * flutter;
             yd += (-fall * (0.8 + 0.25 * gust) - yd) * 0.1 + Math.sin(a * 0.7) * flutter * 0.4;
+            double px = x, pz = z, ix = xd, iz = zd;
             move(xd, yd, zd);
+            if (Math.abs(x - px) + Math.abs(z - pz) < 0.3 * (Math.abs(ix) + Math.abs(iz)) && Math.abs(ix) + Math.abs(iz) > 0.02) hit = true;   // ударилась о стену
             alpha = Math.min(0.92F, alpha + 0.12F);
             Vec3 c = Minecraft.getInstance().gameRenderer.getMainCamera().getPosition();
             double dx = x - c.x, dz = z - c.z;
@@ -261,8 +259,10 @@ public final class WeatherFx {
         @Override
         public void tick() {
             xo = x; yo = y; zo = z;
-            if (age++ >= lifetime || stoppedByCollision) { remove(); return; }
+            if (age++ >= lifetime) { remove(); return; }
+            double px = x, pz = z;
             move(xd, yd, zd);
+            if (Math.abs(x - px) + Math.abs(z - pz) < 0.3 * (Math.abs(xd) + Math.abs(zd))) { remove(); return; }
             yd *= 0.95;
             float f = age / (float) lifetime;
             alpha = 0.42F * Math.min(1, f * 5) * Math.min(1, (1 - f) * 3);
