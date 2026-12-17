@@ -154,7 +154,7 @@ public final class Wastes {
     /** Сколько отрядов нужно на место (дальше и опаснее — больше). */
     public static int need(City c, Site s) { return 5 + s.kind.danger * 3 + s.dist(c) / 400 * 2; }
 
-    public static double days(City c, Site s) { return (1 + s.dist(c) / 350.0) * (c.way(Idea.SKYWAYS) == 1 ? 0.7 : 1); }
+    public static double days(City c, Site s) { return (1 + s.dist(c) / 350.0) * (c.way(Idea.SKYWAYS) == 1 ? 0.7 : 1) * (Building.count(c, Building.ICEBREAKER) > 0 ? 0.75 : 1); }
 
     public void expedition(City c, ServerPlayer p, Site s) {
         if (s == null || !s.known) return;

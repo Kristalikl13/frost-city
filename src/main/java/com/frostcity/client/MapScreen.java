@@ -113,6 +113,12 @@ public class MapScreen extends Screen {
             add(x, y, w / 2 - 1, 16, "Слабее", can, -1, () -> act(Net.A_POWER, -1));
             add(x + w / 2 + 1, y, w / 2 - 1, 16, "Сильнее", can, Ui.I_HEAT, () -> act(Net.A_POWER, 1));
         } else if (st == City.TState.BUILT || st == City.TState.BUILDING) {
+            if (t.hub < 0 && st == City.TState.BUILT && t.dtype > DType.GENERATOR.ordinal()) {
+                int have = t.buildings.isEmpty() ? 0 : t.buildings.split(",").length;
+                add(x, y, w, 16, "Постройки района · " + have + "/" + t.slots + (t.queued.isEmpty() ? "" : " · стройка"), true, Ui.I_HOUSE,
+                        () -> minecraft.setScreen(new BuildingsScreen(this, t)));
+                y += 18;
+            }
             if (t.hub < 0 && t.dtype == DType.INDUSTRIAL.ordinal()) {
                 add(x, y, w, 16, "Делать: " + (t.mode == 0 ? "префабы" : "товары"), can, t.mode == 0 ? Ui.I_PREFAB : Ui.I_GOODS, () -> act(Net.A_MODE, 0));
                 y += 18;

@@ -132,9 +132,9 @@ public final class Net {
     }
 
     public static final class TileInfo {
-        public int q, r, state, dep, district, dtype, mode, hub = -1, owner = -1;
-        public float progress, depLeft;
-        public String dname = "";
+        public int q, r, state, dep, district, dtype, mode, hub = -1, owner = -1, slots;
+        public float progress, depLeft, qProgress;
+        public String dname = "", buildings = "", queued = "";
     }
 
     public static final class MapData {
@@ -153,6 +153,7 @@ public final class Net {
             for (TileInfo t : tiles) {
                 b.writeVarInt(t.q); b.writeVarInt(t.r); b.writeByte(t.state); b.writeByte(t.dep); b.writeVarInt(t.district);
                 b.writeByte(t.dtype); b.writeByte(t.mode); b.writeFloat(t.progress); b.writeFloat(t.depLeft); b.writeUtf(t.dname); b.writeByte(t.hub); b.writeByte(t.owner);
+                b.writeVarInt(t.slots); b.writeUtf(t.buildings); b.writeUtf(t.queued); b.writeFloat(t.qProgress);
             }
         }
 
@@ -166,6 +167,7 @@ public final class Net {
                 TileInfo t = new TileInfo();
                 t.q = b.readVarInt(); t.r = b.readVarInt(); t.state = b.readByte(); t.dep = b.readByte(); t.district = b.readVarInt();
                 t.dtype = b.readByte(); t.mode = b.readByte(); t.progress = b.readFloat(); t.depLeft = b.readFloat(); t.dname = b.readUtf(); t.hub = b.readByte(); t.owner = b.readByte();
+                t.slots = b.readVarInt(); t.buildings = b.readUtf(); t.queued = b.readUtf(); t.qProgress = b.readFloat();
                 m.tiles.add(t);
             }
             return m;
@@ -202,13 +204,14 @@ public final class Net {
             i.depLeft = (float) t.depLeft;
             i.hub = t.hub == null ? -1 : t.hub.ordinal();
             i.owner = t.owner == null ? -1 : t.owner.ordinal();
+            if (d != null) { i.slots = d.slots(); i.buildings = String.join(",", d.buildings); i.queued = d.queued; i.qProgress = (float) d.qProgress; }
             m.tiles.add(i);
         }
         CH.send(PacketDistributor.PLAYER.with(() -> p), m);
     }
 
     // ------------------------------------------------------------------ приказ с карты (клиент → сервер)
-    public static final int A_BREAK = 1, A_BUILD = 2, A_DEMOLISH = 3, A_MODE = 4, A_POWER = 5, A_HUB = 6, A_RESEARCH = 7, A_OWNER = 8;
+    public static final int A_BREAK = 1, A_BUILD = 2, A_DEMOLISH = 3, A_MODE = 4, A_POWER = 5, A_HUB = 6, A_RESEARCH = 7, A_OWNER = 8, A_BUILDING = 9, A_UNBUILD = 10;
 
     public record MapAct(int action, int q, int r, int arg) {
         void write(FriendlyByteBuf b) { b.writeVarInt(action); b.writeVarInt(q); b.writeVarInt(r); b.writeVarInt(arg); }
@@ -233,6 +236,8 @@ public final class Net {
                     case A_MODE -> city.toggleMode(p, t);
                     case A_POWER -> city.power(p, arg);
                     case A_HUB -> { if (arg >= 0 && arg < com.frostcity.city.Hub.values().length) city.buildHub(p, t, com.frostcity.city.Hub.values()[arg]); }
+                    case A_BUILDING -> { if (arg >= 0 && arg < com.frostcity.city.Building.values().length) city.addBuilding(p, t, com.frostcity.city.Building.values()[arg]); }
+                    case A_UNBUILD -> { if (arg >= 0 && arg < com.frostcity.city.Building.values().length) city.removeBuilding(p, t, com.frostcity.city.Building.values()[arg]); }
                     case A_OWNER -> city.quarters.assign(city, p, t, arg >= 0 && arg < com.frostcity.city.Faction.values().length ? com.frostcity.city.Faction.values()[arg] : null);
                     case A_RESEARCH -> { if (q >= 0 && q < com.frostcity.city.Idea.values().length) city.startResearch(p, com.frostcity.city.Idea.values()[q], r); }
                     default -> {}

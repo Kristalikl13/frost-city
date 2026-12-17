@@ -28,6 +28,8 @@ public final class Society {
     public final Map<UUID, Faction> member = new HashMap<>();
     public final Map<UUID, String> names = new HashMap<>();
     public double tension;
+    /** Добавка к напряжению от идущих протестов (ставит Protests). */
+    public double protestTension;
     double deathBuf;
 
     // заседание
@@ -233,7 +235,8 @@ public final class Society {
         tr /= 5;
         deathBuf *= Math.max(0, 1 - dw * 2);
         double target = tr * 0.6 + (100 - avgTrust()) * 0.25 + e.tension + deathBuf * e.deathTension + promises.size() * 2
-                - 6 * Math.min(3, c.hubCount(Hub.COMM)) - (c.way(Idea.MAINTENANCE) == 1 ? 2 : 0);
+                - 6 * Math.min(3, c.hubCount(Hub.COMM)) - (c.way(Idea.MAINTENANCE) == 1 ? 2 : 0)
+                - 2 * Building.count(c, Building.WORKSHOPS) + protestTension;
         target = Math.max(0, Math.min(100, target));
         tension += (target - tension) * Math.min(1, dw * 4);
         // недоверие Совета

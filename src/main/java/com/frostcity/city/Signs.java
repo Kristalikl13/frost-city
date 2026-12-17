@@ -27,6 +27,12 @@ public final class Signs {
         StringBuilder s = new StringBuilder("§6§l").append(name);
         if (d != null && d.type == DType.EXTRACTION && t.dep != Dep.NONE) s.append("\n§7").append(t.dep.ru.toLowerCase());
         if (t.owner != null) s.append("\n§bквартал «").append(t.owner.ru).append("»");
+        City.District dd = c.districtOf(t);
+        if (dd != null && !dd.buildings.isEmpty() && t.hub == null) {
+            StringBuilder b = new StringBuilder();
+            for (String n : dd.buildings) { try { b.append(b.length() > 0 ? " · " : "").append(Building.valueOf(n).ru); } catch (Exception ignored) {} }
+            s.append("\n§7").append(b);
+        }
         return s.toString();
     }
 

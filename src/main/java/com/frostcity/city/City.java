@@ -80,11 +80,19 @@ public final class City extends SavedData {
         public int mode;                // промышленный: 0 — товары, 1 — префабы
         public String name = "";
         public final List<Long> tiles = new ArrayList<>();
+        /** Постройки района (имена Building) и та, что строится сейчас. */
+        public final List<String> buildings = new ArrayList<>();
+        public String queued = "";
+        public double qProgress;
+
+        /** Слотов под постройки: по одному на клетку района. */
+        public int slots() { return Math.max(1, tiles.size()); }
 
         CompoundTag save() {
             CompoundTag t = new CompoundTag();
             t.putInt("id", id); t.putString("t", type.name()); t.putInt("m", mode); t.putString("n", name);
             t.putLongArray("tl", tiles.stream().mapToLong(Long::longValue).toArray());
+            t.putString("b", String.join(",", buildings)); t.putString("q", queued); t.putDouble("qp", qProgress);
             return t;
         }
 
@@ -92,6 +100,8 @@ public final class City extends SavedData {
             District d = new District();
             d.id = t.getInt("id"); d.type = DType.valueOf(t.getString("t")); d.mode = t.getInt("m"); d.name = t.getString("n");
             for (long k : t.getLongArray("tl")) d.tiles.add(k);
+            for (String b : t.getString("b").split(",")) if (!b.isEmpty()) d.buildings.add(b);
+            d.queued = t.getString("q"); d.qProgress = t.getDouble("qp");
             return d;
         }
     }
@@ -252,6 +262,30 @@ public final class City extends SavedData {
     // ================================================================== приказы (карта)
     public static final int BREAK_STAMPS = 5, BREAK_PREFABS = 30, BREAK_WORKERS = 200, BUILD_WORKERS = 300;
     public static final double BREAK_DAYS = 1.0;
+
+    /** Заказать постройку в районе клетки. */
+    public void addBuilding(ServerPlayer p, Tile t, Building b) {
+        if (!canAct(p)) { say(p, "Постройки заказывает распорядитель.", ChatFormatting.RED); return; }
+        District d = districtOf(t);
+        if (d == null || t.state != TState.BUILT) { say(p, "Выберите построенный район.", ChatFormatting.RED); return; }
+        if (d.type != b.type) { say(p, b.ru + " ставится только в район «" + b.type.ru + "».", ChatFormatting.RED); return; }
+        if (d.buildings.contains(b.name())) { say(p, "В этом районе уже есть: " + b.ru + ".", ChatFormatting.RED); return; }
+        if (!d.queued.isEmpty()) { say(p, "В районе уже идёт стройка: " + Building.valueOf(d.queued).ru + ".", ChatFormatting.RED); return; }
+        if (d.buildings.size() >= d.slots()) { say(p, "Все слоты района заняты (" + d.slots() + "). Расширьте район ещё на клетку — откроется слот.", ChatFormatting.RED); return; }
+        if (!pay(p, b.stamps, b.prefabs)) return;
+        d.queued = b.name();
+        d.qProgress = 0;
+        setDirty();
+        broadcast("В районе «" + d.name + "» заложена постройка: " + b.ru + ". " + b.desc, ChatFormatting.AQUA);
+    }
+
+    public void removeBuilding(ServerPlayer p, Tile t, Building b) {
+        if (!canAct(p)) return;
+        District d = districtOf(t);
+        if (d == null || !d.buildings.remove(b.name())) return;
+        setDirty();
+        broadcast("В районе «" + d.name + "» снесена постройка: " + b.ru + ".", ChatFormatting.GRAY);
+    }
 
     public boolean canAct(ServerPlayer p) {
         return p.hasPermissions(2) || (steward != null && steward.equals(p.getUUID()));
@@ -431,7 +465,11 @@ public final class City extends SavedData {
             District d = districtOf(t);
             if (d == null) continue;
             double heat = d.type.heat, up = d.type.upkeep, wk = d.type.workers;
-            if (d.type == DType.HOUSING) { shelter += DType.SHELTER; if (ins == 0) heat *= 0.75; if (ins == 1) { heat *= 0.8; up *= 0.8; } }
+            if (d.type == DType.HOUSING) { shelter += DType.SHELTER * (Building.in(d, Building.BARRACKS) ? 1.3 : 1); if (ins == 0) heat *= 0.75; if (ins == 1) { heat *= 0.8; up *= 0.8; } }
+            if (Building.in(d, Building.BATHS)) heat += 10.0 / Math.max(1, d.tiles.size());
+            if (Building.in(d, Building.HOTHOUSE)) heat += 20.0 / Math.max(1, d.tiles.size());
+            if (Building.in(d, Building.SORTING)) wk *= 0.9;
+            if (d.type == DType.LOGISTICS && Building.in(d, Building.DOGS)) teams += 8.0 / Math.max(1, d.tiles.size());
             if (d.type == DType.FOOD && gh == 1) heat *= 0.7;
             if (d.type == DType.EXTRACTION && mn == 1) wk *= 0.8;
             if (d.type == DType.LOGISTICS) teams += (int) (DType.TEAMS * (tm == 0 ? 1.5 : tm == 1 ? 1.3 : 1));
@@ -457,24 +495,32 @@ public final class City extends SavedData {
             if (d == null) continue;
             double k = workEff * warm;
             switch (d.type) {
-                case FOOD -> rate[Res.FOOD.ordinal()] += DType.FOOD_OUT * k * (gh == 0 ? 1.3 : gh == 1 ? 1.2 : 1);
+                case FOOD -> {
+                    double bm = 1 + (Building.in(d, Building.COMPOST) ? 0.25 : 0) + (Building.in(d, Building.HOTHOUSE) ? 0.4 : 0) + (Building.in(d, Building.SMOKEHOUSE) ? 0.15 : 0);
+                    rate[Res.FOOD.ordinal()] += DType.FOOD_OUT * k * (gh == 0 ? 1.3 : gh == 1 ? 1.2 : 1) * bm;
+                }
                 case EXTRACTION -> {
                     if (t.dep.res != null && t.depLeft > 0) {
-                        double m = (mn == 0 ? 1.3 : mn == 1 ? 1.2 : 1) * (nearHub(t, Hub.FUEL) ? 1.2 : 1) * (t.dep == Dep.PREFABS && pf == 1 ? 1.5 : 1);
+                        double m = (mn == 0 ? 1.3 : mn == 1 ? 1.2 : 1) * (nearHub(t, Hub.FUEL) ? 1.2 : 1) * (t.dep == Dep.PREFABS && pf == 1 ? 1.5 : 1)
+                                * (1 + (Building.in(d, Building.HAMMER) ? 0.3 : 0) + (Building.in(d, Building.SORTING) ? 0.15 : 0) + (Building.in(d, Building.SHAFTS) ? 0.1 : 0));
                         rate[t.dep.res.ordinal()] += t.dep.perWeek * k * m;
                     }
                 }
                 case INDUSTRIAL -> {
                     if (stock[Res.MATERIALS.ordinal()] > 0) {
-                        if (d.mode == 0) rate[Res.GOODS.ordinal()] += DType.GOODS_OUT * k;
-                        else rate[Res.PREFABS.ordinal()] += DType.PREFAB_OUT * k * (pf == 0 ? 1.4 : 1);
+                        if (d.mode == 0) rate[Res.GOODS.ordinal()] += DType.GOODS_OUT * k * (Building.in(d, Building.WORKSHOPS) ? 1.35 : 1);
+                        else rate[Res.PREFABS.ordinal()] += DType.PREFAB_OUT * k * (pf == 0 ? 1.4 : 1) * (Building.in(d, Building.ASSEMBLY) ? 1.35 : 1);
                     }
                 }
                 default -> {}
             }
         }
         rate[Res.MATERIALS.ordinal()] -= upkeep - e.matAdd;
-        rate[Res.FOOD.ordinal()] -= pop * 0.12 * e.foodMul;
+        // постройки с фиксированным доходом (раз на район)
+        rate[Res.HEATSTAMPS.ordinal()] += 25 * Building.count(this, Building.RENT);
+        rate[Res.GOODS.ordinal()] += 30 * Building.count(this, Building.SMOKEHOUSE);
+        rate[Res.MATERIALS.ordinal()] += 200 * Building.count(this, Building.SMELTER);
+        rate[Res.FOOD.ordinal()] -= pop * 0.12 * e.foodMul * (1 - 0.08 * Math.min(3, Building.count(this, Building.KITCHEN)));
         rate[Res.GOODS.ordinal()] -= pop * 0.015;
         rate[Res.FUEL.ordinal()] += e.fuelAdd;
         wastes.rates(this, rate);
@@ -510,6 +556,23 @@ public final class City extends SavedData {
                     if (t.progress >= 1) { t.progress = 1; if (Builder.demolishDone(l, this, t)) { t.state = TState.CLEAR; t.progress = 0; } }
                 }
                 default -> {}
+            }
+        }
+        // постройки в районах
+        for (District d : districts.values()) {
+            if (d.queued.isEmpty()) continue;
+            Building b;
+            try { b = Building.valueOf(d.queued); } catch (Exception ex) { d.queued = ""; continue; }
+            d.qProgress += dw * daysPerWeek / b.days * workEff;
+            if (d.qProgress >= 1) {
+                d.buildings.add(b.name());
+                d.queued = "";
+                d.qProgress = 0;
+                if (b.likes != null) soc.trust.merge(b.likes, 5.0, (a, x) -> Math.min(100, a + x));
+                if (b.dislikes != null) soc.trust.merge(b.dislikes, -4.0, (a, x) -> Math.max(0, a + x));
+                for (long k : d.tiles) { Tile tt = tiles.get(k); if (tt != null) Signs.update(l, this, tt); }
+                broadcast("Готово: " + b.ru + " в районе «" + d.name + "»." + (b.likes != null ? " Довольна фракция «" + b.likes.ru + "»." : ""), ChatFormatting.GREEN);
+                setDirty();
             }
         }
         // запасы
@@ -551,8 +614,11 @@ public final class City extends SavedData {
         double[] target = new double[5];
         target[0] = clamp((100 * (1 - heatRatio) * 1.2 + 100 * homeless * 0.8) * e.coldMul + e.coldAdd);
         target[1] = clamp(100 * (1 - food) * 1.3);
-        target[2] = clamp(100 * (1 - goods) * 0.55 + 100 * (1 - mats) * 0.6 + 40 * homeless + e.squalorAdd);
-        target[3] = clamp((trouble[0] + trouble[2]) * 0.5 * e.diseaseMul * (way(Idea.MEDICAL) == 0 ? 0.95 : 1) + e.diseaseAdd - 10 * Math.min(3, hubCount(Hub.MEDICAL)));
+        target[2] = clamp(100 * (1 - goods) * 0.55 + 100 * (1 - mats) * 0.6 + 40 * homeless + e.squalorAdd + proximitySqualor()
+                + 3 * (Building.count(this, Building.BARRACKS) + Building.count(this, Building.HAMMER) + Building.count(this, Building.SMELTER))
+                + 2 * Building.count(this, Building.COMPOST) - 2 * Building.count(this, Building.RENT));
+        target[3] = clamp((trouble[0] + trouble[2]) * 0.5 * e.diseaseMul * (way(Idea.MEDICAL) == 0 ? 0.95 : 1) + e.diseaseAdd - 10 * Math.min(3, hubCount(Hub.MEDICAL))
+                - 6 * Building.count(this, Building.BATHS) - 4 * Building.count(this, Building.SHAFTS));
         target[4] = clamp(((trouble[1] + trouble[2]) * 0.55 + soc.tension * 0.2) * e.crimeMul * (way(Idea.WATCH) == 0 ? 0.95 : 1) + e.crimeAdd - 12 * Math.min(3, hubCount(Hub.WATCH)));
         double k = Math.min(1, dw * 3.5);
         for (int i = 0; i < 5; i++) trouble[i] += (target[i] - trouble[i]) * k;
@@ -564,6 +630,23 @@ public final class City extends SavedData {
         double grow = (trouble[0] < 25 && trouble[1] < 20 && homeless < 0.05) ? 0.012 : 0;
         soc.deaths(pop * die * dw);
         pop = Math.max(0, pop * (1 + (grow - die) * dw));
+    }
+
+    /** Соседство (как во Frostpunk 2): добыча и заводы рядом с жильём — грязь и шум. */
+    public double proximitySqualor() {
+        int pairs = 0;
+        for (Tile t : tiles.values()) {
+            if (t.state != TState.BUILT || t.hub != null) continue;
+            District d = districtOf(t);
+            if (d == null || d.type != DType.HOUSING) continue;
+            for (int[] n : Hex.NEIGH) {
+                Tile o = tile(t.q + n[0], t.r + n[1]);
+                if (o == null || o.state != TState.BUILT || o.hub != null) continue;
+                District od = districtOf(o);
+                if (od != null && (od.type == DType.EXTRACTION || od.type == DType.INDUSTRIAL)) pairs++;
+            }
+        }
+        return Math.min(18, pairs * 3);
     }
 
     private double ratio(Res r, double need) {
