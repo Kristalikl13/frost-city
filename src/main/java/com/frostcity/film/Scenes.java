@@ -1095,7 +1095,7 @@ final class Scenes {
     // ================================================================== пакет 11: жизнь улиц, выживание, Пустошь
     static Vec3 V3;
     static BlockPos B1, B2;
-    static int SITE = -1;
+    static int CAVE = -1;
 
     static com.frostcity.people.Citizen first(int role) {
         var l = mc().level;
@@ -1287,13 +1287,13 @@ final class Scenes {
         cap("Пустошь", "Ледяная пещера", "Новое место Пустоши: грот из голубого льда, сосульки, вмёрзшие ящики и дневник путника. Даёт паровые ядра.");
         order("cave", () -> {
             City c = City.get(sp().server);
-            for (var s : c.wastes.sites) if (s.kind == com.frostcity.city.Wastes.Kind.ICE_CAVE) { s.known = true; SITE = s.id; break; }
+            for (var s : c.wastes.sites) if (s.kind == com.frostcity.city.Wastes.Kind.ICE_CAVE) { s.known = true; CAVE = s.id; break; }
             c.setDirty();
         });
-        until("cave placed", () -> Boolean.TRUE.equals(onServer(() -> { var s = City.get(sp().server).wastes.site(SITE); return s != null && s.placed && !Builder.busy(); })), 120);
-        tpR(() -> { var s = city().wastes.site(SITE); return v(s.x + 0.5, s.y + 1.2, s.z + 9.5); }, 180, 5);
+        until("cave placed", () -> Boolean.TRUE.equals(onServer(() -> { var s = City.get(sp().server).wastes.site(CAVE); return s != null && s.placed && !Builder.busy(); })), 120);
+        tpR(() -> { var s = city().wastes.site(CAVE); return v(s.x + 0.5, s.y + 1.2, s.z + 9.5); }, 180, 5);
         pause(3);
-        run("cave cam", () -> { var s = city().wastes.site(SITE); pose(v(s.x + 4.5, s.y + 4.5, s.z + 4), v(s.x - 3, s.y + 1.5, s.z - 3)); });
+        run("cave cam", () -> { var s = city().wastes.site(CAVE); pose(v(s.x + 4.5, s.y + 4.5, s.z + 4), v(s.x - 3, s.y + 1.5, s.z - 3)); });
         pause(7);
         free();
         // --- огни второго города
