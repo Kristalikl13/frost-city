@@ -120,18 +120,18 @@ public final class CityCmd {
                                 .executes(c -> { City city = City.get(c.getSource().getServer()); Faction f = fac(c); if (f != null) { com.frostcity.people.People.EVENT.remove(f); com.frostcity.people.People.forceStart(c.getSource().getLevel(), city, f, IntegerArgumentType.getInteger(c, "kind")); } return 1; })))))
                 .then(Commands.literal("admin").requires(s -> s.hasPermission(2)).executes(c -> {
                     ServerPlayer p = c.getSource().getPlayerOrException();
-                    var d = com.frostcity.net.Net.AdminData.of(City.get(p.server), p.server);
-                    d.open = true;
-                    com.frostcity.net.Net.CH.send(net.minecraftforge.network.PacketDistributor.PLAYER.with(() -> p), d);
+                    var ad = com.frostcity.net.Net.AdminData.of(City.get(p.server), p.server);
+                    ad.open = true;
+                    com.frostcity.net.Net.CH.send(net.minecraftforge.network.PacketDistributor.PLAYER.with(() -> p), ad);
                     return 1;
                 }))
                 .then(Commands.literal("season").requires(s -> s.hasPermission(2))
-                        .then(Commands.literal("start").executes(c -> { var s = c.getSource().getServer(); City.get(s).season.countdown(s, City.get(s), 30); return 1; })
-                                .then(Commands.argument("sec", IntegerArgumentType.integer(0, 600)).executes(c -> { var s = c.getSource().getServer(); City.get(s).season.countdown(s, City.get(s), IntegerArgumentType.getInteger(c, "sec")); return 1; })))
+                        .then(Commands.literal("start").executes(c -> { var sv = c.getSource().getServer(); City.get(sv).season.countdown(sv, City.get(sv), 30); return 1; })
+                                .then(Commands.argument("sec", IntegerArgumentType.integer(0, 600)).executes(c -> { var sv = c.getSource().getServer(); City.get(sv).season.countdown(sv, City.get(sv), IntegerArgumentType.getInteger(c, "sec")); return 1; })))
                         .then(Commands.literal("cancel").executes(c -> { City.get(c.getSource().getServer()).season.cancel(City.get(c.getSource().getServer())); return 1; }))
-                        .then(Commands.literal("pause").executes(c -> { var s = c.getSource().getServer(); City.get(s).season.pause(s, City.get(s), true); return 1; }))
-                        .then(Commands.literal("resume").executes(c -> { var s = c.getSource().getServer(); City.get(s).season.pause(s, City.get(s), false); return 1; }))
-                        .then(Commands.literal("end").executes(c -> { var s = c.getSource().getServer(); City.get(s).season.end(s, City.get(s)); return 1; }))
+                        .then(Commands.literal("pause").executes(c -> { var sv = c.getSource().getServer(); City.get(sv).season.pause(sv, City.get(sv), true); return 1; }))
+                        .then(Commands.literal("resume").executes(c -> { var sv = c.getSource().getServer(); City.get(sv).season.pause(sv, City.get(sv), false); return 1; }))
+                        .then(Commands.literal("end").executes(c -> { var sv = c.getSource().getServer(); City.get(sv).season.end(sv, City.get(sv)); return 1; }))
                         .then(Commands.literal("lobby").executes(c -> { City.get(c.getSource().getServer()).season.lobby(City.get(c.getSource().getServer())); return 1; })))
                 .then(Commands.literal("guide").executes(c -> { Guide.give(c.getSource().getPlayerOrException()); return 1; }))
                 .then(Commands.literal("scout")
