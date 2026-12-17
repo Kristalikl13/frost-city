@@ -28,6 +28,7 @@ final class Scenes {
             case "pack10" -> pack10();
             case "pack11" -> pack11();
             case "pack12" -> pack12();
+            case "pack13" -> pack13();
             default -> pack1();
         }
     }
@@ -987,6 +988,38 @@ final class Scenes {
     static Vec3 G(double x, double y, double z) { return v(C.getX() + x + 0.5, C.getY() + y, C.getZ() + z + 0.5); }
 
     static BlockPos GB(int x, int y, int z) { return new BlockPos(C.getX() + x, C.getY() + y, C.getZ() + z); }
+
+    /** Пакет 13: пролог-кино, карта Пустоши с рельефом, облёт кратера вблизи, вылет в пустошь. */
+    static void pack13() {
+        mode("spectator");
+        tough();
+        cmd("time set 13000", "weather clear", "gamerule doDaylightCycle false", "city weather 0");
+        until("prep", () -> Boolean.TRUE.equals(onServer(() -> City.get(sp().server).founded && !Builder.busy())), 240);
+        run("no screen", () -> { if (mc().screen != null) mc().setScreen(null); });
+        run("center", () -> { City c = city(); if (c != null) C = c.center; mark("CENTER " + C); });
+        run("main", () -> { slow(); mark("MAIN_START|" + Film.SLOW); });
+        hud(false);
+        tpR(() -> G(4, 1, 17), 180, 0);
+        cap("Пролог", "Кино вместо картинок", "Пролог снят прямо в мире: кратер, генератор, улицы — крупные титры поверх живых кадров.");
+        cmd("city intro");
+        pause(80);
+        closeScreen();
+        cap("Пустошь", "Карта Пустоши", "Рельеф с горизонталями, области с именами, изморозь над неразведанным.");
+        run("wastes", com.frostcity.client.ClientState::openWastes);
+        pause(8);
+        closeScreen();
+        cap("Город", "Облёт", "Кратер сверху, ближе к домам.");
+        tpR(() -> G(90, 70, 60), 230, 25);
+        move(() -> G(90, 70, 60), () -> G(-70, 62, 85), () -> G(0, 20, 0), 12);
+        move(() -> G(-70, 62, 85), () -> G(-95, 55, -50), () -> G(0, 20, 0), 10);
+        cap("Пустошь", "Вылет из кратера", "Медленно над съездом наружу: стена кратера, застругии, хребты.");
+        tpR(() -> G(120, 90, 68), 60, 10);
+        move(() -> G(120, 90, 68), () -> G(330, 120, 187), () -> G(700, 100, 400), 30);
+        move(() -> G(330, 120, 187), () -> G(560, 135, 318), () -> G(900, 90, 500), 30);
+        run("look back", () -> pose(G(560, 135, 318), G(0, 40, 0)));
+        pause(8);
+        free();
+    }
 
     /** Пакет 12: большой город в кратере при создании мира, рельеф пустоши, погода. */
     static void pack12() {

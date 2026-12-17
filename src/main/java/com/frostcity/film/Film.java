@@ -179,7 +179,7 @@ public final class Film {
         LevelSettings ls = new LevelSettings("Frost film", GameType.CREATIVE, false, Difficulty.NORMAL, true, rules, WorldDataConfiguration.DEFAULT);
         WorldOptions wo = new WorldOptions(20261124L, false, false);
         mc.createWorldOpenFlows().createFreshLevel("frost_film", ls, wo, ra -> {
-            if (MODE.endsWith("pack5") || MODE.endsWith("pack6") || MODE.endsWith("pack7") || MODE.endsWith("pack8") || MODE.endsWith("pack9") || MODE.endsWith("pack10") || MODE.endsWith("pack11") || MODE.endsWith("pack12")) {   // настоящий мир вечной зимы (тип мира мода)
+            if (MODE.endsWith("pack5") || MODE.endsWith("pack6") || MODE.endsWith("pack7") || MODE.endsWith("pack8") || MODE.endsWith("pack9") || MODE.endsWith("pack10") || MODE.endsWith("pack11") || MODE.endsWith("pack12") || MODE.endsWith("pack13")) {   // настоящий мир вечной зимы (тип мира мода)
                 try {
                     return ra.registryOrThrow(Registries.WORLD_PRESET).getHolderOrThrow(net.minecraft.resources.ResourceKey.create(Registries.WORLD_PRESET, FrostCity.id("frozen"))).value().createWorldDimensions();
                 } catch (Exception ex) { FrostCity.LOG.warn("FILM frozen preset failed: {}", ex.toString()); }
