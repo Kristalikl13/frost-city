@@ -21,6 +21,7 @@ final class Scenes {
             case "pack2" -> pack34();
             case "pack5" -> pack5();
             case "pack6" -> pack6();
+            case "pack7" -> pack7();
             default -> pack1();
         }
     }
@@ -672,5 +673,59 @@ final class Scenes {
         orbit(() -> siteV(0, 1, 0), 12, 7, 0, 200, 12);
         free();
         run("hud off", () -> hud(false));
+    }
+
+    // ================================================================== планшет
+    static void tabletTab(int t) { run("tab" + t, () -> { TabletScreenAccess.tab(t); }); }
+
+    static void pack7() {
+        mode("creative");
+        tough();
+        cmd("time set 5000", "weather clear", "gamerule doDaylightCycle false");
+        until("prep", () -> Boolean.TRUE.equals(onServer(() -> City.get(sp().server).founded && !Builder.busy())), 240);
+        run("no intro", () -> { if (mc().screen != null) mc().setScreen(null); });
+        run("center", () -> { City c = city(); if (c != null) C = c.center; mark("CENTER " + C); });
+        run("main", () -> { slow(); mark("MAIN_START|" + Film.SLOW); });
+        hud(true);
+        hand(true);
+        mode("survival");
+        tpR(() -> tileC(0, 0, 0).add(0, 0, 26).add(0, srvGround((int) tileC(0, 0, 0).x, (int) tileC(0, 0, 26).z) - C.getY() + 0.2, 0), 180, 8);
+        cap("Планшет", "Свой слот", "Справа от хотбара — планшет. Это не предмет: его нельзя выбросить, потерять при смерти или украсть. Клавиша B.");
+        pause(6);
+        cap("Планшет", "Сообщения вместо чата", "Всё, что город раньше писал в чат, приходит в планшет. Новое всплывает слева и через несколько секунд уходит.");
+        order("n1", () -> City.get(sp().server).broadcast("Склад пополнен: пришёл караван угля с шахты.", net.minecraft.ChatFormatting.GOLD));
+        pause(2);
+        order("n2", () -> City.get(sp().server).broadcast("Совет собирается: фракция «Очаг» предлагает закон «Горячие обеды».", net.minecraft.ChatFormatting.LIGHT_PURPLE));
+        pause(2);
+        order("n3", () -> City.get(sp().server).broadcast("Надвигается буря: через сутки мороз опустится на 18 градусов.", net.minecraft.ChatFormatting.AQUA));
+        pause(6);
+        cap("Разведка", "Приглашение с кнопками", "Город выбрал тебя разведчиком — ответить можно прямо в планшете.");
+        order("site", () -> { City c = City.get(sp().server); for (var s : c.wastes.sites) if (s.kind == com.frostcity.city.Wastes.Kind.MINE) { SCOUT_SITE = s.id; s.known = true; break; } });
+        order("invite", () -> { City c = City.get(sp().server); var s = c.wastes.site(SCOUT_SITE); var t = new com.frostcity.city.Wastes.Trip(); t.site = s.id; t.days = 3; c.wastes.trips.add(t); t.want = 1; t.deadline = System.currentTimeMillis() + 3600000; com.frostcity.city.Scouts.invite(c, t, sp()); });
+        pause(4);
+        run("open", com.frostcity.client.Tablet::open);
+        tabletTab(0);
+        pause(6);
+        cap("Планшет", "Ответ кнопкой", "Нажал «Иду» — получил компас и задание, ответ записан в сообщении.");
+        run("accept", () -> TabletScreenAccess.clickFirstAction());
+        pause(5);
+        cap("Планшет", "Город", "Мороз, неделя, глава, все запасы с приростом, беды, люди, тепло.");
+        tabletTab(1);
+        pause(6);
+        cap("Планшет", "Я", "Роль, фракция, глава квартала, тепло тела и личная статистика: часы в городе, сданное на склад, теплоталоны, разведки, голоса. Лучшие по заслугам.");
+        tabletTab(2);
+        pause(7);
+        cap("Планшет", "Задачи", "Задачи главы, решение распорядителя и задание разведчика.");
+        tabletTab(3);
+        pause(6);
+        cap("Планшет", "Приложения", "Карта, Совет, Идеи, Пустошь, Устав, панель — и настройки уведомлений.");
+        tabletTab(4);
+        pause(6);
+        closeScreen();
+        cap("Планшет", "Слот в инвентаре", "В инвентаре слева — тот же планшет. Клик открывает его.");
+        run("inv", () -> mc().setScreen(new net.minecraft.client.gui.screens.inventory.InventoryScreen(mc().player)));
+        pause(6);
+        closeScreen();
+        run("end", () -> mark("END_SCRIPT"));
     }
 }

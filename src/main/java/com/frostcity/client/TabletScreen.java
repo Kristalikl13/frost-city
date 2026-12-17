@@ -306,6 +306,12 @@ public class TabletScreen extends Screen {
         return super.mouseClicked(mx, my, b);
     }
 
+    /** Для съёмки: вкладка или нажатие первой кнопки-ответа. */
+    public void film(int t, int action) {
+        if (t >= 0) { tab = t; scroll = 0; }
+        if (action >= 0) for (int[] h : hot) if (h[4] >= 0) { mouseClicked(h[0] + 2, h[1] + 2, 0); return; }
+    }
+
     void app(int i) {
         Minecraft mc = Minecraft.getInstance();
         switch (i) {
