@@ -131,7 +131,7 @@ public class Citizen extends PathfinderMob {
             if (v == null) { discard(); return; }
             if (stolen == 0) {
                 if (tickCount % 10 == 0) getNavigation().moveTo(v, 0.9);
-                if (distanceToSqr(v) < 2.2 && v instanceof ServerPlayer sp) People.steal(this, sp);
+                if (distanceToSqr(v) < 2.2 && v instanceof ServerPlayer sp) People.steal(Citizen.this, sp);
             } else {
                 // бежит прочь
                 if (tickCount % 15 == 0) {
