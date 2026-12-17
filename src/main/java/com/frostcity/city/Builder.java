@@ -287,7 +287,10 @@ public final class Builder {
         int[] base = {Integer.MIN_VALUE};
         QUEUE.add((lv, b) -> {
             if (base[0] == Integer.MIN_VALUE) {
-                if (s.y != 0) base[0] = s.y;
+                // чанк места мог быть не загружен — тогда высота «дна мира»; грузим чанки вокруг места
+                for (int cx = (s.x - 16) >> 4; cx <= (s.x + 16) >> 4; cx++)
+                    for (int cz = (s.z - 16) >> 4; cz <= (s.z + 16) >> 4; cz++) lv.getChunk(cx, cz);
+                if (s.y != 0 && s.y > lv.getMinBuildHeight() + 2) base[0] = s.y;
                 else if (relicsOnly) {   // место уже стоит: земля — самая низкая точка по краю
                     int m = Integer.MAX_VALUE;
                     for (int a = 0; a < 8; a++) m = Math.min(m, lv.getHeight(Heightmap.Types.WORLD_SURFACE, s.x + (int) (Math.cos(a * 0.785) * 8), s.z + (int) (Math.sin(a * 0.785) * 8)));

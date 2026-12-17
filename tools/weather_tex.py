@@ -59,21 +59,70 @@ def flake_crystal(size=16):
     return im
 
 
+def crystal(seed, arms_len=0.92, branches=3, thick=2.2, glow=True):
+    """Снежинка-кристалл: 6 лучей с веточками, сглаженная (рисуем в 64 px и уменьшаем до 16)."""
+    from PIL import ImageDraw, ImageFilter
+    r = random.Random(seed)
+    S = 64
+    im = Image.new("RGBA", (S, S), (0, 0, 0, 0))
+    d = ImageDraw.Draw(im)
+    c = S / 2
+    L = S / 2 * arms_len
+    rot = r.random() * math.pi / 3
+    br = [(0.35 + 0.5 * i / max(1, branches - 1), 0.32 - 0.18 * i / max(1, branches - 1)) for i in range(branches)]
+    for k in range(6):
+        a = rot + k * math.pi / 3
+        x1, y1 = c + math.cos(a) * L, c + math.sin(a) * L
+        d.line((c, c, x1, y1), fill=(245, 250, 255, 255), width=int(thick * 2))
+        for t, bl in br:
+            bx, by = c + math.cos(a) * L * t, c + math.sin(a) * L * t
+            for side in (-1, 1):
+                b = a + side * math.pi / 3
+                d.line((bx, by, bx + math.cos(b) * L * bl, by + math.sin(b) * L * bl), fill=(235, 245, 255, 255), width=int(thick * 1.5))
+    d.ellipse((c - 5, c - 5, c + 5, c + 5), fill=(255, 255, 255, 255))
+    if glow:
+        g = im.filter(ImageFilter.GaussianBlur(4))
+        base = Image.new("RGBA", (S, S), (0, 0, 0, 0))
+        base.alpha_composite(g)
+        base.alpha_composite(im)
+        im = base
+    return im.resize((16, 16), Image.LANCZOS)
+
+
+def fluff(seed, n=7):
+    """Пушистое хлопье: слипшиеся кристаллики, мягкий край."""
+    from PIL import ImageDraw, ImageFilter
+    r = random.Random(seed)
+    S = 64
+    im = Image.new("RGBA", (S, S), (0, 0, 0, 0))
+    d = ImageDraw.Draw(im)
+    for i in range(n):
+        x, y = 32 + r.uniform(-12, 12), 32 + r.uniform(-12, 12)
+        rr = r.uniform(5, 10)
+        d.ellipse((x - rr, y - rr, x + rr, y + rr), fill=(248, 251, 255, r.randint(170, 240)))
+    im = im.filter(ImageFilter.GaussianBlur(2.2))
+    for i in range(14):   # блёстки
+        x, y = 32 + r.uniform(-14, 14), 32 + r.uniform(-14, 14)
+        d2 = ImageDraw.Draw(im)
+        d2.ellipse((x - 1.5, y - 1.5, x + 1.5, y + 1.5), fill=(255, 255, 255, 255))
+    return im.resize((16, 16), Image.LANCZOS)
+
+
+def dot(seed, r0):
+    from PIL import ImageDraw, ImageFilter
+    S = 64
+    im = Image.new("RGBA", (S, S), (0, 0, 0, 0))
+    d = ImageDraw.Draw(im)
+    d.ellipse((32 - r0, 32 - r0, 32 + r0, 32 + r0), fill=(255, 255, 255, 255))
+    im = im.filter(ImageFilter.GaussianBlur(r0 * 0.45))
+    return im.resize((16, 16), Image.LANCZOS)
+
+
 def particles():
     rnd = random.Random(7)
-    flakes = [
-        soft(8, 1.6, edge=1.2),
-        soft(8, 2.3, edge=1.6, alpha=235),
-        soft(8, 1.1, edge=0.9),
-        flake_crystal(16),
-    ]
-    # пушистые хлопья: несколько слипшихся кристаллов
-    for n in range(2):
-        im = Image.new("RGBA", (8, 8), (0, 0, 0, 0))
-        for i in range(5):
-            dot = soft(8, 1.1 + rnd.random() * 0.6, 4 + rnd.uniform(-1.6, 1.6), 4 + rnd.uniform(-1.6, 1.6), 1.0, 220)
-            im.alpha_composite(dot)
-        flakes.append(im)
+    flakes = [dot(1, 9), dot(2, 12), dot(3, 7),
+              crystal(4), crystal(5, 0.95, 2, 2.6), crystal(6, 0.9, 4, 1.8),
+              fluff(7), fluff(8, 9), fluff(9, 5)]
     for i, im in enumerate(flakes):
         save(im, f"particle/snow_{i}")
     # позёмка: вытянутые размытые клочья

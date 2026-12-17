@@ -41,6 +41,8 @@ public final class Net {
         public final List<String> goals = new ArrayList<>();
         /** Задание разведчика ("где|что|срок") и цели рядом. */
         public String scout = "";
+        /** Центр и радиус застроенного города: там тепло генератора, снег почти не идёт. */
+        public int cityX, cityZ, cityR;
         public long[] targets = new long[0];
 
         public static Hud of(City c, float feel, float body) {
@@ -68,6 +70,15 @@ public final class Net {
                 h.goals.add((g.done() ? "✔ " : "• ") + g.text() + (g.need() > 1 ? " " + CityNum.n(Math.min(g.have(), g.need())) + "/" + need : ""));
             }
             if (c.story.chapter >= 6 && !c.story.ending.isEmpty()) h.goals.add(c.story.ending);
+            if (c.founded && c.heatSupply > 0) {
+                h.cityX = c.center.getX();
+                h.cityZ = c.center.getZ();
+                double r = 0;
+                for (var t : c.tiles.values())
+                    if (t.state == com.frostcity.city.City.TState.BUILT || t.state == com.frostcity.city.City.TState.BUILDING)
+                        r = Math.max(r, Math.hypot(com.frostcity.city.Hex.cx(t.q, t.r), com.frostcity.city.Hex.cz(t.q, t.r)));
+                h.cityR = (int) r + 22;
+            }
             return h;
         }
 
@@ -82,6 +93,7 @@ public final class Net {
             b.writeUtf(chapter); b.writeUtf(dilemma); b.writeVarInt(storm);
             b.writeVarInt(goals.size()); for (String g : goals) b.writeUtf(g);
             b.writeUtf(scout); b.writeLongArray(targets);
+            b.writeVarInt(cityX); b.writeVarInt(cityZ); b.writeVarInt(cityR);
         }
 
         static Hud read(FriendlyByteBuf b) {
@@ -96,6 +108,7 @@ public final class Net {
             h.chapter = b.readUtf(); h.dilemma = b.readUtf(); h.storm = b.readVarInt();
             int n = b.readVarInt(); for (int i = 0; i < n; i++) h.goals.add(b.readUtf());
             h.scout = b.readUtf(); h.targets = b.readLongArray();
+            h.cityX = b.readVarInt(); h.cityZ = b.readVarInt(); h.cityR = b.readVarInt();
             return h;
         }
 

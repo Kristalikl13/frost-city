@@ -451,6 +451,7 @@ final class Scenes {
         cmd("time set 5000", "weather clear", "city budget 40000", "city coldrate 1", "gamerule doDaylightCycle false");
         pause(1);
         until("prep", () -> Boolean.TRUE.equals(onServer(() -> City.get(sp().server).founded && !Builder.busy())), 240);
+        run("no intro", () -> { if (mc().screen != null) mc().setScreen(null); });
         cmd("city give fuel 30000", "city give food 20000");
         run("center", () -> { City c = city(); if (c != null) C = c.center; mark("CENTER " + C); });
         pause(2);
@@ -530,7 +531,7 @@ final class Scenes {
         cap("Снег", "Сугробы", "Снег копится слоями, в бурю — сугробы до колена, у стен выше. Протоптанные тропы проседают.");
         run("look", () -> { var p = mc().player.position(); pose(p.add(6, 7, 6), p.add(0, -1, 0)); });
         pause(8);
-        cap("Снег", "Тепло генератора топит снег", "Вокруг работающего генератора и в обогретых районах снег тает — видно, где город живёт.");
+        cap("Снег", "В городе снега почти нет", "За стенами метёт густо, а над тёплым городом снег тает в воздухе: у генератора его нет совсем. Лежащий снег в обогретых районах тоже тает.");
         orbit(() -> tileC(0, 0, 0), 60, 40, 0, 120, 14);
         free();
         // --- проверка кварталов (оператор тоже не проходит)
@@ -570,7 +571,8 @@ final class Scenes {
 
     /** Высота земли — с сервера (на клиенте чанк может быть ещё не загружен). */
     static int srvGround(int x, int z) {
-        return onServer(() -> sp().serverLevel().getHeight(net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x, z));
+        Integer h = onServer(() -> { var l = sp().serverLevel(); l.getChunk(x >> 4, z >> 4); return l.getHeight(net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x, z); });
+        return h == null ? 80 : h;
     }
 
     static net.minecraft.world.phys.Vec3 siteV(double dx, double dy, double dz) {
@@ -599,6 +601,7 @@ final class Scenes {
         order("site", () -> { City c = City.get(sp().server); for (var s : c.wastes.sites) if (s.kind == com.frostcity.city.Wastes.Kind.MINE) { SCOUT_SITE = s.id; s.known = true; break; } c.setDirty(); });
         until("placed", () -> Boolean.TRUE.equals(onServer(() -> { var s = City.get(sp().server).wastes.site(SCOUT_SITE); return s.placed && !s.relics.isEmpty() && !Builder.busy(); })), 120);
         run("hud on", () -> hud(true));
+        run("no screen", () -> { if (mc().screen != null) mc().setScreen(null); });
         cmd("give @s coal 16");
         cap("Разведчики", "Город зовёт в разведку", "Распорядитель отправил экспедицию — город выбрал случайного жителя. Приглашение с кнопками «Иду» / «Не могу».");
         order("force", () -> { City c = City.get(sp().server); var s = c.wastes.site(SCOUT_SITE); var t = new com.frostcity.city.Wastes.Trip(); t.site = s.id; t.days = 3; c.wastes.trips.add(t); t.want = 1; t.deadline = System.currentTimeMillis() + 3600000; com.frostcity.city.Scouts.invite(c, t, sp()); });

@@ -90,23 +90,36 @@ public final class WeatherFx {
         }
     }
 
+    /** Сколько снега в точке: за городом — весь, в тёплом городе почти нет (в бурю немного). */
+    static double cityCut(double x, double z, int storm) {
+        var h = ClientState.hud;
+        if (h == null || h.cityR <= 0) return 1;
+        double d = Math.hypot(x - h.cityX, z - h.cityZ);
+        double in = h.cityR * 0.6;
+        double k = d <= in ? 0 : d >= h.cityR ? 1 : (d - in) / (h.cityR - in);
+        k = k * k * (3 - 2 * k);
+        return Math.max(k, storm * 0.14);
+    }
+
     static void snow(Minecraft mc, ClientLevel l, Vec3 c, int storm) {
         long t = l.getGameTime();
-        double calm = 0.45 + 0.35 * Math.sin(t / 1700.0) * Math.sin(t / 4100.0 + 1);   // то метёт, то затихает
-        double base = storm == 0 ? calm : storm == 1 ? 1.5 : storm == 2 ? 2.4 : 3.2;
-        int n = (int) (base * 26 * density());
-        int rad = 22;
+        double calm = 0.75 + 0.25 * Math.sin(t / 1700.0) * Math.sin(t / 4100.0 + 1);   // то метёт сильнее, то слабее
+        double base = storm == 0 ? calm : storm == 1 ? 1.6 : storm == 2 ? 2.3 : 3.0;
+        int n = (int) (base * 70 * density());
+        int rad = 20;
         for (int i = 0; i < n; i++) {
-            double x = c.x + (R.nextDouble() * 2 - 1) * rad - wx * 40, z = c.z + (R.nextDouble() * 2 - 1) * rad - wz * 40;
-            double y = c.y + R.nextDouble() * 18 - 4;
+            double x = c.x + (R.nextDouble() * 2 - 1) * rad - wx * 30, z = c.z + (R.nextDouble() * 2 - 1) * rad - wz * 30;
+            if (R.nextDouble() > cityCut(x, z, storm)) continue;
+            double y = c.y + R.nextDouble() * 18 - 3;
             int top = l.getHeight(Heightmap.Types.MOTION_BLOCKING, Mth.floor(x), Mth.floor(z));
             if (y < top) continue;
             mc.particleEngine.createParticle(Reg.SNOWFLAKE.get(), x, y, z, 0, 0, 0);
         }
         if (storm >= 1) {   // позёмка: снег несёт над самой землёй
-            int m = (int) (storm * 7 * density());
+            int m = (int) (storm * 9 * density());
             for (int i = 0; i < m; i++) {
                 double x = c.x + (R.nextDouble() * 2 - 1) * 16 - wx * 30, z = c.z + (R.nextDouble() * 2 - 1) * 16 - wz * 30;
+                if (R.nextDouble() > cityCut(x, z, storm)) continue;
                 int top = l.getHeight(Heightmap.Types.MOTION_BLOCKING, Mth.floor(x), Mth.floor(z));
                 if (Math.abs(top - c.y) > 8) continue;
                 mc.particleEngine.createParticle(Reg.DRIFT.get(), x, top + 0.05 + R.nextDouble() * (0.3 + storm * 0.35), z, 0, 0, 0);
@@ -208,12 +221,18 @@ public final class WeatherFx {
         final double fall, flutter, phase, weight;
         int ground;
         boolean hit;
+        float spin;
 
         Flake(ClientLevel l, double x, double y, double z, SpriteSet s) {
             super(l, x, y, z);
             pickSprite(s);
             weight = 0.6 + random.nextDouble() * 0.8;
-            quadSize = (float) (0.028 + random.nextDouble() * 0.045 + (storm() >= 2 ? 0.015 : 0));
+            double r = random.nextDouble();
+            quadSize = (float) ((r < 0.7 ? 0.06 + random.nextDouble() * 0.06 : r < 0.93 ? 0.12 + random.nextDouble() * 0.08 : 0.2 + random.nextDouble() * 0.1)
+                    + (storm() >= 2 ? 0.03F : 0));
+            spin = (float) ((random.nextDouble() - 0.5) * 0.12);
+            roll = random.nextFloat() * 6.28F;
+            oRoll = roll;
             fall = 0.045 + 0.04 * weight + storm() * 0.012;
             flutter = 0.006 + random.nextDouble() * 0.012;
             phase = random.nextDouble() * 6.28;
@@ -238,6 +257,8 @@ public final class WeatherFx {
                 if (++ground > 10) remove();
                 return;
             }
+            oRoll = roll;
+            roll += spin;
             double a = phase + age * 0.21;
             double lag = 0.06 / weight;
             xd += (wx * (1.15 - weight * 0.2) - xd) * lag + Math.cos(a) * flutter;
@@ -246,10 +267,10 @@ public final class WeatherFx {
             double px = x, pz = z, ix = xd, iz = zd;
             move(xd, yd, zd);
             if (Math.abs(x - px) + Math.abs(z - pz) < 0.3 * (Math.abs(ix) + Math.abs(iz)) && Math.abs(ix) + Math.abs(iz) > 0.02) hit = true;   // ударилась о стену
-            alpha = Math.min(0.92F, alpha + 0.12F);
+            alpha = Math.min(0.95F, alpha + 0.12F);
             Vec3 c = Minecraft.getInstance().gameRenderer.getMainCamera().getPosition();
             double dx = x - c.x, dz = z - c.z;
-            if (dx * dx + dz * dz > 34 * 34 || y < c.y - 24) remove();
+            if (dx * dx + dz * dz > 30 * 30 || y < c.y - 10) remove();
         }
     }
 

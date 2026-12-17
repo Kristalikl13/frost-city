@@ -211,6 +211,9 @@ public final class Wastes {
         for (Site s : sites) if (s.known && !s.placed && !Builder.busy()) { Builder.placeSite(l, c, s, false); s.placed = true; c.setDirty(); }
         // места, поставленные до разведчиков: доставить находки
         for (Site s : sites) if (s.placed && s.relics.isEmpty() && !s.relicsTried && !Builder.busy()) { s.relicsTried = true; Builder.placeSite(l, c, s, true); }
+        for (Site s : sites) if (s.placed && s.y != 0 && s.y <= l.getMinBuildHeight() + 2 && !Builder.busy()) {   // поставлено на дне мира — переставить
+            s.y = 0; s.relics.clear(); s.relicKind.clear(); Builder.placeSite(l, c, s, false); c.setDirty();
+        }
     }
 
     void finish(ServerLevel l, City c, Trip t) {
