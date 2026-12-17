@@ -307,6 +307,30 @@ public final class Wastes {
 
     public int outposts() { int n = 0; for (Site s : sites) if (s.outpost) n++; return n; }
 
+    // ------------------------------------------------------------------ рельеф для карты Пустоши
+    /** Сетка высот RELIEF×RELIEF вокруг генератора (±RELIEF_R блоков), байт = высота поверхности. Считается один раз. */
+    public static final int RELIEF = 128, RELIEF_R = 2048;
+    public byte[] relief = new byte[0];
+    public int reliefRows;
+
+    public boolean reliefReady() { return relief.length == RELIEF * RELIEF && reliefRows >= RELIEF; }
+
+    /** По строке за тик — без чанков, прямо из генератора рельефа (быстро, мир не грузится). */
+    public void reliefTick(ServerLevel l, City c) {
+        if (reliefReady() || !c.founded) return;
+        if (relief.length != RELIEF * RELIEF) { relief = new byte[RELIEF * RELIEF]; reliefRows = 0; }
+        var gen = l.getChunkSource().getGenerator();
+        var rs = l.getChunkSource().randomState();
+        int row = reliefRows++;
+        int z = c.center.getZ() - RELIEF_R + (2 * RELIEF_R) * row / RELIEF;
+        for (int i = 0; i < RELIEF; i++) {
+            int x = c.center.getX() - RELIEF_R + (2 * RELIEF_R) * i / RELIEF;
+            int h = gen.getBaseHeight(x, z, net.minecraft.world.level.levelgen.Heightmap.Types.WORLD_SURFACE_WG, l, rs);
+            relief[row * RELIEF + i] = (byte) Math.max(0, Math.min(255, h));
+        }
+        if (reliefReady()) c.setDirty();
+    }
+
     public int explored() { int n = 0; for (Site s : sites) if (s.explored) n++; return n; }
 
     // ------------------------------------------------------------------ сохранение
@@ -318,6 +342,7 @@ public final class Wastes {
         ListTag tt = new ListTag();
         for (Trip x : trips) tt.add(x.save());
         t.put("trips", tt);
+        if (reliefReady()) t.putByteArray("relief", relief);
         return t;
     }
 
@@ -326,5 +351,7 @@ public final class Wastes {
         trips.clear();
         for (Tag x : t.getList("sites", Tag.TAG_COMPOUND)) try { sites.add(Site.load((CompoundTag) x)); } catch (Exception ignored) {}
         for (Tag x : t.getList("trips", Tag.TAG_COMPOUND)) trips.add(Trip.load((CompoundTag) x));
+        relief = t.getByteArray("relief");
+        reliefRows = relief.length == RELIEF * RELIEF ? RELIEF : 0;
     }
 }

@@ -480,6 +480,8 @@ public final class Net {
         public int teams, free, cx, cz;
         public boolean canAct, skyways;
         public final List<SiteInfo> sites = new ArrayList<>();
+        /** Рельеф для карты (пусто, пока не посчитан): RELIEF×RELIEF байт высот на ±RELIEF_R блоков. */
+        public byte[] relief = new byte[0];
 
         void write(FriendlyByteBuf b) {
             b.writeVarInt(cx); b.writeVarInt(cz);
@@ -488,6 +490,7 @@ public final class Net {
                 b.writeVarInt(s.id); b.writeVarInt(s.kind); b.writeVarInt(s.dx); b.writeVarInt(s.dz); b.writeVarInt(s.dist); b.writeVarInt(s.need); b.writeVarInt(s.route);
                 b.writeBoolean(s.known); b.writeBoolean(s.explored); b.writeBoolean(s.outpost); b.writeBoolean(s.trip); b.writeFloat(s.tripProgress); b.writeBoolean(s.colony);
             }
+            b.writeByteArray(relief);
         }
 
         static WastesData read(FriendlyByteBuf b) {
@@ -501,6 +504,7 @@ public final class Net {
                 s.known = b.readBoolean(); s.explored = b.readBoolean(); s.outpost = b.readBoolean(); s.trip = b.readBoolean(); s.tripProgress = b.readFloat(); s.colony = b.readBoolean();
                 d.sites.add(s);
             }
+            d.relief = b.readByteArray(1 << 16);
             return d;
         }
 
@@ -528,6 +532,7 @@ public final class Net {
             for (var t : c.wastes.trips) if (t.site == s.id) { i.trip = true; i.tripProgress = (float) t.progress; }
             d.sites.add(i);
         }
+        if (c.wastes.reliefReady()) d.relief = c.wastes.relief;
         CH.send(PacketDistributor.PLAYER.with(() -> p), d);
     }
 

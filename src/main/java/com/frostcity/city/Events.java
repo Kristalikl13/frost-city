@@ -42,6 +42,7 @@ public final class Events {
         City c = City.get(e.getServer());
         ticks++;
         if (c.founded) Builder.work(l, c);
+        if (c.founded && ticks % 2 == 0) c.wastes.reliefTick(l, c);
         if (ticks % 10 == 0) c.quarters.guard(c, e.getServer());
         if (ticks % 20 == 0) {
             c.tick(l);

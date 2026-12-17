@@ -589,6 +589,55 @@ def generator2():
     return p
 
 
+def colony():
+    """Колония в пустоши: частокол, малый генератор-печь с трубой, бараки, палатки, маяк-фонарь на мачте."""
+    p = P(9990)
+    rnd = p.rnd
+    for x, z in CELL:
+        e = edge(x, z)
+        if e < 4:
+            continue
+        p.b(x, 0, z, "snow_block" if rnd.random() < 0.8 else "packed_ice")
+        for y in range(1, 9):
+            p.b(x, y, z, "air")
+        if 4 <= e < 5:
+            for y in range(1, 4):
+                p.b(x, y, z, "stripped_spruce_log[axis=y]" if (x + z) % 3 else "spruce_log[axis=y]")
+            if (x * 3 + z) % 5 == 0:
+                p.b(x, 4, z, "spruce_fence")
+    # ворота с юга
+    for x in range(-2, 3):
+        for y in range(1, 5):
+            for z in range(10, 15):
+                if p.get(x, y, z):
+                    p.b(x, y, z, "air")
+    p.b(-3, 4, 12, "frostcity:gas_lamp"); p.b(3, 4, 12, "frostcity:gas_lamp")
+    # малый генератор
+    p.cyl(0, 0, 3.4, 1, 6, lambda X, Y, Z: "frostcity:riveted_plate" if Y % 3 else "waxed_weathered_cut_copper")
+    p.cyl(0, 0, 2.2, 3, 4, "orange_stained_glass", hollow=True)
+    p.b(0, 1, 0, "magma_block")
+    p.cyl(0, 0, 3.8, 7, 7, "polished_blackstone_bricks", hollow=False)
+    for y in range(8, 18):
+        p.b(0, y, 0, "frostcity:smokestack[top=%s]" % ("true" if y == 17 else "false"))
+    # бараки
+    building(p, -12, -9, -5, -3, 1, WALLS[1], "gable", rnd, shopfront=False)
+    building(p, 5, -9, 12, -3, 1, WALLS[0], "gable", rnd, shopfront=False)
+    # палатки и ящики
+    for cx, cz in ((-9, 5), (9, 5), (-5, 8), (6, 9)):
+        for dx in range(-1, 2):
+            for dz in range(-1, 2):
+                p.b(cx + dx, 1, cz + dz, "white_wool" if abs(dx) + abs(dz) < 2 else "air")
+        p.b(cx, 2, cz, "white_carpet")
+    for x, z in ((-3, -6), (3, -6), (-2, 6), (2, 6)):
+        p.b(x, 1, z, "barrel[facing=up]")
+    # мачта-маяк
+    for y in range(1, 14):
+        p.b(-6, y, 2, "iron_bars" if y % 3 else "frostcity:riveted_plate")
+    p.b(-6, 14, 2, "frostcity:gas_lamp")
+    snow_roofs(p, 0.8)
+    return p
+
+
 TEMPLATES = {
     "generator": generator2,
     "housing_0": lambda: old_quarter(0),
@@ -602,4 +651,5 @@ TEMPLATES = {
     "factory_0": lambda: factory2(0),
     "factory_1": lambda: factory2(1),
     "logistics": lambda: logistics2(0),
+    "colony": colony,
 }

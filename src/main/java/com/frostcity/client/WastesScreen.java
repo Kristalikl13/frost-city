@@ -32,7 +32,7 @@ public class WastesScreen extends Screen {
 
     float scale() {
         Net.WastesData d = ClientState.wastes;
-        float max = 400;
+        float max = 900;
         if (d != null) for (Net.SiteInfo s : d.sites) if (s.known) max = Math.max(max, s.dist);
         return Math.min((mapX1() - 8) / 2F - 24, (height - top()) / 2F - 22) / (max * 1.05F);
     }
@@ -83,6 +83,20 @@ public class WastesScreen extends Screen {
         g.enableScissor(14, top() + 6, mapX1() - 4, height - 10);
         float f = scale();
         int cx = cx(), cy = cy();
+        if (ReliefMap.ensure()) {
+            int R = (int) (com.frostcity.city.Wastes.RELIEF_R * f);
+            g.blit(ReliefMap.TEX, cx - R, cy - R, 2 * R, 2 * R, 0, 0, ReliefMap.SIZE, ReliefMap.SIZE, ReliefMap.SIZE, ReliefMap.SIZE);
+            for (int i = 1; i < ReliefMap.REGIONS.size(); i++) {
+                ReliefMap.Region rg = ReliefMap.REGIONS.get(i);
+                if (!rg.known()) continue;
+                int x = cx + (int) (rg.dx() * f), y = cy + (int) (rg.dz() * f);
+                float sc = 0.55F;
+                int w = (int) (font.width(rg.name()) * sc);
+                Ui.small(g, font, rg.name(), x - w / 2, y + 10, 0xFF4A2A10, sc);
+            }
+        } else {
+            Ui.small(g, font, "Картографы чертят рельеф…", 20, height - 22, 0xFF5A2E10, 0.6F);
+        }
         for (int r = 500; r <= 2000; r += 500) {
             int rr = (int) (r * f);
             for (int a = 0; a < 160; a += 2) {
