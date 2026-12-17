@@ -235,7 +235,7 @@ public final class People {
     }
 
     // ================================================================== греются у огня (ночью и в бурю)
-    static final Map<UUID, Long> SCANNED = new java.util.HashMap<>();
+    public static final Map<UUID, Long> SCANNED = new java.util.HashMap<>();
     static final java.util.Set<Long> FIRES = new java.util.HashSet<>();
 
     static void huddles(ServerLevel l, City c, List<Citizen> all, boolean cold) {
@@ -293,6 +293,18 @@ public final class People {
             e.until = System.currentTimeMillis() + 45_000;
             e.gather = null;
         }
+    }
+
+    /** Карманник за спиной у игрока (и для съёмки). */
+    public static Citizen thief(ServerLevel l, City c, ServerPlayer p) {
+        Vec3 back = p.position().subtract(p.getLookAngle().multiply(1, 0, 1).normalize().scale(8));
+        BlockPos at = street(l, c, back, 0, 6);
+        Citizen e = spawnAt(l, at == null ? back : Vec3.atBottomCenterOf(at), R.nextInt(SKINS), Citizen.THIEF);
+        if (e == null) return null;
+        e.victim = p.getUUID();
+        e.until = System.currentTimeMillis() + 45_000;
+        e.gather = null;
+        return e;
     }
 
     public static void steal(Citizen e, ServerPlayer p) {

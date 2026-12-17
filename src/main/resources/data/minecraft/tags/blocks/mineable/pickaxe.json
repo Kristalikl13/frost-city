@@ -18,6 +18,9 @@
   "frostcity:corrugated_stairs",
   "frostcity:corrugated_slab",
   "frostcity:soot_brick_stairs",
-  "frostcity:conveyor"
+  "frostcity:conveyor",
+  "frostcity:weather_station",
+  "frostcity:cable_pylon",
+  "frostcity:frozen_crate"
  ]
 }

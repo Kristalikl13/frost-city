@@ -47,7 +47,7 @@ public class SledRenderer extends EntityRenderer<Sled> {
         }
         r.addOrReplaceChild("back", CubeListBuilder.create().texOffs(0, 34).addBox(-1, -7, -7, 2, 7, 14), PartPose.offset(10, -5, 0));
         r.addOrReplaceChild("bundle", CubeListBuilder.create().texOffs(34, 34).addBox(-3, -4, -4, 6, 4, 8), PartPose.offset(-7, -5, 0));
-        return LayerDefinition.create(m, 64, 64);
+        return LayerDefinition.create(m, 128, 64);
     }
 
     @Override

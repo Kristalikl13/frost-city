@@ -26,6 +26,7 @@ final class Scenes {
             case "pack8" -> pack8();
             case "pack9" -> pack9();
             case "pack10" -> pack10();
+            case "pack11" -> pack11();
             default -> pack1();
         }
     }
@@ -1088,6 +1089,237 @@ final class Scenes {
         pause(5);
         cmd("city season resume");
         pause(3);
+        run("end", () -> mark("END_SCRIPT"));
+    }
+
+    // ================================================================== пакет 11: жизнь улиц, выживание, Пустошь
+    static Vec3 V3;
+    static BlockPos B1, B2;
+    static int SITE = -1;
+
+    static com.frostcity.people.Citizen first(int role) {
+        var l = mc().level;
+        com.frostcity.people.Citizen best = null;
+        double bd = 1e18;
+        for (var e : l.getEntitiesOfClass(com.frostcity.people.Citizen.class, mc().player.getBoundingBox().inflate(80))) {
+            if (e.role() != role) continue;
+            double d = e.distanceToSqr(mc().player);
+            if (d < bd) { bd = d; best = e; }
+        }
+        return best;
+    }
+
+    static void look(int role, double dist) {
+        run("look " + role, () -> { var e = first(role); if (e != null) airPose(e.position(), dist); else mark("NO ROLE " + role); });
+    }
+
+    static void pack11() {
+        mode("creative");
+        tough();
+        cmd("time set 23400", "weather clear", "gamerule doDaylightCycle true", "city budget 60000");
+        until("prep", () -> Boolean.TRUE.equals(onServer(() -> City.get(sp().server).founded && !Builder.busy() && City.get(sp().server).season.live())), 240);
+        run("no screen", () -> { if (mc().screen != null) mc().setScreen(null); });
+        run("center", () -> { City c = city(); if (c != null) C = c.center; mark("CENTER " + C); });
+        order("steward", () -> { City c = City.get(sp().server); c.steward = sp().getUUID(); c.stewardName = sp().getGameProfile().getName(); c.pop = Math.max(c.pop, 9000); });
+        run("main", () -> { slow(); mark("MAIN_START|" + Film.SLOW); });
+        hud(true);
+        // --- смена
+        tpR(() -> G(10, 1, 28), 160, 10);
+        cap("Улицы", "Утренняя смена", "На рассвете гудит генератор — рабочие с кирками, лопатами и вёдрами идут в цеха. Вечером — обратно домой.");
+        pause(10);
+        look(com.frostcity.people.Citizen.WORKER, 7);
+        pause(6);
+        free();
+        // --- очередь
+        cmd("time set 5200");
+        cap("Улицы", "Очередь за пайком", "В обед и вечером у площади выстраивается очередь. Чем сильнее голод — тем она длиннее. Первый получает хлеб и уходит.");
+        tpR(() -> G(Math.cos(3.6) * 27, 1, Math.sin(3.6) * 27), (float) Math.toDegrees(Math.atan2(Math.cos(3.6), -Math.sin(3.6))), 10);
+        pause(8);
+        look(com.frostcity.people.Citizen.QUEUE, 6);
+        pause(7);
+        free();
+        // --- жители с поручениями
+        cap("Улицы", "Жители с поручениями", "У площади стоят люди со своей бедой: Мирон-кочегар, вдова Агата, мальчишка Тимоша… Каждую неделю — новое поручение.");
+        look(com.frostcity.people.Citizen.NAMED, 4);
+        pause(6);
+        hold("coal");
+        cmd("give @s coal 64");
+        order("talk", () -> {
+            var l = sp().serverLevel();
+            City c = City.get(sp().server);
+            for (var e : l.getEntitiesOfClass(com.frostcity.people.Citizen.class, sp().getBoundingBox().inflate(120))) if (e.role() == com.frostcity.people.Citizen.NAMED && e.named == 0) {
+                sp().setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.COAL, 40));
+                com.frostcity.people.Named.talk(c, e, sp());
+            }
+        });
+        pause(3);
+        run("tab", com.frostcity.client.Tablet::open);
+        pause(5);
+        closeScreen();
+        free();
+        // --- больные, дети, старики
+        order("sick", () -> { City c = City.get(sp().server); c.trouble[3] = 70; });
+        cap("Улицы", "Дети, старики и больные", "Дети ниже ростом и бегают, старики сутулятся. Когда в городе болезни — больные кутаются и кашляют. Еда или шерсть — и он дойдёт до лазарета.");
+        tpR(() -> G(14, 1, -26), 20, 10);
+        pause(10);
+        look(com.frostcity.people.Citizen.SICK, 3.5);
+        pause(6);
+        free();
+        // --- похороны
+        cap("Улицы", "Похороны", "Если за неделю умерли люди — процессия с фонарями и свечами идёт от генератора к краю льда. Гудит генератор.");
+        order("funeral", () -> com.frostcity.people.People.funeral(sp().serverLevel(), City.get(sp().server), 14));
+        pause(4);
+        look(com.frostcity.people.Citizen.MOURNER, 7);
+        pause(8);
+        free();
+        // --- карманник
+        order("crime", () -> { City c = City.get(sp().server); c.trouble[4] = 80; });
+        mode("survival");
+        tough();
+        cmd("give @s frostcity:heatstamp 12");
+        cap("Улицы", "Карманник", "Когда растёт преступность, к игроку со спины подкрадывается вор и тащит теплоталоны. Догони и ударь — украденное вернётся.");
+        order("thief", () -> com.frostcity.people.People.thief(sp().serverLevel(), City.get(sp().server), sp()));
+        cam(net.minecraft.client.CameraType.THIRD_PERSON_BACK);
+        pause(9);
+        order("catch", () -> { var l = sp().serverLevel(); for (var e : l.getEntitiesOfClass(com.frostcity.people.Citizen.class, sp().getBoundingBox().inflate(40))) if (e.role() == com.frostcity.people.Citizen.THIEF) com.frostcity.people.People.caught(e, sp()); });
+        pause(4);
+        cam(net.minecraft.client.CameraType.FIRST_PERSON);
+        // --- у огня ночью
+        cmd("time set 15000");
+        cap("Улицы", "У огня", "Ночью и в бурю люди сбиваются у костров и жаровен, тянут ладони к огню.");
+        order("fire", () -> {
+            var l = sp().serverLevel();
+            BlockPos b = sp().blockPosition().offset(4, 0, 0);
+            B1 = b;
+            l.setBlock(b.below(), net.minecraft.world.level.block.Blocks.COBBLESTONE.defaultBlockState(), 3);
+            l.setBlock(b, net.minecraft.world.level.block.Blocks.CAMPFIRE.defaultBlockState(), 3);
+            com.frostcity.people.People.SCANNED.clear();
+        });
+        until("huddle", () -> first(com.frostcity.people.Citizen.HUDDLE) != null, 40);
+        run("fire cam", () -> airPose(Vec3.atBottomCenterOf(B1), 4.5));
+        pause(8);
+        free();
+        // --- снаряжение
+        mode("creative");
+        cmd("time set 3000");
+        cap("Выживание", "Снаряжение", "Ушанка с очками (снег не слепит), валенки с кошками, снегоступы, лыжи, ледоруб, грелка, горячий чай и похлёбка, бинты и мазь.");
+        cmd("item replace entity @s armor.head with frostcity:ushanka_goggles", "item replace entity @s armor.chest with frostcity:tulup",
+                "item replace entity @s armor.legs with frostcity:vatniki", "item replace entity @s armor.feet with frostcity:skis");
+        cmd("give @s frostcity:hot_stew 4", "give @s frostcity:handwarmer", "give @s frostcity:bandage 8", "give @s frostcity:frost_ointment 2", "give @s frostcity:ice_axe", "give @s frostcity:brazier", "give @s frostcity:tent");
+        run("inv", () -> mc().setScreen(new net.minecraft.client.gui.screens.inventory.InventoryScreen(mc().player)));
+        pause(6);
+        closeScreen();
+        cam(net.minecraft.client.CameraType.THIRD_PERSON_FRONT);
+        pause(4);
+        cam(net.minecraft.client.CameraType.FIRST_PERSON);
+        cap("Выживание", "Горячая похлёбка", "Еда с огня сразу греет тело и даёт «Согрет» на несколько минут.");
+        order("eat", () -> { var s = new net.minecraft.world.item.ItemStack(com.frostcity.Reg.HOT_STEW.get()); s.getItem().finishUsingItem(s, sp().level(), sp()); });
+        pause(5);
+        // --- Пустошь
+        cap("Пустошь", "Лагерь", "Палатка — убежище от ветра и точка возрождения. Переносная жаровня греет как костёр, Shift+ПКМ — сложить.");
+        tpR(() -> G(170, 1, 120), 200, 10);
+        order("camp", () -> {
+            var l = sp().serverLevel();
+            BlockPos b = sp().blockPosition();
+            int y = srvGround(b.getX() + 3, b.getZ() - 3);
+            l.setBlock(new BlockPos(b.getX() + 3, y, b.getZ() - 3), com.frostcity.Reg.TENT.get().defaultBlockState(), 3);
+            int y2 = srvGround(b.getX() + 1, b.getZ() - 5);
+            l.setBlock(new BlockPos(b.getX() + 1, y2, b.getZ() - 5), com.frostcity.Reg.BRAZIER.get().defaultBlockState().setValue(com.frostcity.survival.Camp.Brazier.LIT, true), 3);
+            B2 = new BlockPos(b.getX() + 2, y, b.getZ() - 4);
+        });
+        pause(2);
+        run("camp cam", () -> airPose(Vec3.atBottomCenterOf(B2), 5));
+        pause(7);
+        free();
+        cap("Пустошь", "Находки под снегом", "За городом из-под снега торчат вмёрзшие ящики: уголь, еда, железо, бинты, теплоталоны.");
+        order("crate", () -> { sp().getPersistentData().remove("fc_find"); B1 = com.frostcity.city.Wilds.find(sp().serverLevel(), sp()); });
+        pause(2);
+        run("crate cam", () -> { if (B1 != null) airPose(Vec3.atBottomCenterOf(B1), 3.5); });
+        pause(6);
+        free();
+        cap("Пустошь", "Волки", "Ночью и в бурю на Пустоши охотятся стаи голодных волков и белые медведи.");
+        order("wolves", () -> com.frostcity.city.Wilds.pack(sp().serverLevel(), sp(), false));
+        cam(net.minecraft.client.CameraType.THIRD_PERSON_BACK);
+        pause(7);
+        cam(net.minecraft.client.CameraType.FIRST_PERSON);
+        order("kill", () -> { for (var m : sp().serverLevel().getEntitiesOfClass(net.minecraft.world.entity.Mob.class, sp().getBoundingBox().inflate(60), e -> e.getTags().contains("frostcity_wild"))) m.discard(); });
+        // --- нарты
+        cap("Пустошь", "Нарты", "Сани на полозьях: по снегу и льду летят как лодка по льду, по камню — еле ползут. Двое седоков.");
+        order("sled", () -> {
+            var s = com.frostcity.Reg.SLED.get().create(sp().serverLevel());
+            s.moveTo(sp().getX() + 2, sp().getY() + 0.5, sp().getZ(), sp().getYRot(), 0);
+            sp().serverLevel().addFreshEntity(s);
+            sp().startRiding(s, true);
+        });
+        cam(net.minecraft.client.CameraType.THIRD_PERSON_BACK);
+        for (int i = 0; i < 12; i++) {
+            run("push", () -> { var v = mc().player.getVehicle(); if (v != null) { Vec3 f = Vec3.directionFromRotation(0, v.getYRot()); v.setDeltaMovement(f.scale(0.55).add(0, v.getDeltaMovement().y, 0)); } });
+            pause(0.5);
+        }
+        run("off", () -> { if (mc().player.getVehicle() != null) mc().player.stopRiding(); });
+        cam(net.minecraft.client.CameraType.FIRST_PERSON);
+        // --- канатная дорога
+        cap("Пустошь", "Канатная дорога", "Стальной трос между опорами (до 160 блоков). ПКМ по опоре пустой рукой — и едешь в люльке над снегом.");
+        order("pylons", () -> {
+            var l = sp().serverLevel();
+            BlockPos o = sp().blockPosition();
+            int y1 = srvGround(o.getX(), o.getZ() + 4) + 10, y2 = srvGround(o.getX() + 60, o.getZ() + 4) + 4;
+            B1 = new BlockPos(o.getX(), y1, o.getZ() + 4);
+            B2 = new BlockPos(o.getX() + 60, y2, o.getZ() + 4);
+            for (int y = srvGround(o.getX(), o.getZ() + 4); y < y1; y++) l.setBlock(new BlockPos(o.getX(), y, o.getZ() + 4), net.minecraft.world.level.block.Blocks.SPRUCE_LOG.defaultBlockState(), 3);
+            for (int y = srvGround(o.getX() + 60, o.getZ() + 4); y < y2; y++) l.setBlock(new BlockPos(o.getX() + 60, y, o.getZ() + 4), net.minecraft.world.level.block.Blocks.SPRUCE_LOG.defaultBlockState(), 3);
+            l.setBlock(B1, com.frostcity.Reg.PYLON.get().defaultBlockState(), 3);
+            l.setBlock(B2, com.frostcity.Reg.PYLON.get().defaultBlockState(), 3);
+            City c = City.get(sp().server);
+            c.ropes.add(new long[]{B1.asLong(), B2.asLong()});
+            com.frostcity.wild.Zip.sync(sp().server);
+            sp().teleportTo(B1.getX() + 0.5, B1.getY() + 1, B1.getZ() - 0.5);
+        });
+        pause(2);
+        run("rope cam", () -> pose(Vec3.atCenterOf(B1).add(-8, 4, -14), Vec3.atCenterOf(B1).add(30, -3, 0)));
+        pause(4);
+        order("ride", () -> { sp().setYRot(-90); com.frostcity.wild.Zip.ride(sp(), B1); });
+        free();
+        cam(net.minecraft.client.CameraType.THIRD_PERSON_BACK);
+        pause(9);
+        cam(net.minecraft.client.CameraType.FIRST_PERSON);
+        // --- ледяная пещера
+        cap("Пустошь", "Ледяная пещера", "Новое место Пустоши: грот из голубого льда, сосульки, вмёрзшие ящики и дневник путника. Даёт паровые ядра.");
+        order("cave", () -> {
+            City c = City.get(sp().server);
+            for (var s : c.wastes.sites) if (s.kind == com.frostcity.city.Wastes.Kind.ICE_CAVE) { s.known = true; SITE = s.id; break; }
+            c.setDirty();
+        });
+        until("cave placed", () -> Boolean.TRUE.equals(onServer(() -> { var s = City.get(sp().server).wastes.site(SITE); return s != null && s.placed && !Builder.busy(); })), 120);
+        tpR(() -> { var s = city().wastes.site(SITE); return v(s.x + 0.5, s.y + 1.2, s.z + 9.5); }, 180, 5);
+        pause(3);
+        run("cave cam", () -> { var s = city().wastes.site(SITE); pose(v(s.x + 4.5, s.y + 4.5, s.z + 4), v(s.x - 3, s.y + 1.5, s.z - 3)); });
+        pause(7);
+        free();
+        // --- огни второго города
+        cmd("time set 17000");
+        cap("Пустошь", "Огни на горизонте", "Далеко от города ночью на северо-востоке видно зарево. Там, во льдах, горит чужой генератор…");
+        tpR(() -> G(40, 1, -320), 165, -2);
+        pause(8);
+        // --- караван и метеостанция
+        cmd("time set 6000");
+        cap("Город", "Караван Гильдии", "Раз в несколько дней на площадь приходит караван с ламами. Торговец меняет уголь, железо, хлеб, кожу и шерсть на теплоталоны.");
+        cmd("city caravan come");
+        tpR(() -> G(Math.cos(0.8) * 30, 1, Math.sin(0.8) * 30), (float) Math.toDegrees(Math.atan2(Math.cos(0.8), -Math.sin(0.8))), 10);
+        until("trader", () -> first(com.frostcity.people.Citizen.TRADER) != null, 30);
+        look(com.frostcity.people.Citizen.TRADER, 5);
+        pause(6);
+        free();
+        order("trade", () -> com.frostcity.city.Wilds.trade(City.get(sp().server), sp(), -1));
+        run("tab2", com.frostcity.client.Tablet::open);
+        pause(5);
+        closeScreen();
+        cap("Город", "Метеостанция", "Поставь метеостанцию в городе — на панели появится прогноз бурь по барометру.");
+        order("station", () -> { var l = sp().serverLevel(); BlockPos b = sp().blockPosition().offset(2, 0, 2); l.setBlock(b, com.frostcity.Reg.STATION.get().defaultBlockState(), 3); City c = City.get(sp().server); c.stations.add(b.asLong()); B1 = b; });
+        pause(2);
+        run("st cam", () -> airPose(Vec3.atBottomCenterOf(B1), 3));
+        pause(6);
+        free();
         run("end", () -> mark("END_SCRIPT"));
     }
 }

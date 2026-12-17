@@ -64,5 +64,12 @@
  "effect.frostcity.wet": "Soaked",
  "effect.frostcity.snow_glare": "Snow glare",
  "effect.frostcity.frost_fingers": "Frostbitten fingers",
- "effect.frostcity.chill_fever": "Chill fever"
+ "effect.frostcity.chill_fever": "Chill fever",
+ "block.frostcity.frozen_crate": "Frozen crate",
+ "block.frostcity.weather_station": "Weather station",
+ "block.frostcity.cable_pylon": "Cable car pylon",
+ "item.frostcity.sled": "Sled",
+ "item.frostcity.steel_cable": "Steel cable",
+ "entity.frostcity.sled": "Sled",
+ "entity.frostcity.zipcar": "Cable car"
 }

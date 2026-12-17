@@ -243,3 +243,12 @@ if __name__ == "__main__":
     survival.blocks()
     survival.effect_icons()
     survival.data()
+
+    # Пустошь
+    import wild
+    wild.sled_texture()
+    wild.glow_texture()
+    wild.icons()
+    wild.block_textures()
+    wild.models()
+    wild.data()

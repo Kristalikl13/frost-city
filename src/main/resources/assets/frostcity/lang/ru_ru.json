@@ -64,5 +64,12 @@
  "effect.frostcity.wet": "Промок",
  "effect.frostcity.snow_glare": "Снежная слепота",
  "effect.frostcity.frost_fingers": "Отмороженные пальцы",
- "effect.frostcity.chill_fever": "Простуда"
+ "effect.frostcity.chill_fever": "Простуда",
+ "block.frostcity.frozen_crate": "Вмёрзший ящик",
+ "block.frostcity.weather_station": "Метеостанция",
+ "block.frostcity.cable_pylon": "Опора канатной дороги",
+ "item.frostcity.sled": "Нарты",
+ "item.frostcity.steel_cable": "Стальной трос",
+ "entity.frostcity.sled": "Нарты",
+ "entity.frostcity.zipcar": "Люлька"
 }

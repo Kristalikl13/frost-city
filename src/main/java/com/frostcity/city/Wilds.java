@@ -83,16 +83,21 @@ public final class Wilds {
     // ------------------------------------------------------------------ 41: находки под снегом
     static void finds(ServerLevel l, City c, ServerPlayer p) {
         if (R.nextFloat() > 0.025F) return;
-        if (p.getPersistentData().getLong("fc_find") > System.currentTimeMillis()) return;
+        find(l, p);
+    }
+
+    public static BlockPos find(ServerLevel l, ServerPlayer p) {
+        if (p.getPersistentData().getLong("fc_find") > System.currentTimeMillis()) return null;
         double a = R.nextDouble() * Math.PI * 2, r = 18 + R.nextDouble() * 22;
         int x = (int) (p.getX() + Math.cos(a) * r), z = (int) (p.getZ() + Math.sin(a) * r);
-        if (!l.hasChunk(x >> 4, z >> 4)) return;
+        if (!l.hasChunk(x >> 4, z >> 4)) return null;
         int y = l.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x, z);
         BlockPos at = new BlockPos(x, y, z);
-        if (!l.getBlockState(at.below()).isFaceSturdy(l, at.below(), net.minecraft.core.Direction.UP) && !l.getBlockState(at).is(net.minecraft.world.level.block.Blocks.SNOW)) return;
+        if (!l.getBlockState(at.below()).isFaceSturdy(l, at.below(), net.minecraft.core.Direction.UP) && !l.getBlockState(at).is(net.minecraft.world.level.block.Blocks.SNOW)) return null;
         l.setBlock(at, Reg.FROZEN_CRATE.get().defaultBlockState(), 3);
         p.getPersistentData().putLong("fc_find", System.currentTimeMillis() + 4 * 60_000L);
         p.displayClientMessage(Component.literal("Что-то торчит из-под снега неподалёку…").withStyle(ChatFormatting.AQUA), true);
+        return at;
     }
 
     public static List<ItemStack> findLoot(RandomSource r) {
@@ -116,7 +121,11 @@ public final class Wilds {
         float chance = (night ? 0.012F : 0.002F) + storm * 0.006F;
         if (R.nextFloat() > chance) return;
         if (!l.getEntitiesOfClass(Mob.class, p.getBoundingBox().inflate(48), e -> e.getTags().contains(TAG)).isEmpty()) return;
-        boolean bear = R.nextFloat() < 0.25F;
+        pack(l, p, R.nextFloat() < 0.25F);
+    }
+
+    /** Стая волков или медведь рядом с игроком (и для съёмки). */
+    public static void pack(ServerLevel l, ServerPlayer p, boolean bear) {
         int n = bear ? 1 : 3 + R.nextInt(3);
         double a = R.nextDouble() * Math.PI * 2;
         for (int i = 0; i < n; i++) {
