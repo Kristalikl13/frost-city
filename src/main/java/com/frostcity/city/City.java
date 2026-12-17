@@ -444,7 +444,8 @@ public final class City extends SavedData {
         java.util.Arrays.fill(rate, 0);
         Law.Effects e = soc.effects();
         double sick = trouble[3] / 100.0;
-        workforce = pop * 0.55 * (1 - 0.3 * sick) * e.workMul * (soc.tension > 80 ? 0.9 : 1);
+        workforce = pop * 0.55 * (1 - 0.3 * sick) * e.workMul * (soc.tension > 80 ? 0.9 : 1)
+                * (1 - 0.05 * com.frostcity.people.People.protests() + 0.03 * com.frostcity.people.People.rallies());
         workNeed = 0;
         heatDemand = 0;
         shelter = 0;

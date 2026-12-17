@@ -27,6 +27,11 @@ public final class ClientSetup {
         @SubscribeEvent
         public static void overlays(RegisterGuiOverlaysEvent e) { e.registerAboveAll("city_hud", CityHud::render); }
 
+        @net.minecraftforge.eventbus.api.SubscribeEvent
+        public static void renderers(net.minecraftforge.client.event.EntityRenderersEvent.RegisterRenderers e) {
+            e.registerEntityRenderer(com.frostcity.Reg.CITIZEN.get(), CitizenRenderer::new);
+        }
+
         @SubscribeEvent
         public static void keys(RegisterKeyMappingsEvent e) { e.register(MAP_KEY); e.register(HUD_KEY); e.register(COUNCIL_KEY); e.register(IDEAS_KEY); e.register(WASTES_KEY); e.register(TABLET_KEY); }
     }

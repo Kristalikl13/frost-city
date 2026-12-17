@@ -46,6 +46,7 @@ public final class Events {
             c.tick(l);
             com.frostcity.weather.Weather.tick(l, c);
             Scouts.tick(e.getServer(), c);
+            if (ticks % 40 == 0) com.frostcity.people.People.tick(l, c);
             if (ticks % 1200 == 0) for (ServerPlayer pl : e.getServer().getPlayerList().getPlayers()) c.stat(pl.getUUID(), City.ST_MIN, 1);
             for (ServerPlayer p : e.getServer().getPlayerList().getPlayers()) {
                 float feel = Body.update(p, c);

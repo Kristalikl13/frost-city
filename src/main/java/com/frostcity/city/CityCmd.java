@@ -113,6 +113,11 @@ public final class CityCmd {
                             city.setDirty();
                             return 1;
                         })))
+                .then(Commands.literal("protest")
+                        .then(Commands.literal("hear").then(Commands.argument("f", StringArgumentType.word()).executes(c -> protest(c, true))))
+                        .then(Commands.literal("disperse").then(Commands.argument("f", StringArgumentType.word()).executes(c -> protest(c, false))))
+                        .then(Commands.literal("start").requires(s -> s.hasPermission(2)).then(Commands.argument("f", StringArgumentType.word()).then(Commands.argument("kind", IntegerArgumentType.integer(1, 2))
+                                .executes(c -> { City city = City.get(c.getSource().getServer()); Faction f = fac(c); if (f != null) { com.frostcity.people.People.EVENT.remove(f); com.frostcity.people.People.forceStart(c.getSource().getLevel(), city, f, IntegerArgumentType.getInteger(c, "kind")); } return 1; })))))
                 .then(Commands.literal("guide").executes(c -> { Guide.give(c.getSource().getPlayerOrException()); return 1; }))
                 .then(Commands.literal("scout")
                         .then(Commands.literal("accept").executes(c -> { Scouts.accept(City.get(c.getSource().getServer()), c.getSource().getPlayerOrException()); return 1; }))
@@ -278,6 +283,18 @@ public final class CityCmd {
         for (int i = 0; i < 5; i++) s.append(City.TROUBLE[i]).append(' ').append(Math.round(city.trouble[i])).append("%  ");
         String out = s.toString();
         c.getSource().sendSuccess(() -> Component.literal(out), false);
+        return 1;
+    }
+
+    static Faction fac(com.mojang.brigadier.context.CommandContext<net.minecraft.commands.CommandSourceStack> c) {
+        String n = StringArgumentType.getString(c, "f");
+        for (Faction f : Faction.values()) if (f.name().equalsIgnoreCase(n) || f.ru.equalsIgnoreCase(n)) return f;
+        return null;
+    }
+
+    static int protest(com.mojang.brigadier.context.CommandContext<net.minecraft.commands.CommandSourceStack> c, boolean hear) throws com.mojang.brigadier.exceptions.CommandSyntaxException {
+        Faction f = fac(c);
+        if (f != null) com.frostcity.people.People.answer(City.get(c.getSource().getServer()), c.getSource().getPlayerOrException(), f, hear);
         return 1;
     }
 }

@@ -25,6 +25,10 @@ public final class Reg {
     public static final DeferredRegister<net.minecraft.world.effect.MobEffect> EFFECTS = DeferredRegister.create(ForgeRegistries.MOB_EFFECTS, FrostCity.MODID);
     public static final DeferredRegister<net.minecraft.core.particles.ParticleType<?>> PARTICLES = DeferredRegister.create(ForgeRegistries.PARTICLE_TYPES, FrostCity.MODID);
     public static final DeferredRegister<net.minecraft.sounds.SoundEvent> SOUNDS = DeferredRegister.create(ForgeRegistries.SOUND_EVENTS, FrostCity.MODID);
+    public static final DeferredRegister<net.minecraft.world.entity.EntityType<?>> ENTITIES = DeferredRegister.create(ForgeRegistries.ENTITY_TYPES, FrostCity.MODID);
+    public static final RegistryObject<net.minecraft.world.entity.EntityType<com.frostcity.people.Citizen>> CITIZEN = ENTITIES.register("citizen",
+            () -> net.minecraft.world.entity.EntityType.Builder.of(com.frostcity.people.Citizen::new, net.minecraft.world.entity.MobCategory.MISC)
+                    .sized(0.6F, 1.8F).clientTrackingRange(10).build("frostcity:citizen"));
     public static final DeferredRegister<CreativeModeTab> TABS = DeferredRegister.create(Registries.CREATIVE_MODE_TAB, FrostCity.MODID);
 
     /** Вековой лёд: снять можно только ледоломом города. */

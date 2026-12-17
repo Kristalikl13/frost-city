@@ -36,5 +36,6 @@
  "block.frostcity.corrugated_iron": "Профнастил",
  "block.frostcity.corrugated_stairs": "Ступени из профнастила",
  "block.frostcity.corrugated_slab": "Плита из профнастила",
- "block.frostcity.soot_brick_stairs": "Ступени из закопчённого кирпича"
+ "block.frostcity.soot_brick_stairs": "Ступени из закопчённого кирпича",
+ "entity.frostcity.citizen": "Горожанин"
 }

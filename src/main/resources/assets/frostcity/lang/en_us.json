@@ -36,5 +36,6 @@
  "block.frostcity.corrugated_iron": "Corrugated Iron",
  "block.frostcity.corrugated_stairs": "Corrugated Iron Stairs",
  "block.frostcity.corrugated_slab": "Corrugated Iron Slab",
- "block.frostcity.soot_brick_stairs": "Sooty Brick Stairs"
+ "block.frostcity.soot_brick_stairs": "Sooty Brick Stairs",
+ "entity.frostcity.citizen": "Citizen"
 }

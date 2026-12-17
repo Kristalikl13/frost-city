@@ -274,6 +274,8 @@ public final class Net {
         public String proposer = "";
         public long msLeft, nextSession, electionLeft;
         public boolean canAct, election;
+        /** Протест (1) / митинг (2) фракции. */
+        public final int[] event = new int[8];
         public final boolean[] bribed = new boolean[8];
         public final List<String[]> candidates = new ArrayList<>();   // uuid, имя, голоса
         public String myBallot = "";
@@ -298,6 +300,7 @@ public final class Net {
             b.writeVarInt(session); b.writeVarInt(yes); b.writeVarInt(no); b.writeVarInt(und); b.writeVarInt(people); b.writeVarInt(myVote); b.writeVarInt(myFaction);
             b.writeUtf(proposer); b.writeLong(msLeft); b.writeLong(nextSession); b.writeLong(electionLeft);
             b.writeBoolean(canAct); b.writeBoolean(election);
+            for (int i = 0; i < 8; i++) b.writeByte(event[i]);
             b.writeVarInt(candidates.size()); for (String[] c : candidates) { b.writeUtf(c[0]); b.writeUtf(c[1]); b.writeUtf(c[2]); }
             b.writeUtf(myBallot);
         }
@@ -318,6 +321,7 @@ public final class Net {
             d.session = b.readVarInt(); d.yes = b.readVarInt(); d.no = b.readVarInt(); d.und = b.readVarInt(); d.people = b.readVarInt(); d.myVote = b.readVarInt(); d.myFaction = b.readVarInt();
             d.proposer = b.readUtf(); d.msLeft = b.readLong(); d.nextSession = b.readLong(); d.electionLeft = b.readLong();
             d.canAct = b.readBoolean(); d.election = b.readBoolean();
+            for (int i = 0; i < 8; i++) d.event[i] = b.readByte();
             n = b.readVarInt(); for (int i = 0; i < n; i++) d.candidates.add(new String[]{b.readUtf(), b.readUtf(), b.readUtf()});
             d.myBallot = b.readUtf();
             return d;
@@ -365,6 +369,7 @@ public final class Net {
         d.dilemma = c.story.dilemma;
         d.dilemmaLeft = Math.max(0, c.story.dilemmaEnd - now);
         for (var f : com.frostcity.city.Faction.values()) d.leaders[f.ordinal()] = c.quarters.leader.containsKey(f) ? c.quarters.leaderName(c, f) : "";
+        for (var f : com.frostcity.city.Faction.values()) d.event[f.ordinal()] = com.frostcity.people.People.state(f);
         if (mf != null) {
             d.iAmLeader = p.getUUID().equals(c.quarters.leader.get(mf));
             d.gatesOpen = c.quarters.open.getOrDefault(mf, false);

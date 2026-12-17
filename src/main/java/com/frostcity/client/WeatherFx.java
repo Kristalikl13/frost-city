@@ -145,7 +145,9 @@ public final class WeatherFx {
         var h = ClientState.hud;
         float temp = h == null ? -20 : h.temp;
         if (temp > 2) return;
-        for (AbstractClientPlayer p : l.players()) {
+        java.util.List<net.minecraft.world.entity.LivingEntity> who = new java.util.ArrayList<>(l.players());
+        who.addAll(l.getEntitiesOfClass(com.frostcity.people.Citizen.class, mc.player.getBoundingBox().inflate(24)));
+        for (net.minecraft.world.entity.LivingEntity p : who) {
             if (p.distanceToSqr(mc.player) > 32 * 32 || p.isInvisible() || p.isUnderWater()) continue;
             boolean me = p == mc.player;
             int period = p.isSprinting() ? 22 : 46;

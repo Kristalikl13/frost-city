@@ -178,6 +178,8 @@ public class CouncilScreen extends Screen {
             Ui.small(g, font, d.seats[i] + " мест · " + d.members[i] + " игр." + (d.leaders[i].isEmpty() ? "" : " · глава " + d.leaders[i]), lx + 27, y + 10, Ui.DIM, 0.52F);
             Ui.bar(g, lx + 27, y + 18, colW() - 90, 3, d.trust[i] / 100F, d.trust[i] < 30 ? 0xD84A36 : 0x5EB06A);
             if (d.promise[i]) Ui.small(g, font, "ждёт обещанного", lx + colW() - 60, y + 17, 0xFFFFB070, 0.45F);
+            if (d.event[i] == 1) { g.fill(lx + colW() - 52, y + 2, lx + colW() - 10, y + 10, 0xFFB0301E); Ui.small(g, font, "ПРОТЕСТ", lx + colW() - 49, y + 3.5F, 0xFFFFFFFF, 0.55F); }
+            if (d.event[i] == 2) { g.fill(lx + colW() - 52, y + 2, lx + colW() - 10, y + 10, 0xFF3C8A40); Ui.small(g, font, "МИТИНГ", lx + colW() - 48, y + 3.5F, 0xFFFFFFFF, 0.55F); }
             if (mx >= lx && mx < lx + colW() - 56 && my >= y && my < y + 24)
                 g.renderTooltip(font, font.split(Component.literal(f.about + "\n" + f.axesText() + "\nДоверие " + Math.round(d.trust[i]) + "%"), 200), mx, my);
             y += 28 + (d.session >= 0 && d.canAct && !d.bribed[i] ? 12 : 0);
