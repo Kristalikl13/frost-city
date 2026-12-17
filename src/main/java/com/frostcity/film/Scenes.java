@@ -23,6 +23,7 @@ final class Scenes {
             case "pack6" -> pack6();
             case "pack7" -> pack7();
             case "pack8" -> pack8();
+            case "pack9" -> pack9();
             default -> pack1();
         }
     }
@@ -861,5 +862,101 @@ final class Scenes {
         keys(false, false, false, false);
         cam(net.minecraft.client.CameraType.FIRST_PERSON);
         cmd("city opsbypass true");
+    }
+
+    // ================================================================== живой город
+    static int[] T_F = {1, 0};
+
+    static net.minecraft.world.entity.Entity nearestCitizen() {
+        return onServer(() -> {
+            var l = sp().serverLevel();
+            var list = l.getEntities(com.frostcity.Reg.CITIZEN.get(), sp().getBoundingBox().inflate(40), e -> e.role() == com.frostcity.people.Citizen.WALKER);
+            net.minecraft.world.entity.Entity best = null;
+            for (var e : list) if (best == null || e.distanceToSqr(sp()) < best.distanceToSqr(sp())) best = e;
+            return best;
+        });
+    }
+
+    static void pack9() {
+        mode("creative");
+        tough();
+        cmd("time set 5000", "weather clear", "gamerule doDaylightCycle false", "city budget 60000");
+        until("prep", () -> Boolean.TRUE.equals(onServer(() -> City.get(sp().server).founded && !Builder.busy())), 240);
+        run("no intro", () -> { if (mc().screen != null) mc().setScreen(null); });
+        run("center", () -> { City c = city(); if (c != null) C = c.center; mark("CENTER " + C); });
+        order("steward", () -> { City c = City.get(sp().server); c.steward = sp().getUUID(); c.pop = Math.max(c.pop, 7000); });
+        run("main", () -> { slow(); mark("MAIN_START|" + Film.SLOW); });
+        hud(true);
+        // --- горожане
+        run("tp street", () -> {
+            Vec3 a = tileC(0, 0, 0);
+            double x = a.x + 21, z = a.z + 2;
+            mark("HIDE_START");
+            mc().player.connection.sendCommand(String.format(java.util.Locale.ROOT, "tp @s %.1f %d %.1f 90 15", x, srvGround((int) x, (int) z), z));
+        });
+        pause(12);
+        run("unhide", () -> mark("HIDE_END"));
+        cap("Живой город", "Горожане на улицах", "Сколько людей на улицах — зависит от населения. Ночью и в бурю их меньше, в Белую мглу улицы пустеют. У всех пар изо рта.");
+        cam(net.minecraft.client.CameraType.THIRD_PERSON_BACK);
+        pause(4);
+        cam(net.minecraft.client.CameraType.FIRST_PERSON);
+        run("look citizens", () -> { var e = nearestCitizen(); if (e != null) pose(e.position().add(4, 2.5, 4), e.position().add(0, 1.2, 0)); });
+        pause(8);
+        free();
+        cap("Живой город", "Можно поговорить", "ПКМ по горожанину — он скажет, чем живёт город: холод, пайки, болезни, бури, политика.");
+        run("talk", () -> { var e = nearestCitizen(); if (e != null) { pose(e.position().add(1.6, 1.7, 1.6), e.position().add(0, 1.5, 0)); onServer(() -> { sp().displayClientMessage(net.minecraft.network.chat.Component.literal("Горожанин: «" + com.frostcity.people.People.say(City.get(sp().server), (com.frostcity.people.Citizen) e) + "»"), true); return true; }); } });
+        pause(6);
+        free();
+        // --- постройки района
+        cmd("city speed 2500");
+        order("district", () -> {
+            City c = City.get(sp().server);
+            for (City.Tile t : c.tiles.values()) {
+                City.District d = c.districtOf(t);
+                if (t.state == City.TState.BUILT && t.hub == null && d != null && d.type == DType.FOOD) { T_F = new int[]{t.q, t.r}; break; }
+            }
+        });
+        cap("Районы", "Постройки внутри районов", "Как во Frostpunk 2: район можно специализировать. Слотов — по числу его клеток. У построек есть фракции, которым они по душе.");
+        run("map", ClientState::openMap);
+        pause(3);
+        run("sel", () -> { if (mc().screen instanceof MapScreen s) s.select(T_F[0], T_F[1]); });
+        pause(3);
+        run("bscreen", () -> { var m = ClientState.map; if (m != null) for (var t : m.tiles) if (t.q == T_F[0] && t.r == T_F[1]) mc().setScreen(new com.frostcity.client.BuildingsScreen(mc().screen, t)); });
+        pause(6);
+        order("order hot", () -> { City c = City.get(sp().server); c.addBuilding(sp(), c.tile(T_F[0], T_F[1]), com.frostcity.city.Building.HOTHOUSE); });
+        run("refresh", () -> Net.CH.sendToServer(new Net.MapReq()));
+        pause(4);
+        until("hot built", () -> Boolean.TRUE.equals(onServer(() -> { City c = City.get(sp().server); var d = c.districtOf(c.tile(T_F[0], T_F[1])); return d != null && d.buildings.contains("HOTHOUSE"); })), 60);
+        run("refresh2", () -> Net.CH.sendToServer(new Net.MapReq()));
+        cmd("city speed 1");
+        cap("Районы", "Теплица готова", "Еды в районе +40%, но тепла нужно больше. Инженеры довольны, Очаг ворчит. Название постройки — на табличке района.");
+        pause(6);
+        closeScreen();
+        closeScreen();
+        // --- протест
+        cap("Фракции", "Протест", "Доверие фракции упало ниже 30 — её люди выходят на площадь у генератора с флагами. Напряжение растёт, часть рабочих бросает смены.");
+        cmd("city protest start hearth 1");
+        run("tp plaza", () -> {
+            Vec3 a = tileC(0, 0, 0);
+            mark("HIDE_START");
+            mc().player.connection.sendCommand(String.format(java.util.Locale.ROOT, "tp @s %.1f %d %.1f 0 10", a.x + 8, srvGround((int) a.x + 8, (int) a.z + 30) + 6, a.z + 30));
+        });
+        pause(10);
+        run("unhide", () -> mark("HIDE_END"));
+        orbit(() -> tileC(0, 0, 0).add(Math.cos(com.frostcity.city.Faction.HEARTH.ordinal() * Math.PI / 4) * 17, 2, Math.sin(com.frostcity.city.Faction.HEARTH.ordinal() * Math.PI / 4) * 17), 12, 6, 0, 120, 12);
+        cap("Фракции", "Ответ распорядителя", "В планшет приходит: «Выслушать» (40 теплоталонов, доверие +10) или «Разогнать» (протест кончится, но доверие −12 и напряжение выше).");
+        run("tab", com.frostcity.client.Tablet::open);
+        pause(6);
+        run("council", () -> { closeScreen(); ClientState.openCouncil(); });
+        pause(6);
+        closeScreen();
+        cmd("city protest hear hearth");
+        pause(3);
+        cap("Фракции", "Митинг", "Когда фракция довольна (доверие выше 82), её люди выходят поддержать распорядителя: напряжение ниже, работают охотнее.");
+        cmd("city protest start wardens 2");
+        pause(10);
+        orbit(() -> tileC(0, 0, 0).add(Math.cos(com.frostcity.city.Faction.WARDENS.ordinal() * Math.PI / 4) * 17, 2, Math.sin(com.frostcity.city.Faction.WARDENS.ordinal() * Math.PI / 4) * 17), 11, 5, 200, 320, 11);
+        free();
+        run("end", () -> mark("END_SCRIPT"));
     }
 }
