@@ -22,3 +22,17 @@ description='''Градостроитель выживания в вечной �
     versionRange="[1.20.1,1.20.2)"
     ordering="NONE"
     side="BOTH"
+
+[[dependencies.frostcity]]
+    modId="playeranimator"
+    mandatory=true
+    versionRange="[1.0.2-rc1,)"
+    ordering="NONE"
+    side="CLIENT"
+
+[[dependencies.frostcity]]
+    modId="bendylib"
+    mandatory=true
+    versionRange="[4.0.0,)"
+    ordering="NONE"
+    side="CLIENT"

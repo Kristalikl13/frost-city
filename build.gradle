@@ -30,8 +30,16 @@ minecraft {
 }
 
 
+repositories {
+    maven { url 'https://maven.kosmx.dev/' }
+    maven { url 'https://api.modrinth.com/maven' ; content { includeGroup 'maven.modrinth' } }
+}
+
 dependencies {
     minecraft "net.minecraftforge:forge:${minecraft_version}-${forge_version}"
+    // живые анимации игрока; тот же playerAnimator использует Emotecraft, bendy-lib сгибает локти и колени
+    implementation fg.deobf("dev.kosmx.player-anim:player-animation-lib-forge:1.0.2-rc1+1.20")
+    implementation fg.deobf("io.github.kosmx.bendy-lib:bendy-lib-forge:4.0.0")
 }
 
 tasks.withType(JavaCompile).configureEach { options.encoding = 'UTF-8' }
