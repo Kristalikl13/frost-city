@@ -45,7 +45,7 @@ public final class Events {
         if (ticks % 20 == 0) {
             c.tick(l);
             com.frostcity.weather.Weather.tick(l, c);
-            Scouts.tick(e.getServer(), c);
+            if (c.season.live()) Scouts.tick(e.getServer(), c);
             if (ticks % 40 == 0) com.frostcity.people.People.tick(l, c);
             if (ticks % 1200 == 0) for (ServerPlayer pl : e.getServer().getPlayerList().getPlayers()) c.stat(pl.getUUID(), City.ST_MIN, 1);
             for (ServerPlayer p : e.getServer().getPlayerList().getPlayers()) {
@@ -53,6 +53,7 @@ public final class Events {
                 if (ticks % 40 == 0) {
                     Net.Hud h = Net.Hud.of(c, feel, Body.body(p));
                     h.scout = Scouts.line(c, p);
+                    h.online = e.getServer().getPlayerCount();
                     h.targets = Scouts.targets(c, p).stream().mapToLong(b -> b.asLong()).toArray();
                     Net.CH.send(PacketDistributor.PLAYER.with(() -> p), h);
                 }
@@ -89,10 +90,9 @@ public final class Events {
         City c = City.get(p.server);
         Notes.replay(p);
         c.soc.names.put(p.getUUID(), p.getGameProfile().getName());
-        if (!c.founded || p.getPersistentData().getBoolean("frostcity_intro")) return;
-        p.getPersistentData().putBoolean("frostcity_intro", true);
-        Guide.give(p);
-        Net.intro(p);
+        if (!c.founded) return;
+        if (c.season.live()) c.season.welcome(p, c);
+        else if (c.season.state == Season.LOBBY) Notes.send(p, Notes.Cat.CITY, "Сезон ещё не начался. Осмотритесь в городе — когда все соберутся, администратор даст старт.", net.minecraft.ChatFormatting.AQUA);
     }
 
     @SubscribeEvent

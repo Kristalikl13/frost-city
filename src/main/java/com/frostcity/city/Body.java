@@ -76,7 +76,7 @@ public final class Body {
     public static float update(ServerPlayer p, City c) {
         float feel = feel(p, c);
         float b = body(p);
-        if (p.isCreative() || p.isSpectator() || !c.founded) b = 100;
+        if (p.isCreative() || p.isSpectator() || !c.founded || !c.season.live()) b = 100;
         else if (feel >= 5) b = Math.min(100, b + 4F);
         else if (feel < 0) b = Math.max(0, b + feel * 0.025F * RATE);
         p.getPersistentData().putFloat(KEY, b);

@@ -254,13 +254,14 @@ public class TabletScreen extends Screen {
     }
 
     // ------------------------------------------------------------------ приложения
-    static final String[] APPS = {"Карта", "Совет", "Идеи", "Пустошь", "Устав", "Панель"};
-    static final int[] APP_ICON = {Ui.I_ICE, Ui.I_COUNCIL, Ui.I_IDEA, Ui.I_COMPASS, Ui.I_STEWARD, Ui.I_THERMO};
-    static final String[] APP_KEY = {"M", "K", "J", "L", "", "H"};
+    static final String[] APPS = {"Карта", "Совет", "Идеи", "Пустошь", "Устав", "Панель", "Админ"};
+    static final int[] APP_ICON = {Ui.I_ICE, Ui.I_COUNCIL, Ui.I_IDEA, Ui.I_COMPASS, Ui.I_STEWARD, Ui.I_THERMO, Ui.I_CLOCK};
+    static final String[] APP_KEY = {"M", "K", "J", "L", "", "H", "F6"};
 
     void apps(GuiGraphics g, Font f, int cx, int cy, int cw, int mx, int my) {
         int bs = 46, gap = 10, cols = Math.max(1, (cw + gap) / (bs + gap));
-        for (int i = 0; i < APPS.length; i++) {
+        int napps = Minecraft.getInstance().player != null && Minecraft.getInstance().player.hasPermissions(2) ? APPS.length : APPS.length - 1;
+        for (int i = 0; i < napps; i++) {
             int bx = cx + (i % cols) * (bs + gap), by = cy + (i / cols) * (bs + 16);
             boolean hov = mx >= bx && mx < bx + bs && my >= by && my < by + bs;
             g.fill(bx, by, bx + bs, by + bs, hov ? 0x5036A0A0 : 0x26000000);
@@ -320,6 +321,7 @@ public class TabletScreen extends Screen {
             case 2 -> mc.setScreen(new IdeasScreen());
             case 3 -> { mc.setScreen(null); ClientState.openWastes(); }
             case 4 -> mc.player.connection.sendCommand("city guide");
+            case 6 -> { mc.setScreen(null); AdminScreen.open(); }
             default -> CityHud.shown = !CityHud.shown;
         }
     }

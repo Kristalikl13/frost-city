@@ -38,11 +38,47 @@ public final class CityHud {
         // иней на экране — по теплу тела (живые игроки)
         if (mc.player != null && !mc.player.isCreative() && !mc.player.isSpectator()) Ui.frost(g, w, h, (60 - d.body) / 60F * 1.1F);
         Tablet.hud(g, w, h);
+        season(g, mc.font, w, h, d);
         if (!shown) return;
         int y = panel(g, mc.font, w, 2, d);
         int sy = story(g, mc.font, w, y + 2, d);
         scout(g, mc.font, w, sy + 3, d);
         body(g, mc.font, w, h, d);
+    }
+
+    /** Ожидание старта, отсчёт на весь экран, пауза. */
+    static void season(GuiGraphics g, Font f, int w, int h, Net.Hud d) {
+        if (d.season == com.frostcity.city.Season.RUNNING) return;
+        long now = System.currentTimeMillis();
+        if (d.season == com.frostcity.city.Season.COUNTDOWN) {
+            long left = Math.max(0, d.countdown - (now - ClientState.hudAt));
+            int sec = (int) ((left + 999) / 1000);
+            float frac = (left % 1000) / 1000F;          // 1 → 0 за секунду
+            float k = 1 + 0.35F * frac * frac;
+            int a = (int) (255 * Math.min(1, 0.35F + frac));
+            g.fill(0, 0, w, h, ((int) (70 * (sec <= 3 ? 1.4F : 1)) << 24) | 0x05080C);
+            String s = String.valueOf(sec);
+            g.pose().pushPose();
+            g.pose().translate(w / 2F, h / 2F - 30, 0);
+            g.pose().scale(6 * k, 6 * k, 1);
+            g.drawString(f, s, -f.width(s) / 2 + 1, -3, (a << 24) | 0x201408, false);
+            g.drawString(f, s, -f.width(s) / 2, -4, (a << 24) | (sec <= 3 ? 0xFF9A3C : 0xF2C46B), false);
+            g.pose().popPose();
+            Ui.title(g, f, "СЕЗОН НАЧИНАЕТСЯ", w / 2, h / 2 + 4, 1.4F);
+            String sub = "Генератор Предела вот-вот зажгут. Все онлайн увидят старт одновременно.";
+            Ui.small(g, f, sub, w / 2F - f.width(sub) * 0.4F, h / 2F + 22, Ui.CREAM, 0.8F);
+            return;
+        }
+        String s = switch (d.season) {
+            case com.frostcity.city.Season.LOBBY -> "СЕЗОН ЕЩЁ НЕ НАЧАЛСЯ · онлайн " + d.online + " · ждём администратора";
+            case com.frostcity.city.Season.PAUSED -> "ПАУЗА · время города остановлено администратором";
+            default -> "СЕЗОН ЗАВЕРШЁН · спасибо, что держали огонь";
+        };
+        int bw = (int) (f.width(s) * 0.75F) + 24, bx = (w - bw) / 2, by = h - 92;
+        float pulse = (float) (0.5 + 0.5 * Math.sin(now / 600.0));
+        Ui.panel(g, bx, by, bw, 18);
+        g.fill(bx + 6, by + 15, bx + 6 + (int) ((bw - 12) * pulse), by + 16, 0x80F2C46B);
+        Ui.small(g, f, s, bx + 12, by + 6, d.season == com.frostcity.city.Season.LOBBY ? Ui.ICE : Ui.GOLD, 0.75F);
     }
 
     /** Верхняя панель (её же рисуют экраны). Возвращает нижний край. */

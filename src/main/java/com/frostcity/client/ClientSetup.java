@@ -20,6 +20,7 @@ public final class ClientSetup {
     public static final KeyMapping IDEAS_KEY = new KeyMapping("key.frostcity.ideas", InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_J, "key.categories.frostcity");
     public static final KeyMapping WASTES_KEY = new KeyMapping("key.frostcity.wastes", InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_L, "key.categories.frostcity");
     public static final KeyMapping TABLET_KEY = new KeyMapping("key.frostcity.tablet", InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_B, "key.categories.frostcity");
+    public static final KeyMapping ADMIN_KEY = new KeyMapping("key.frostcity.admin", InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_F6, "key.categories.frostcity");
     public static final KeyMapping HUD_KEY = new KeyMapping("key.frostcity.hud", InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_H, "key.categories.frostcity");
 
     @Mod.EventBusSubscriber(modid = FrostCity.MODID, bus = Mod.EventBusSubscriber.Bus.MOD, value = Dist.CLIENT)
@@ -33,7 +34,7 @@ public final class ClientSetup {
         }
 
         @SubscribeEvent
-        public static void keys(RegisterKeyMappingsEvent e) { e.register(MAP_KEY); e.register(HUD_KEY); e.register(COUNCIL_KEY); e.register(IDEAS_KEY); e.register(WASTES_KEY); e.register(TABLET_KEY); }
+        public static void keys(RegisterKeyMappingsEvent e) { e.register(MAP_KEY); e.register(HUD_KEY); e.register(COUNCIL_KEY); e.register(IDEAS_KEY); e.register(WASTES_KEY); e.register(TABLET_KEY); e.register(ADMIN_KEY); }
     }
 
     @Mod.EventBusSubscriber(modid = FrostCity.MODID, bus = Mod.EventBusSubscriber.Bus.FORGE, value = Dist.CLIENT)
@@ -74,6 +75,7 @@ public final class ClientSetup {
             while (WASTES_KEY.consumeClick()) if (mc.screen == null) ClientState.openWastes();
             while (HUD_KEY.consumeClick()) CityHud.shown = !CityHud.shown;
             while (TABLET_KEY.consumeClick()) if (mc.screen == null) Tablet.open();
+            while (ADMIN_KEY.consumeClick()) if (mc.screen == null && mc.player.hasPermissions(2)) AdminScreen.open();
             if (++t % 20 == 0) {
                 if (mc.screen instanceof MapScreen || mc.screen instanceof IdeasScreen) com.frostcity.net.Net.CH.sendToServer(new com.frostcity.net.Net.MapReq());
                 if (mc.screen instanceof CouncilScreen) com.frostcity.net.Net.CH.sendToServer(new com.frostcity.net.Net.CouncilReq());

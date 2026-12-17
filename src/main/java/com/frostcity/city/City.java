@@ -140,6 +140,7 @@ public final class City extends SavedData {
     /** Пустошь вокруг города и сюжет сезона. */
     public final Wastes wastes = new Wastes();
     public final Story story = new Story();
+    public final Season season = new Season();
     /** Кварталы фракций: главы, пропуска, ворота. */
     public final Quarters quarters = new Quarters();
     /** Общество: фракции, законы, Совет, выборы. */
@@ -535,6 +536,8 @@ public final class City extends SavedData {
         long dms = Math.min(60_000L, Math.max(0, now - lastMs));
         lastMs = now;
         if (!founded) return;
+        season.tick(l.getServer(), this);
+        if (!season.live()) { compute(); return; }
         double dw = dms * speed / weekMs;
         compute();
         // стройки и ледолом
@@ -701,6 +704,7 @@ public final class City extends SavedData {
         for (var e : stats.entrySet()) st.putIntArray(e.getKey().toString(), e.getValue());
         t.put("stats", st);
         t.put("story", story.save());
+        t.put("season", season.save());
         t.put("quarters", quarters.save());
         CompoundTag id = new CompoundTag();
         ideas.forEach((k, v) -> id.putInt(k.name(), v));
@@ -742,6 +746,7 @@ public final class City extends SavedData {
             c.stats.put(java.util.UUID.fromString(k), java.util.Arrays.copyOf(a, ST_N));
         } catch (Exception ignored) {}
         c.story.load(t.getCompound("story"));
+        c.season.load(t.getCompound("season"), c);
         c.quarters.load(t.getCompound("quarters"));
         CompoundTag id = t.getCompound("ideas");
         for (String k : id.getAllKeys()) try { c.ideas.put(Idea.valueOf(k), id.getInt(k)); } catch (Exception ignored) {}

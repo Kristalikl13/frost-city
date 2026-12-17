@@ -29,7 +29,9 @@ public final class ClientState {
         Net.CH.sendToServer(new Net.CouncilReq());
     }
 
-    public static void hud(Net.Hud h) { hud = h; }
+    public static long hudAt;
+
+    public static void hud(Net.Hud h) { hud = h; hudAt = System.currentTimeMillis(); }
 
     public static void intro(Net.Intro d) { Minecraft.getInstance().setScreen(new IntroScreen(d)); }
 

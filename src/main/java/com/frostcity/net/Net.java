@@ -44,10 +44,15 @@ public final class Net {
         /** Центр и радиус застроенного города: там тепло генератора, снег почти не идёт. */
         public int cityX, cityZ, cityR;
         public long[] targets = new long[0];
+        /** Сезон: состояние, остаток отсчёта, сколько людей онлайн. */
+        public int season, online;
+        public long countdown;
 
         public static Hud of(City c, float feel, float body) {
             Hud h = new Hud();
             h.founded = c.founded;
+            h.season = c.season.state;
+            h.countdown = c.season.countdownLeft();
             h.week = c.week;
             h.weekFrac = (float) c.weekFrac;
             h.msLeft = (long) ((1 - c.weekFrac) * c.weekMs / Math.max(0.0001, c.speed));
@@ -94,6 +99,7 @@ public final class Net {
             b.writeVarInt(goals.size()); for (String g : goals) b.writeUtf(g);
             b.writeUtf(scout); b.writeLongArray(targets);
             b.writeVarInt(cityX); b.writeVarInt(cityZ); b.writeVarInt(cityR);
+            b.writeVarInt(season); b.writeVarInt(online); b.writeLong(countdown);
         }
 
         static Hud read(FriendlyByteBuf b) {
@@ -109,6 +115,7 @@ public final class Net {
             int n = b.readVarInt(); for (int i = 0; i < n; i++) h.goals.add(b.readUtf());
             h.scout = b.readUtf(); h.targets = b.readLongArray();
             h.cityX = b.readVarInt(); h.cityZ = b.readVarInt(); h.cityR = b.readVarInt();
+            h.season = b.readVarInt(); h.online = b.readVarInt(); h.countdown = b.readLong();
             return h;
         }
 
@@ -711,6 +718,79 @@ public final class Net {
         }
     }
 
+    // ------------------------------------------------------------------ админ-панель сезона
+    public static final int AD_OPEN = 0, AD_START = 1, AD_CANCEL = 2, AD_PAUSE = 3, AD_RESUME = 4, AD_END = 5, AD_LOBBY = 6,
+            AD_SPEED = 7, AD_NEXTWEEK = 8, AD_CHAPTER = 9, AD_STORM = 10, AD_TEMP = 11, AD_PROTEST = 12, AD_RALLY = 13,
+            AD_GATHER = 14, AD_TPALL = 15, AD_INTRO = 16, AD_OPSBYPASS = 17, AD_REFRESH = 18, AD_WEEKLEN = 19;
+
+    public record AdminAct(int act, int arg) {
+        void write(FriendlyByteBuf b) { b.writeVarInt(act); b.writeVarInt(arg); }
+
+        static AdminAct read(FriendlyByteBuf b) { return new AdminAct(b.readVarInt(), b.readVarInt()); }
+
+        void handle(Supplier<NetworkEvent.Context> c) {
+            ServerPlayer p = c.get().getSender();
+            c.get().enqueueWork(() -> {
+                if (p == null || !p.hasPermissions(2)) return;
+                com.frostcity.city.Admin.act(p, act, arg);
+                AdminData d = AdminData.of(com.frostcity.city.City.get(p.server), p.server);
+                d.open = act == AD_OPEN;
+                CH.send(PacketDistributor.PLAYER.with(() -> p), d);
+            });
+            c.get().setPacketHandled(true);
+        }
+    }
+
+    public static final class AdminData {
+        public boolean open, gather, opsBypass, founded;
+        public int state, week, chapter, storm, temp, pop;
+        public long countdown, startedAt, weekMs;
+        public double speed;
+        public String chapterName = "", steward = "";
+        public List<String> players = new ArrayList<>();
+
+        public static AdminData of(com.frostcity.city.City c, net.minecraft.server.MinecraftServer s) {
+            AdminData d = new AdminData();
+            d.founded = c.founded;
+            d.state = c.season.state; d.countdown = c.season.countdownLeft(); d.startedAt = c.season.startedAt; d.gather = c.season.gather;
+            d.opsBypass = com.frostcity.city.Quarters.OPS_BYPASS;
+            d.week = c.week; d.chapter = c.story.chapter; d.storm = c.story.stormLevel; d.temp = (int) Math.round(c.temperature()); d.pop = (int) c.pop;
+            d.weekMs = c.weekMs; d.speed = c.speed;
+            String[] ch = com.frostcity.city.Story.CHAPTERS[Math.min(c.story.chapter, com.frostcity.city.Story.CHAPTERS.length - 1)];
+            d.chapterName = ch[0] + ": " + ch[1];
+            d.steward = c.stewardName == null ? "" : c.stewardName;
+            for (ServerPlayer pl : s.getPlayerList().getPlayers()) {
+                var f = c.soc.member.get(pl.getUUID());
+                String role = c.steward != null && c.steward.equals(pl.getUUID()) ? "распорядитель" : pl.hasPermissions(2) ? "админ" : "";
+                d.players.add(pl.getGameProfile().getName() + "|" + (f == null ? "" : f.ru) + "|" + role + "|" + (pl.getPersistentData().getLong("frostcity_season") == c.season.id && c.season.id != 0 ? 1 : 0));
+            }
+            return d;
+        }
+
+        void write(FriendlyByteBuf b) {
+            b.writeBoolean(open); b.writeBoolean(gather); b.writeBoolean(opsBypass); b.writeBoolean(founded);
+            b.writeVarInt(state); b.writeVarInt(week); b.writeVarInt(chapter); b.writeVarInt(storm); b.writeVarInt(temp); b.writeVarInt(pop);
+            b.writeLong(countdown); b.writeLong(startedAt); b.writeLong(weekMs); b.writeDouble(speed);
+            b.writeUtf(chapterName); b.writeUtf(steward);
+            b.writeVarInt(players.size()); for (String s : players) b.writeUtf(s);
+        }
+
+        static AdminData read(FriendlyByteBuf b) {
+            AdminData d = new AdminData();
+            d.open = b.readBoolean(); d.gather = b.readBoolean(); d.opsBypass = b.readBoolean(); d.founded = b.readBoolean();
+            d.state = b.readVarInt(); d.week = b.readVarInt(); d.chapter = b.readVarInt(); d.storm = b.readVarInt(); d.temp = b.readVarInt(); d.pop = b.readVarInt();
+            d.countdown = b.readLong(); d.startedAt = b.readLong(); d.weekMs = b.readLong(); d.speed = b.readDouble();
+            d.chapterName = b.readUtf(); d.steward = b.readUtf();
+            int n = b.readVarInt(); for (int i = 0; i < n; i++) d.players.add(b.readUtf());
+            return d;
+        }
+
+        void handle(Supplier<NetworkEvent.Context> c) {
+            c.get().enqueueWork(() -> DistExecutor.unsafeRunWhenOn(Dist.CLIENT, () -> () -> com.frostcity.client.AdminScreen.data(this)));
+            c.get().setPacketHandled(true);
+        }
+    }
+
     public static void init() {
         int i = 0;
         CH.registerMessage(i++, Hud.class, Hud::write, Hud::read, Hud::handle, Optional.of(NetworkDirection.PLAY_TO_CLIENT));
@@ -727,6 +807,8 @@ public final class Net {
         CH.registerMessage(i++, NoteMsg.class, NoteMsg::write, NoteMsg::read, NoteMsg::handle, Optional.of(NetworkDirection.PLAY_TO_CLIENT));
         CH.registerMessage(i++, TabReq.class, TabReq::write, TabReq::read, TabReq::handle, Optional.of(NetworkDirection.PLAY_TO_SERVER));
         CH.registerMessage(i++, TabData.class, TabData::write, TabData::read, TabData::handle, Optional.of(NetworkDirection.PLAY_TO_CLIENT));
+        CH.registerMessage(i++, AdminAct.class, AdminAct::write, AdminAct::read, AdminAct::handle, Optional.of(NetworkDirection.PLAY_TO_SERVER));
+        CH.registerMessage(i++, AdminData.class, AdminData::write, AdminData::read, AdminData::handle, Optional.of(NetworkDirection.PLAY_TO_CLIENT));
     }
 
     static { Hex.CELL.size(); }
