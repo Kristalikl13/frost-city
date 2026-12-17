@@ -28,7 +28,9 @@ public final class Arch {
     public static class Chimney extends Block {
         public static final BooleanProperty TOP = BooleanProperty.create("top");
         final boolean big;
-        static final VoxelShape SMALL = Block.box(3, 0, 3, 13, 16, 13), BIG = Block.box(0, 0, 0, 16, 16, 16);
+        static final VoxelShape SMALL = Block.box(3, 0, 3, 13, 16, 13),
+                // большая труба — почти три блока в ширину: твёрдая по всему кругу (восьмигранник из двух брусков)
+                BIG = Shapes.or(Block.box(-10, 0, -3, 26, 16, 19), Block.box(-3, 0, -10, 19, 16, 26), Block.box(-7, 0, -7, 23, 16, 23));
 
         public Chimney(Properties p, boolean big) {
             super(p);

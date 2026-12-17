@@ -809,6 +809,57 @@ final class Scenes {
         cap("Город", "Днём", "");
         orbit(() -> tileC(0, 0, 0), 45, 30, 140, 260, 12);
         free();
+        quarterWalk();
         run("end", () -> mark("END_SCRIPT"));
+    }
+
+    /** Кварталы: игрок сам идёт с улицы в чужой квартал — его останавливает и выталкивает. */
+    static void quarterWalk() {
+        cmd("city opsbypass false", "city speed 2500");
+        order("no steward", () -> { City c = City.get(sp().server); c.steward = null; c.soc.join(c, sp(), com.frostcity.city.Faction.HEARTH); });
+        order("q prep", () -> {
+            City c = City.get(sp().server);
+            int[] a = pickIce(c, false);
+            if (a != null) T_Q = a;
+            c.frostbreak(sp(), c.tile(T_Q[0], T_Q[1]));
+        });
+        until("q clear", () -> state(T_Q) == City.TState.CLEAR, 60);
+        order("q build", () -> { City c = City.get(sp().server); c.build(sp(), c.tile(T_Q[0], T_Q[1]), DType.HOUSING); });
+        until("q built", () -> state(T_Q) == City.TState.BUILT, 60);
+        cmd("city speed 1");
+        order("q assign", () -> { City c = City.get(sp().server); c.quarters.assign(c, sp(), c.tile(T_Q[0], T_Q[1]), com.frostcity.city.Faction.WARDENS); });
+        mode("survival");
+        alive();
+        tough();
+        // встать на улице между центром и кварталом, лицом к кварталу
+        run("walk tp", () -> {
+            double qx = C.getX() + Hex.cx(T_Q[0], T_Q[1]) + 0.5, qz = C.getZ() + Hex.cz(T_Q[0], T_Q[1]) + 0.5;
+            double dx = C.getX() + 0.5 - qx, dz = C.getZ() + 0.5 - qz, d = Math.hypot(dx, dz);
+            double sx = qx + dx / d * 19, sz = qz + dz / d * 19;
+            float yaw = (float) Math.toDegrees(Math.atan2(-(qx - sx), qz - sz));
+            int y = srvGround((int) Math.floor(sx), (int) Math.floor(sz));
+            mark("HIDE_START");
+            mc().player.connection.sendCommand(String.format(java.util.Locale.ROOT, "tp @s %.2f %d %.2f %.1f 10", sx, y, sz, yaw));
+        });
+        pause(3);
+        run("unhide", () -> mark("HIDE_END"));
+        cam(net.minecraft.client.CameraType.THIRD_PERSON_BACK);
+        cap("Кварталы", "Чужой квартал", "Игрок «Очага» без пропуска идёт в квартал «Блюстителей»: предупреждение, его отталкивает, упорствует — выносит на улицу.");
+        keys(true, false, false, false);
+        add("walk", () -> {}, t -> {
+            if (t % 20 == 0) {
+                var p = mc().player;
+                mark("QW " + Math.round(p.getX() - C.getX()) + " " + Math.round(p.getZ() - C.getZ()));
+            }
+            return t > 20 * 10;
+        }, 12);
+        keys(false, false, false, false);
+        cap("Кварталы", "С пропуском — можно", "Глава квартала выдал пропуск на час — теперь проходит свободно.");
+        order("pass", () -> { City c = City.get(sp().server); c.quarters.passes.computeIfAbsent(com.frostcity.city.Faction.WARDENS, k -> new java.util.HashMap<>()).put(sp().getUUID(), System.currentTimeMillis() + 3600000); });
+        keys(true, false, false, false);
+        pause(6);
+        keys(false, false, false, false);
+        cam(net.minecraft.client.CameraType.FIRST_PERSON);
+        cmd("city opsbypass true");
     }
 }
