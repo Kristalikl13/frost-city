@@ -159,6 +159,7 @@ public final class Society {
 
     public void vote(City c, ServerPlayer p, boolean yes) {
         if (session == null) { City.say(p, "Сейчас нет заседания.", ChatFormatting.RED); return; }
+        if (!votes.containsKey(p.getUUID())) c.stat(p.getUUID(), City.ST_VOTE, 1);
         votes.put(p.getUUID(), yes);
         names.put(p.getUUID(), p.getGameProfile().getName());
         City.say(p, "Ваш голос: " + (yes ? "за" : "против") + " «" + session.ru + "».", ChatFormatting.LIGHT_PURPLE);

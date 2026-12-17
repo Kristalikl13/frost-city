@@ -222,7 +222,7 @@ public final class Net {
                 City city = City.get(p.server);
                 if (!city.founded) return;
                 if (!city.canAct(p)) {
-                    p.sendSystemMessage(net.minecraft.network.chat.Component.literal("Приказы отдаёт только распорядитель города.").withStyle(net.minecraft.ChatFormatting.RED));
+                    com.frostcity.city.City.say(p, "Приказы отдаёт только распорядитель города.", net.minecraft.ChatFormatting.RED);
                     return;
                 }
                 City.Tile t = city.tile(q, r);
@@ -505,7 +505,7 @@ public final class Net {
                 if (p == null) return;
                 City city = City.get(p.server);
                 if (!city.founded) return;
-                if (!city.canAct(p)) { p.sendSystemMessage(net.minecraft.network.chat.Component.literal("Экспедиции и аванпосты — приказы распорядителя.").withStyle(net.minecraft.ChatFormatting.RED)); return; }
+                if (!city.canAct(p)) { com.frostcity.city.City.say(p, "Экспедиции и аванпосты — приказы распорядителя.", net.minecraft.ChatFormatting.RED); return; }
                 var s = city.wastes.site(site);
                 city.compute();
                 switch (kind) {
@@ -605,6 +605,102 @@ public final class Net {
         CH.send(PacketDistributor.PLAYER.with(() -> p), in);
     }
 
+    // ================================================================== планшет
+    /** Уведомление в планшет. replay — из истории при входе, без всплывашки. */
+    public static final class NoteMsg {
+        public final com.frostcity.city.Notes.Note note;
+        public final boolean replay;
+
+        public NoteMsg(com.frostcity.city.Notes.Note n, boolean replay) { this.note = n; this.replay = replay; }
+
+        void write(FriendlyByteBuf b) {
+            b.writeVarInt(note.cat().ordinal()); b.writeUtf(note.text()); b.writeInt(note.color()); b.writeVarInt(note.week()); b.writeLong(note.time());
+            b.writeVarInt(note.actions().size()); for (String a : note.actions()) b.writeUtf(a);
+            b.writeBoolean(replay);
+        }
+
+        static NoteMsg read(FriendlyByteBuf b) {
+            var cat = com.frostcity.city.Notes.Cat.values()[b.readVarInt()];
+            String t = b.readUtf(); int col = b.readInt(); int w = b.readVarInt(); long ms = b.readLong();
+            int n = b.readVarInt(); List<String> a = new ArrayList<>(); for (int i = 0; i < n; i++) a.add(b.readUtf());
+            return new NoteMsg(new com.frostcity.city.Notes.Note(cat, t, col, w, ms, a), b.readBoolean());
+        }
+
+        void handle(Supplier<NetworkEvent.Context> c) {
+            c.get().enqueueWork(() -> DistExecutor.unsafeRunWhenOn(Dist.CLIENT, () -> () -> com.frostcity.client.Tablet.note(this)));
+            c.get().setPacketHandled(true);
+        }
+    }
+
+    public static final class TabReq {
+        public TabReq() {}
+
+        void write(FriendlyByteBuf b) {}
+
+        static TabReq read(FriendlyByteBuf b) { return new TabReq(); }
+
+        void handle(Supplier<NetworkEvent.Context> c) {
+            c.get().enqueueWork(() -> {
+                ServerPlayer p = c.get().getSender();
+                if (p == null) return;
+                CH.send(PacketDistributor.PLAYER.with(() -> p), TabData.of(com.frostcity.city.City.get(p.server), p));
+            });
+            c.get().setPacketHandled(true);
+        }
+    }
+
+    /** Личная страница планшета. */
+    public static final class TabData {
+        public int[] stats = new int[com.frostcity.city.City.ST_N];
+        public double merit;
+        public String faction = "", leader = "", role = "";
+        public int passes, online, members;
+        public List<String> top = new ArrayList<>();
+
+        static TabData of(com.frostcity.city.City c, ServerPlayer p) {
+            TabData d = new TabData();
+            int[] s = c.stats.get(p.getUUID());
+            if (s != null) d.stats = s.clone();
+            d.merit = c.merit.getOrDefault(p.getUUID(), 0.0);
+            var f = c.soc.member.get(p.getUUID());
+            if (f != null) {
+                d.faction = f.ru;
+                d.leader = c.quarters.leaderName(c, f);
+                for (var e : c.soc.member.values()) if (e == f) d.members++;
+            }
+            d.role = c.steward != null && c.steward.equals(p.getUUID()) ? "Распорядитель города" : f != null && p.getUUID().equals(c.quarters.leader.get(f)) ? "Глава квартала" : "Горожанин";
+            d.passes = c.quarters.passesOf(p.getUUID());
+            d.online = p.server.getPlayerCount();
+            // лучшие по заслугам
+            var list = new ArrayList<>(c.merit.entrySet());
+            list.sort((a, b) -> Double.compare(b.getValue(), a.getValue()));
+            for (int i = 0; i < Math.min(5, list.size()); i++) {
+                var e = list.get(i);
+                d.top.add(c.soc.names.getOrDefault(e.getKey(), "?") + "|" + Math.round(e.getValue()));
+            }
+            return d;
+        }
+
+        void write(FriendlyByteBuf b) {
+            b.writeVarIntArray(stats); b.writeDouble(merit); b.writeUtf(faction); b.writeUtf(leader); b.writeUtf(role);
+            b.writeVarInt(passes); b.writeVarInt(online); b.writeVarInt(members);
+            b.writeVarInt(top.size()); for (String t : top) b.writeUtf(t);
+        }
+
+        static TabData read(FriendlyByteBuf b) {
+            TabData d = new TabData();
+            d.stats = b.readVarIntArray(); d.merit = b.readDouble(); d.faction = b.readUtf(); d.leader = b.readUtf(); d.role = b.readUtf();
+            d.passes = b.readVarInt(); d.online = b.readVarInt(); d.members = b.readVarInt();
+            int n = b.readVarInt(); for (int i = 0; i < n; i++) d.top.add(b.readUtf());
+            return d;
+        }
+
+        void handle(Supplier<NetworkEvent.Context> c) {
+            c.get().enqueueWork(() -> DistExecutor.unsafeRunWhenOn(Dist.CLIENT, () -> () -> com.frostcity.client.Tablet.data = this));
+            c.get().setPacketHandled(true);
+        }
+    }
+
     public static void init() {
         int i = 0;
         CH.registerMessage(i++, Hud.class, Hud::write, Hud::read, Hud::handle, Optional.of(NetworkDirection.PLAY_TO_CLIENT));
@@ -618,6 +714,9 @@ public final class Net {
         CH.registerMessage(i++, WastesData.class, WastesData::write, WastesData::read, WastesData::handle, Optional.of(NetworkDirection.PLAY_TO_CLIENT));
         CH.registerMessage(i++, WastesAct.class, WastesAct::write, WastesAct::read, WastesAct::handle, Optional.of(NetworkDirection.PLAY_TO_SERVER));
         CH.registerMessage(i++, Intro.class, Intro::write, Intro::read, Intro::handle, Optional.of(NetworkDirection.PLAY_TO_CLIENT));
+        CH.registerMessage(i++, NoteMsg.class, NoteMsg::write, NoteMsg::read, NoteMsg::handle, Optional.of(NetworkDirection.PLAY_TO_CLIENT));
+        CH.registerMessage(i++, TabReq.class, TabReq::write, TabReq::read, TabReq::handle, Optional.of(NetworkDirection.PLAY_TO_SERVER));
+        CH.registerMessage(i++, TabData.class, TabData::write, TabData::read, TabData::handle, Optional.of(NetworkDirection.PLAY_TO_CLIENT));
     }
 
     static { Hex.CELL.size(); }

@@ -125,11 +125,8 @@ public final class Scouts {
         p.connection.send(new ClientboundSetTitleTextPacket(Component.literal("Тебя зовут в разведку").withStyle(ChatFormatting.GOLD)));
         p.connection.send(new ClientboundSetSubtitleTextPacket(Component.literal(s.kind.ru + " · " + s.dist(c) + " м от города")));
         p.playNotifySound(SoundEvents.NOTE_BLOCK_BELL.value(), SoundSource.MASTER, 1F, 0.8F);
-        MutableComponent m = Component.literal("[Город] Экспедиция к месту «" + s.kind.ru + "» (" + s.dist(c) + " м). Город выбрал тебя разведчиком. ").withStyle(ChatFormatting.AQUA)
-                .append(button("[Иду]", "/city scout accept", ChatFormatting.GREEN, "Получить компас и задание"))
-                .append(Component.literal(" "))
-                .append(button("[Не могу]", "/city scout decline", ChatFormatting.RED, "Город позовёт другого"));
-        p.sendSystemMessage(m);
+        Notes.send(p, Notes.Cat.SCOUT, "Экспедиция к месту «" + s.kind.ru + "» (" + s.dist(c) + " м). Город выбрал тебя разведчиком. Ответь в течение минуты.",
+                ChatFormatting.AQUA, "Иду|/city scout accept", "Не могу|/city scout decline");
         c.setDirty();
     }
 
@@ -352,7 +349,7 @@ public final class Scouts {
     static void tell(MinecraftServer srv, Wastes.Trip t, String msg, ChatFormatting col) {
         for (UUID u : t.scouts) {
             ServerPlayer p = srv.getPlayerList().getPlayer(u);
-            if (p != null) p.sendSystemMessage(Component.literal("[Разведка] " + msg.replaceFirst("^Разведка «[^»]*»: ", "")).withStyle(col));
+            if (p != null) Notes.send(p, Notes.Cat.SCOUT, msg.replaceFirst("^Разведка «[^»]*»: ", ""), col);
         }
     }
 
@@ -365,6 +362,7 @@ public final class Scouts {
             names.add(c.soc.names.getOrDefault(u, p != null ? p.getGameProfile().getName() : "?"));
             if (p == null) continue;
             p.getInventory().add(new ItemStack(Reg.HEATSTAMP.get(), reward));
+            c.stat(u, City.ST_SCOUT, 1);
             p.connection.send(new ClientboundSetTitlesAnimationPacket(10, 70, 20));
             p.connection.send(new ClientboundSetTitleTextPacket(Component.literal("Разведка выполнена").withStyle(ChatFormatting.GOLD)));
             p.connection.send(new ClientboundSetSubtitleTextPacket(Component.literal("Награда: " + reward + " теплоталонов. Отряды вернутся с полной добычей.")));

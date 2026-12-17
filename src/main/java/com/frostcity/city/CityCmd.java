@@ -113,6 +113,7 @@ public final class CityCmd {
                             city.setDirty();
                             return 1;
                         })))
+                .then(Commands.literal("guide").executes(c -> { Guide.give(c.getSource().getPlayerOrException()); return 1; }))
                 .then(Commands.literal("scout")
                         .then(Commands.literal("accept").executes(c -> { Scouts.accept(City.get(c.getSource().getServer()), c.getSource().getPlayerOrException()); return 1; }))
                         .then(Commands.literal("decline").executes(c -> { Scouts.decline(City.get(c.getSource().getServer()), c.getSource().getPlayerOrException()); return 1; }))

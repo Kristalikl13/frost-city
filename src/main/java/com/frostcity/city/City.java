@@ -267,7 +267,7 @@ public final class City extends SavedData {
         return true;
     }
 
-    static void say(ServerPlayer p, String s, ChatFormatting c) { if (p != null) p.sendSystemMessage(Component.literal(s).withStyle(c)); }
+    public static void say(ServerPlayer p, String s, ChatFormatting c) { Notes.send(p, Notes.guess(s) == Notes.Cat.CITY ? Notes.Cat.PERSONAL : Notes.guess(s), s, c); }
 
     public void frostbreak(ServerPlayer p, Tile t) {
         if (t == null || t.state != TState.ICE) { say(p, "Эта клетка уже не во льду.", ChatFormatting.RED); return; }
@@ -386,8 +386,16 @@ public final class City extends SavedData {
 
     public void broadcast(String s, ChatFormatting c) {
         MinecraftServer srv = net.minecraftforge.server.ServerLifecycleHooks.getCurrentServer();
-        if (srv != null) srv.getPlayerList().broadcastSystemMessage(Component.literal("[Город] ").withStyle(ChatFormatting.DARK_AQUA)
-                .append(Component.literal(s).withStyle(c)), false);
+        if (srv != null) Notes.all(srv, this, Notes.guess(s), s, c);
+    }
+
+    /** Личная статистика: минуты в городе, разведки, голоса, сдано на склад, обморожения. */
+    public static final int ST_MIN = 0, ST_SCOUT = 1, ST_VOTE = 2, ST_DELIVER = 3, ST_STAMPS = 4, ST_FROST = 5, ST_N = 6;
+    public final java.util.Map<java.util.UUID, int[]> stats = new java.util.HashMap<>();
+
+    public void stat(java.util.UUID u, int k, int add) {
+        stats.computeIfAbsent(u, x -> new int[ST_N])[k] += add;
+        setDirty();
     }
 
     // ================================================================== расчёт недели
@@ -604,6 +612,10 @@ public final class City extends SavedData {
         t.put("merit", m);
         t.put("soc", soc.save());
         t.put("wastes", wastes.save());
+        t.put("notes", Notes.save());
+        CompoundTag st = new CompoundTag();
+        for (var e : stats.entrySet()) st.putIntArray(e.getKey().toString(), e.getValue());
+        t.put("stats", st);
         t.put("story", story.save());
         t.put("quarters", quarters.save());
         CompoundTag id = new CompoundTag();
@@ -639,6 +651,12 @@ public final class City extends SavedData {
         }
         c.soc.load(t.getCompound("soc"));
         c.wastes.load(t.getCompound("wastes"));
+        Notes.load(t.getList("notes", net.minecraft.nbt.Tag.TAG_COMPOUND));
+        CompoundTag st = t.getCompound("stats");
+        for (String k : st.getAllKeys()) try {
+            int[] a = st.getIntArray(k);
+            c.stats.put(java.util.UUID.fromString(k), java.util.Arrays.copyOf(a, ST_N));
+        } catch (Exception ignored) {}
         c.story.load(t.getCompound("story"));
         c.quarters.load(t.getCompound("quarters"));
         CompoundTag id = t.getCompound("ideas");

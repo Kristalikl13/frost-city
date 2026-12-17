@@ -57,8 +57,8 @@ public class DepotBlock extends Block {
         ItemStack s = p.getItemInHand(hand);
         Object[] v = s.isEmpty() ? null : value(s);
         if (v == null) {
-            p.sendSystemMessage(Component.literal("Склад города: принимает уголь, лес, металл, камень, кирпич, еду и теплоталоны. Твои заслуги: "
-                    + Math.round(c.merit.getOrDefault(p.getUUID(), 0.0))).withStyle(ChatFormatting.GRAY));
+            com.frostcity.city.Notes.send(p, com.frostcity.city.Notes.Cat.PERSONAL, "Склад города: принимает уголь, лес, металл, камень, кирпич, еду и теплоталоны. Твои заслуги: "
+                    + Math.round(c.merit.getOrDefault(p.getUUID(), 0.0)), ChatFormatting.GRAY);
             return InteractionResult.CONSUME;
         }
         Res r = (Res) v[0];
@@ -77,9 +77,9 @@ public class DepotBlock extends Block {
             }
         }
         c.setDirty();
+        if (r != Res.HEATSTAMPS) { c.stat(p.getUUID(), com.frostcity.city.City.ST_DELIVER, (int) Math.round(units)); c.stat(p.getUUID(), com.frostcity.city.City.ST_STAMPS, pay); }
         l.playSound(null, pos, SoundEvents.CHAIN_PLACE, SoundSource.BLOCKS, 0.8F, 0.9F);
-        p.sendSystemMessage(Component.literal("Сдано: " + n + " шт. → " + r.ru.toLowerCase() + " +" + Math.round(units) + (pay > 0 ? ", плата " + pay + " теплоталонов" : ""))
-                .withStyle(ChatFormatting.GOLD));
+        com.frostcity.city.Notes.send(p, com.frostcity.city.Notes.Cat.PERSONAL, "Сдано: " + n + " шт. → " + r.ru.toLowerCase() + " +" + Math.round(units) + (pay > 0 ? ", плата " + pay + " теплоталонов" : ""), ChatFormatting.GOLD);
         return InteractionResult.CONSUME;
     }
 }

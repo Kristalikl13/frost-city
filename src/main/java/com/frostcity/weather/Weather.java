@@ -111,6 +111,7 @@ public final class Weather {
         int stage = body <= 0 ? 2 : body < 12 ? 1 : body < 30 ? 0 : -1;
         if (stage >= 0) {
             if (cur == null || cur.getAmplifier() < stage) {
+                if (cur == null) com.frostcity.city.City.get(p.server).stat(p.getUUID(), com.frostcity.city.City.ST_FROST, 1);
                 p.displayClientMessage(Component.literal("❄ " + STAGE[stage]).withStyle(stage == 2 ? ChatFormatting.RED : ChatFormatting.AQUA), true);
                 p.addEffect(new MobEffectInstance(fx, 20 * 45, stage, false, false, true));
             } else if (cur.getAmplifier() == stage) p.addEffect(new MobEffectInstance(fx, 20 * 45, stage, false, false, true));

@@ -41,6 +41,14 @@ public final class Quarters {
         return until != null && until > System.currentTimeMillis();
     }
 
+    /** Сколько действующих пропусков у игрока. */
+    public int passesOf(UUID u) {
+        long now = System.currentTimeMillis();
+        int n = 0;
+        for (var m : passes.values()) { Long until = m.get(u); if (until != null && until > now) n++; }
+        return n;
+    }
+
     public String leaderName(City c, Faction f) {
         UUID u = leader.get(f);
         return u == null ? "нет" : c.soc.names.getOrDefault(u, "?");

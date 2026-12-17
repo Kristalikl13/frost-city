@@ -46,6 +46,7 @@ public final class Events {
             c.tick(l);
             com.frostcity.weather.Weather.tick(l, c);
             Scouts.tick(e.getServer(), c);
+            if (ticks % 1200 == 0) for (ServerPlayer pl : e.getServer().getPlayerList().getPlayers()) c.stat(pl.getUUID(), City.ST_MIN, 1);
             for (ServerPlayer p : e.getServer().getPlayerList().getPlayers()) {
                 float feel = Body.update(p, c);
                 if (ticks % 40 == 0) {
@@ -85,6 +86,8 @@ public final class Events {
     public static void login(net.minecraftforge.event.entity.player.PlayerEvent.PlayerLoggedInEvent e) {
         if (!(e.getEntity() instanceof ServerPlayer p)) return;
         City c = City.get(p.server);
+        Notes.replay(p);
+        c.soc.names.put(p.getUUID(), p.getGameProfile().getName());
         if (!c.founded || p.getPersistentData().getBoolean("frostcity_intro")) return;
         p.getPersistentData().putBoolean("frostcity_intro", true);
         Guide.give(p);
