@@ -458,7 +458,7 @@ final class Scenes {
         run("main", () -> { slow(); mark("MAIN_START|" + Film.SLOW); });
 
         // --- снегопад за городом, тихий день
-        tpR(() -> { Vec3 a = tileC(0, 0, 0).add(-40, 0, 240); return v(a.x, srvGround((int) a.x, (int) a.z) + 0.2, a.z); }, 0, 10);
+        tpR(Scenes::landSpot, 0, 10);
         until("chunk1", () -> { var p = mc().player; return mc().level.hasChunk(p.getBlockX() >> 4, p.getBlockZ() >> 4); }, 20);
         pause(6);
         mode("survival");
@@ -502,7 +502,9 @@ final class Scenes {
         pause(10);
         hand(false);
         hud(false);
-        cmd("city coldrate 1", "effect clear @s");
+        cmd("city coldrate 1", "effect clear @s frostcity:frostbite");
+        alive();
+        tough();
         run("warm", () -> onServer(() -> { sp().getPersistentData().putFloat("frostcity_body", 100F); return true; }));
         cap("Одежда", "Ушанка, тулуп, ватники, валенки", "Зимняя одежда греет: вместе +40 °C к ощущаемой температуре.");
         cmd("item replace entity @s armor.head with frostcity:ushanka", "item replace entity @s armor.chest with frostcity:tulup",
@@ -511,6 +513,7 @@ final class Scenes {
         pause(7);
         // --- буря
         cam(net.minecraft.client.CameraType.FIRST_PERSON);
+        alive();
         cmd("city storm 1 1", "city snowrate 60");
         cap("Буря", "Буря", "Снег гуще и крупнее, понизу метёт позёмка, ветер воет громче.");
         pause(9);
@@ -549,6 +552,7 @@ final class Scenes {
         until("q2 built", () -> state(T_Q) == City.TState.BUILT, 60);
         cmd("city speed 1");
         order("q2 assign", () -> { City c = City.get(sp().server); c.quarters.assign(c, sp(), c.tile(T_Q[0], T_Q[1]), com.frostcity.city.Faction.WARDENS); });
+        alive();
         cap("Кварталы", "Чужой квартал", "Игрок «Очага» без пропуска входит в квартал «Блюстителей»: предупреждение, отталкивание, потом — на улицу.");
         mode("survival");
         cam(net.minecraft.client.CameraType.THIRD_PERSON_BACK);
@@ -568,6 +572,35 @@ final class Scenes {
 
     // ================================================================== разведчики
     static int SCOUT_SITE = 3;   // шахта: котёл, два вентиля, проба
+
+    /** Сухое место на суше за городом (не лёд над водой): ищем по кругу на сервере. */
+    static Vec3 landSpot() {
+        Vec3 r = onServer(() -> {
+            var l = sp().serverLevel();
+            City c = City.get(sp().server);
+            for (int rad = 200; rad < 420; rad += 20)
+                for (int a = 0; a < 16; a++) {
+                    int x = c.center.getX() + (int) (Math.cos(a * 0.3927) * rad), z = c.center.getZ() + (int) (Math.sin(a * 0.3927) * rad);
+                    l.getChunk(x >> 4, z >> 4);
+                    int y = l.getHeight(net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x, z);
+                    boolean dry = true;
+                    for (int dx = -3; dx <= 3 && dry; dx += 3)
+                        for (int dz = -3; dz <= 3 && dry; dz += 3) {
+                            var below = new net.minecraft.core.BlockPos(x + dx, y - 1, z + dz);
+                            for (int k = 0; k < 4; k++) if (!l.getFluidState(below.below(k)).isEmpty()) dry = false;
+                            if (Math.abs(l.getHeight(net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x + dx, z + dz) - y) > 2) dry = false;
+                        }
+                    if (dry && y > l.getMinBuildHeight() + 5) { mark("LAND " + x + " " + y + " " + z + " r" + rad); return new Vec3(x + 0.5, y + 0.2, z + 0.5); }
+                }
+            return null;
+        });
+        return r != null ? r : tileC(0, 0, 0).add(150, 3, 40);
+    }
+
+    /** Если игрок погиб на съёмке — поднять. */
+    static void alive() {
+        run("alive", () -> { if (mc().player != null && (mc().player.isDeadOrDying() || mc().screen instanceof net.minecraft.client.gui.screens.DeathScreen)) { mc().player.respawn(); mc().setScreen(null); } });
+    }
 
     /** Высота земли — с сервера (на клиенте чанк может быть ещё не загружен). */
     static int srvGround(int x, int z) {
@@ -609,7 +642,8 @@ final class Scenes {
         cmd("city scout accept");
         pause(4);
         cap("Разведчики", "Старая шахта", "Компас и задание на панели справа. Цели светятся искрами — видно даже в метель.");
-        tpR(() -> { var st = city().wastes.site(SCOUT_SITE); return v(st.x - 2, srvGround(st.x - 2, st.z + 14) + 0.2, st.z + 14); }, 180, 15);
+        alive();
+        tpR(() -> { var st = city().wastes.site(SCOUT_SITE); return v(st.x - 1.5, st.y + 1.1, st.z + 9.5); }, 180, 15);
         until("chunk2", () -> { var p = mc().player; return mc().level.hasChunk(p.getBlockX() >> 4, p.getBlockZ() >> 4); }, 20);
         run("sy", () -> { var st = city().wastes.site(SCOUT_SITE); mark("SITE " + st.x + " " + st.y + " " + st.z + " ground " + srvGround(st.x, st.z) + " me " + mc().player.blockPosition()); });
         hold("coal");
