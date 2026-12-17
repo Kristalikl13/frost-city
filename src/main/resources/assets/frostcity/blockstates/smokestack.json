@@ -1,0 +1,10 @@
+{
+ "variants": {
+  "top=false": {
+   "model": "frostcity:block/smokestack"
+  },
+  "top=true": {
+   "model": "frostcity:block/smokestack_top"
+  }
+ }
+}

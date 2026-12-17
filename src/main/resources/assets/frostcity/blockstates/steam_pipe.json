@@ -1,0 +1,57 @@
+{
+ "multipart": [
+  {
+   "apply": {
+    "model": "frostcity:block/steam_pipe_core"
+   }
+  },
+  {
+   "when": {
+    "north": "true"
+   },
+   "apply": {
+    "model": "frostcity:block/steam_pipe_north"
+   }
+  },
+  {
+   "when": {
+    "south": "true"
+   },
+   "apply": {
+    "model": "frostcity:block/steam_pipe_south"
+   }
+  },
+  {
+   "when": {
+    "west": "true"
+   },
+   "apply": {
+    "model": "frostcity:block/steam_pipe_west"
+   }
+  },
+  {
+   "when": {
+    "east": "true"
+   },
+   "apply": {
+    "model": "frostcity:block/steam_pipe_east"
+   }
+  },
+  {
+   "when": {
+    "down": "true"
+   },
+   "apply": {
+    "model": "frostcity:block/steam_pipe_down"
+   }
+  },
+  {
+   "when": {
+    "up": "true"
+   },
+   "apply": {
+    "model": "frostcity:block/steam_pipe_up"
+   }
+  }
+ ]
+}

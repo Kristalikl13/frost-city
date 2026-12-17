@@ -1,0 +1,19 @@
+{
+ "type": "minecraft:crafting_shaped",
+ "pattern": [
+  "BB",
+  "BC"
+ ],
+ "key": {
+  "B": {
+   "item": "minecraft:bricks"
+  },
+  "C": {
+   "item": "minecraft:charcoal"
+  }
+ },
+ "result": {
+  "item": "frostcity:soot_bricks",
+  "count": 3
+ }
+}

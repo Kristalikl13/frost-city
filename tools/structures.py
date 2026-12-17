@@ -111,12 +111,9 @@ def street_lamps(p, step=11):
 
 
 def lamp(p, x, z, h=5):
-    p.b(x, 1, z, "polished_blackstone_wall")
-    for y in range(2, h):
-        p.b(x, y, z, "dark_oak_fence")
-    p.b(x, h, z, "polished_blackstone_wall")
-    p.b(x, h + 1, z, "lantern[hanging=false]")
-    p.b(x, 1 + 0, z, "polished_blackstone_wall")
+    for y in range(1, h + 1):
+        p.b(x, y, z, "frostcity:lamp_post[base=%s]" % ("true" if y == 1 else "false"))
+    p.b(x, h + 1, z, "frostcity:gas_lamp")
 
 
 def clear_air(p, x0, y0, z0, x1, y1, z1):
@@ -156,7 +153,8 @@ def tenement(p, x0, z0, x1, z1, floors=4, axis="x", wall=("bricks", "brick"), ro
                 lo = x0 if z in (z0, z1) else z0
                 if not corner and (along - lo) % 3 == 2 and fy in (1, 2) and not (y <= fh and fy == 0):
                     if rnd.random() < 0.62 or y <= fh:
-                        m = "yellow_stained_glass_pane" if rnd.random() < 0.75 else "orange_stained_glass_pane"
+                        face = "south" if z == z1 else "north" if z == z0 else "east" if x == x1 else "west"
+                        m = f"frostcity:warm_window[facing={face}]"
                         # свет за окном
                         ix = x + (1 if x == x0 else -1 if x == x1 else 0)
                         iz = z + (1 if z == z0 else -1 if z == z1 else 0)
@@ -172,7 +170,8 @@ def tenement(p, x0, z0, x1, z1, floors=4, axis="x", wall=("bricks", "brick"), ro
         for z in range(z0 - 1, z1 + 2):
             if x in (x0 - 1, x1 + 1) or z in (z0 - 1, z1 + 1):
                 f = "south" if z == z1 + 1 else "north" if z == z0 - 1 else "east" if x == x1 + 1 else "west"
-                p.b(x, top, z, st("stone_brick", OPP[f], "top"))
+                corner_ = x in (x0 - 1, x1 + 1) and z in (z0 - 1, z1 + 1)
+                p.b(x, top, z, st("stone_brick", OPP[f], "top") if corner_ else f"frostcity:cornice[facing={f}]")
     p.box(x0, top, z0, x1, top, z1, "stone_bricks")
     # двускатная крыша
     if axis == "x":
@@ -229,10 +228,8 @@ def tenement(p, x0, z0, x1, z1, floors=4, axis="x", wall=("bricks", "brick"), ro
             cx, cz = x0 + int(L * t), (z0 + z1) // 2 + (1 if k % 2 else -1)
         else:
             cx, cz = (x0 + x1) // 2 + (1 if k % 2 else -1), z0 + int(L * t)
-        for y in range(top + 1, ridge + 3):
-            p.b(cx, y, cz, w_full)
-        p.b(cx, ridge + 2, cz, "hay_block")
-        p.b(cx, ridge + 3, cz, "campfire[lit=true,signal_fire=true]")
+        for y in range(top + 1, ridge + 4):
+            p.b(cx, y, cz, "frostcity:chimney[top=%s]" % ("true" if y == ridge + 3 else "false"))
         p.b(cx, ridge + 4, cz, "air")
     # снег на коньке
     # дверь
@@ -264,9 +261,17 @@ def tenement(p, x0, z0, x1, z1, floors=4, axis="x", wall=("bricks", "brick"), ro
     return ridge
 
 
-def pipe(p, pts, m="waxed_exposed_copper", y=None):
+def pipe(p, pts, m="frostcity:steam_pipe", y=None):
+    """Паропровод по ломаной: соединения трубы получают при записи шаблона (dress)."""
     for a, b in zip(pts, pts[1:]):
-        p.line(a, b, m)
+        (x0, y0, z0), (x1, y1, z1) = a, b
+        # ломаная только по осям: сначала x, потом z, потом y
+        for x in range(min(x0, x1), max(x0, x1) + 1):
+            p.b(x, y0, z0, m)
+        for z in range(min(z0, z1), max(z0, z1) + 1):
+            p.b(x1, y0, z, m)
+        for y in range(min(y0, y1), max(y0, y1) + 1):
+            p.b(x1, y, z1, m)
 
 
 def snow_roofs(p, chance=0.55):
@@ -413,7 +418,7 @@ def housing(seed):
     if seed % 3 == 0:
         # четыре дома вокруг двора
         tenement(p, -13, -12, -2, -5, floors=4, axis="x", wall=wall, door_side="north")
-        tenement(p, 2, -12, 13, -5, floors=5, axis="x", wall=wall2, door_side="north", chimneys=3)
+        tenement(p, 2, -12, 13, -5, floors=5, axis="x", wall=wall2, door_side="north", chimneys=3, roof="frostcity:corrugated")
         tenement(p, -13, 4, -3, 11, floors=5, axis="x", wall=wall2, door_side="south")
         tenement(p, 2, 4, 13, 11, floors=4, axis="x", wall=wall, door_side="south")
         courtyard(p, -12, -3, 12, 2)
@@ -423,7 +428,7 @@ def housing(seed):
     elif seed % 3 == 1:
         # длинный корпус + два флигеля, буквой П
         tenement(p, -14, -11, 14, -4, floors=5, axis="x", wall=wall, door_side="north", chimneys=4)
-        tenement(p, -14, -1, -7, 11, floors=4, axis="z", wall=wall2, door_side="west")
+        tenement(p, -14, -1, -7, 11, floors=4, axis="z", wall=wall2, door_side="west", roof="frostcity:corrugated")
         tenement(p, 7, -1, 14, 11, floors=4, axis="z", wall=wall2, door_side="east")
         courtyard(p, -5, -2, 5, 12)
         bridge(p, -10, 2, -4, 17, "z")
@@ -431,7 +436,7 @@ def housing(seed):
         # высокий дом-башня и два низких
         tenement(p, -6, -12, 6, -2, floors=7, axis="z", wall=wall, door_side="south", chimneys=3)
         tenement(p, -14, 2, -4, 11, floors=4, axis="x", wall=wall2, door_side="north")
-        tenement(p, 4, 2, 14, 11, floors=4, axis="x", wall=wall2, door_side="north")
+        tenement(p, 4, 2, 14, 11, floors=4, axis="x", wall=wall2, door_side="north", roof="frostcity:corrugated")
         courtyard(p, -13, -1, 13, 1)
     snow_roofs(p)
     return p
@@ -534,9 +539,8 @@ def boiler_house(p, x0, z0, x1, z1, h=6, stack=18):
             p.b(x, 4, z, "orange_stained_glass_pane")
             p.b(x, 3, z + (1 if z == z0 else -1), lit())
     cx, cz = x1 - 1, z0 + 1
-    p.cyl(cx, cz, 1.2, h + 1, h + stack, lambda x, y, z: "bricks" if y % 5 else "stone_bricks", hollow=False)
-    p.b(cx, h + stack, cz, "hay_block")
-    p.b(cx, h + stack + 1, cz, "campfire[lit=true,signal_fire=true]")
+    for y in range(h + 1, h + stack + 1):
+        p.b(cx, y, cz, "frostcity:smokestack[top=%s]" % ("true" if y == h + stack else "false"))
     p.b((x0 + x1) // 2, 1, z1, "iron_door[facing=south,half=lower,hinge=left]")
     p.b((x0 + x1) // 2, 2, z1, "iron_door[facing=south,half=upper,hinge=left]")
 
@@ -1190,7 +1194,66 @@ ALL.update({"site_wreck": site_wreck, "site_airship": site_airship, "site_settle
             "site_oil": site_oil, "site_ruins": site_ruins, "site_depot": site_depot})
 
 
+DIRS = {"north": (0, 0, -1), "south": (0, 0, 1), "west": (-1, 0, 0), "east": (1, 0, 0), "up": (0, 1, 0), "down": (0, -1, 0)}
+SOLID_SKIP = ("air", "light", "pane", "bars", "fence", "wall", "chain", "lantern", "campfire", "door", "trapdoor", "rod", "snow[", "torch",
+              "frostcity:icicles", "frostcity:gas_lamp", "frostcity:warm_window", "frostcity:cornice", "frostcity:heat_vent", "slab", "stairs", "carpet")
+
+
+def solid(s):
+    return s is not None and not any(t in s for t in SOLID_SKIP)
+
+
+def dress(p, name):
+    """Отделка шаблона блоками мода: соединения паропроводов, закопчённый кирпич, сосульки под карнизами,
+    решётки тепловодов в мостовой, шестерни на стенах генератора."""
+    rnd = random.Random(hash(name) & 0xffff)
+    e = p.e
+    # паропроводы: соединения с соседними трубами и сплошными блоками
+    for (x, y, z), s in list(e.items()):
+        if not s.startswith("frostcity:steam_pipe"):
+            continue
+        props = []
+        for d, (dx, dy, dz) in DIRS.items():
+            n = e.get((x + dx, y + dy, z + dz))
+            ok = n is not None and (n.startswith("frostcity:steam_pipe") or n.startswith("frostcity:chimney") or n.startswith("frostcity:smokestack")
+                                    or n.startswith("frostcity:boiler_tank") or solid(n))
+            props.append(f"{d}={'true' if ok else 'false'}")
+        e[(x, y, z)] = "frostcity:steam_pipe[" + ",".join(props) + "]"
+    city = not name.startswith("site_")
+    if not city:
+        return
+    # закопчённый кирпич: у верха стен и вокруг труб
+    for (x, y, z), s in list(e.items()):
+        if s == "minecraft:bricks" and rnd.random() < (0.18 + min(0.4, y / 60)):
+            e[(x, y, z)] = "frostcity:soot_bricks"
+    # сосульки под карнизами и краями крыш
+    for (x, y, z), s in list(e.items()):
+        if y < 4 or not ("stairs" in s or "slab" in s or "cornice" in s):
+            continue
+        below = e.get((x, y - 1, z))
+        if below is not None and not below.endswith(":air"):
+            continue
+        if rnd.random() < 0.32:
+            e[(x, y - 1, z)] = "frostcity:icicles"
+    # решётки тепловодов в мостовой генератора и хабов
+    if name == "generator" or name.startswith("hub_"):
+        for (x, y, z), s in list(e.items()):
+            if y == 0 and solid(s) and (x, 1, z) not in e and rnd.random() < 0.012:
+                e[(x, 1, z)] = "frostcity:heat_vent"
+    # шестерни-украшения на стенах генератора
+    if name == "generator":
+        for (x, y, z), s in list(e.items()):
+            if not (5 <= y <= 14) or not solid(s) or rnd.random() > 0.02:
+                continue
+            for d, (dx, dy, dz) in DIRS.items():
+                if dy or (x + dx, y, z + dz) in e:
+                    continue
+                e[(x + dx, y, z + dz)] = f"frostcity:gear_ornament[facing={d}]"
+                break
+
+
 def write(p, name):
+    dress(p, name)
     os.makedirs(OUT, exist_ok=True)
     pal, idx, rows = [], {}, []
     for (x, y, z), s in sorted(p.e.items(), key=lambda q: (q[0][1], q[0][0], q[0][2])):

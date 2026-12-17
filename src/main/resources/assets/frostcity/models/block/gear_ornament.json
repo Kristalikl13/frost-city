@@ -1,0 +1,96 @@
+{
+ "parent": "minecraft:block/block",
+ "textures": {
+  "gear": "frostcity:block/gear_ornament",
+  "brass": "frostcity:block/brass_trim",
+  "iron": "frostcity:block/dark_iron",
+  "particle": "frostcity:block/gear_ornament"
+ },
+ "elements": [
+  {
+   "from": [
+    0,
+    0,
+    15
+   ],
+   "to": [
+    16,
+    16,
+    15.8
+   ],
+   "faces": {
+    "north": {
+     "texture": "#gear"
+    },
+    "south": {
+     "texture": "#gear"
+    }
+   }
+  },
+  {
+   "from": [
+    6.5,
+    6.5,
+    13.5
+   ],
+   "to": [
+    9.5,
+    9.5,
+    15
+   ],
+   "faces": {
+    "north": {
+     "texture": "#iron"
+    },
+    "south": {
+     "texture": "#iron"
+    },
+    "east": {
+     "texture": "#iron"
+    },
+    "west": {
+     "texture": "#iron"
+    },
+    "up": {
+     "texture": "#iron"
+    },
+    "down": {
+     "texture": "#iron"
+    }
+   }
+  },
+  {
+   "from": [
+    7,
+    7,
+    13
+   ],
+   "to": [
+    9,
+    9,
+    13.5
+   ],
+   "faces": {
+    "north": {
+     "texture": "#brass"
+    },
+    "south": {
+     "texture": "#brass"
+    },
+    "east": {
+     "texture": "#brass"
+    },
+    "west": {
+     "texture": "#brass"
+    },
+    "up": {
+     "texture": "#brass"
+    },
+    "down": {
+     "texture": "#brass"
+    }
+   }
+  }
+ ],
+ "render_type": "minecraft:cutout"
+}

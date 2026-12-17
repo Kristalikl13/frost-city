@@ -1,0 +1,19 @@
+{
+ "variants": {
+  "facing=north": {
+   "model": "frostcity:block/gear_ornament"
+  },
+  "facing=east": {
+   "model": "frostcity:block/gear_ornament",
+   "y": 90
+  },
+  "facing=south": {
+   "model": "frostcity:block/gear_ornament",
+   "y": 180
+  },
+  "facing=west": {
+   "model": "frostcity:block/gear_ornament",
+   "y": 270
+  }
+ }
+}

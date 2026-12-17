@@ -1,0 +1,309 @@
+{
+ "parent": "minecraft:block/block",
+ "textures": {
+  "brick": "frostcity:block/stack_brick",
+  "iron": "frostcity:block/dark_iron",
+  "soot": "frostcity:block/soot_inside",
+  "particle": "frostcity:block/stack_brick"
+ },
+ "elements": [
+  {
+   "from": [
+    -9,
+    0,
+    -9
+   ],
+   "to": [
+    25,
+    10,
+    25
+   ],
+   "faces": {
+    "north": {
+     "texture": "#brick"
+    },
+    "south": {
+     "texture": "#brick"
+    },
+    "east": {
+     "texture": "#brick"
+    },
+    "west": {
+     "texture": "#brick"
+    },
+    "up": {
+     "texture": "#brick"
+    },
+    "down": {
+     "texture": "#brick"
+    }
+   }
+  },
+  {
+   "from": [
+    -9,
+    0,
+    -9
+   ],
+   "to": [
+    25,
+    10,
+    25
+   ],
+   "faces": {
+    "north": {
+     "texture": "#brick"
+    },
+    "south": {
+     "texture": "#brick"
+    },
+    "east": {
+     "texture": "#brick"
+    },
+    "west": {
+     "texture": "#brick"
+    },
+    "up": {
+     "texture": "#brick"
+    },
+    "down": {
+     "texture": "#brick"
+    }
+   },
+   "rotation": {
+    "origin": [
+     8,
+     8,
+     8
+    ],
+    "axis": "y",
+    "angle": 45,
+    "rescale": false
+   }
+  },
+  {
+   "from": [
+    -9.600000000000001,
+    0,
+    -9.600000000000001
+   ],
+   "to": [
+    25.6,
+    1.2,
+    25.6
+   ],
+   "faces": {
+    "north": {
+     "texture": "#iron"
+    },
+    "south": {
+     "texture": "#iron"
+    },
+    "east": {
+     "texture": "#iron"
+    },
+    "west": {
+     "texture": "#iron"
+    },
+    "up": {
+     "texture": "#iron"
+    },
+    "down": {
+     "texture": "#iron"
+    }
+   }
+  },
+  {
+   "from": [
+    -9.600000000000001,
+    0,
+    -9.600000000000001
+   ],
+   "to": [
+    25.6,
+    1.2,
+    25.6
+   ],
+   "faces": {
+    "north": {
+     "texture": "#iron"
+    },
+    "south": {
+     "texture": "#iron"
+    },
+    "east": {
+     "texture": "#iron"
+    },
+    "west": {
+     "texture": "#iron"
+    },
+    "up": {
+     "texture": "#iron"
+    },
+    "down": {
+     "texture": "#iron"
+    }
+   },
+   "rotation": {
+    "origin": [
+     8,
+     8,
+     8
+    ],
+    "axis": "y",
+    "angle": 45,
+    "rescale": false
+   }
+  },
+  {
+   "from": [
+    -11,
+    10,
+    -11
+   ],
+   "to": [
+    27,
+    14,
+    27
+   ],
+   "faces": {
+    "north": {
+     "texture": "#iron"
+    },
+    "south": {
+     "texture": "#iron"
+    },
+    "east": {
+     "texture": "#iron"
+    },
+    "west": {
+     "texture": "#iron"
+    },
+    "up": {
+     "texture": "#soot"
+    },
+    "down": {
+     "texture": "#soot"
+    }
+   }
+  },
+  {
+   "from": [
+    -11,
+    10,
+    -11
+   ],
+   "to": [
+    27,
+    14,
+    27
+   ],
+   "faces": {
+    "north": {
+     "texture": "#iron"
+    },
+    "south": {
+     "texture": "#iron"
+    },
+    "east": {
+     "texture": "#iron"
+    },
+    "west": {
+     "texture": "#iron"
+    },
+    "up": {
+     "texture": "#soot"
+    },
+    "down": {
+     "texture": "#soot"
+    }
+   },
+   "rotation": {
+    "origin": [
+     8,
+     8,
+     8
+    ],
+    "axis": "y",
+    "angle": 45,
+    "rescale": false
+   }
+  },
+  {
+   "from": [
+    -10.2,
+    14,
+    -10.2
+   ],
+   "to": [
+    26.2,
+    16,
+    26.2
+   ],
+   "faces": {
+    "north": {
+     "texture": "#brick"
+    },
+    "south": {
+     "texture": "#brick"
+    },
+    "east": {
+     "texture": "#brick"
+    },
+    "west": {
+     "texture": "#brick"
+    },
+    "up": {
+     "texture": "#soot"
+    },
+    "down": {
+     "texture": "#soot"
+    }
+   }
+  },
+  {
+   "from": [
+    -10.2,
+    14,
+    -10.2
+   ],
+   "to": [
+    26.2,
+    16,
+    26.2
+   ],
+   "faces": {
+    "north": {
+     "texture": "#brick"
+    },
+    "south": {
+     "texture": "#brick"
+    },
+    "east": {
+     "texture": "#brick"
+    },
+    "west": {
+     "texture": "#brick"
+    },
+    "up": {
+     "texture": "#soot"
+    },
+    "down": {
+     "texture": "#soot"
+    }
+   },
+   "rotation": {
+    "origin": [
+     8,
+     8,
+     8
+    ],
+    "axis": "y",
+    "angle": 45,
+    "rescale": false
+   }
+  }
+ ],
+ "render_type": "minecraft:cutout",
+ "ambientocclusion": false
+}

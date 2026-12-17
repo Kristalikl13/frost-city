@@ -1,0 +1,15 @@
+{
+ "type": "minecraft:crafting_shaped",
+ "pattern": [
+  "CCC"
+ ],
+ "key": {
+  "C": {
+   "item": "frostcity:corrugated_iron"
+  }
+ },
+ "result": {
+  "item": "frostcity:corrugated_slab",
+  "count": 6
+ }
+}

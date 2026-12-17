@@ -219,3 +219,9 @@ def main():
 
 if __name__ == "__main__":
     main()
+
+    # архитектурные блоки (их имена дописываются в файлы языков)
+    import arch
+    arch.textures()
+    arch.models()
+    arch.data()

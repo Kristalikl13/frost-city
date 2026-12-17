@@ -1,0 +1,10 @@
+{
+ "variants": {
+  "base=false": {
+   "model": "frostcity:block/lamp_post"
+  },
+  "base=true": {
+   "model": "frostcity:block/lamp_post_base"
+  }
+ }
+}

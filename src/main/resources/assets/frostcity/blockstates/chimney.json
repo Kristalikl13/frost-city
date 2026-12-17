@@ -1,0 +1,10 @@
+{
+ "variants": {
+  "top=false": {
+   "model": "frostcity:block/chimney"
+  },
+  "top=true": {
+   "model": "frostcity:block/chimney_top"
+  }
+ }
+}

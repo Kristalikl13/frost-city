@@ -1,0 +1,19 @@
+{
+ "variants": {
+  "facing=north": {
+   "model": "frostcity:block/boiler_tank"
+  },
+  "facing=east": {
+   "model": "frostcity:block/boiler_tank",
+   "y": 90
+  },
+  "facing=south": {
+   "model": "frostcity:block/boiler_tank",
+   "y": 180
+  },
+  "facing=west": {
+   "model": "frostcity:block/boiler_tank",
+   "y": 270
+  }
+ }
+}

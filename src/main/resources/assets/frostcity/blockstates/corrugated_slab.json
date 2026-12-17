@@ -1,0 +1,13 @@
+{
+ "variants": {
+  "type=bottom": {
+   "model": "frostcity:block/corrugated_slab"
+  },
+  "type=top": {
+   "model": "frostcity:block/corrugated_slab_top"
+  },
+  "type=double": {
+   "model": "frostcity:block/corrugated_iron"
+  }
+ }
+}

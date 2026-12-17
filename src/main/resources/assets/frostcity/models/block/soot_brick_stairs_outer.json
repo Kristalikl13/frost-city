@@ -1,0 +1,8 @@
+{
+ "parent": "minecraft:block/outer_stairs",
+ "textures": {
+  "bottom": "frostcity:block/soot_bricks",
+  "top": "frostcity:block/soot_bricks",
+  "side": "frostcity:block/soot_bricks"
+ }
+}

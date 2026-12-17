@@ -1,0 +1,22 @@
+{
+ "replace": false,
+ "values": [
+  "frostcity:chimney",
+  "frostcity:smokestack",
+  "frostcity:steam_pipe",
+  "frostcity:boiler_tank",
+  "frostcity:warm_window",
+  "frostcity:gas_lamp",
+  "frostcity:lamp_post",
+  "frostcity:heat_vent",
+  "frostcity:gear_ornament",
+  "frostcity:cornice",
+  "frostcity:soot_bricks",
+  "frostcity:frost_bricks",
+  "frostcity:riveted_plate",
+  "frostcity:corrugated_iron",
+  "frostcity:corrugated_stairs",
+  "frostcity:corrugated_slab",
+  "frostcity:soot_brick_stairs"
+ ]
+}

@@ -43,6 +43,28 @@ public final class Reg {
                     .lightLevel(s -> s.getValue(com.frostcity.block.RelicBlock.DONE) && (s.getValue(com.frostcity.block.RelicBlock.KIND) == com.frostcity.block.RelicBlock.Kind.ENGINE
                             || s.getValue(com.frostcity.block.RelicBlock.KIND) == com.frostcity.block.RelicBlock.Kind.BEACON) ? 13 : 0)));
 
+    // ---- архитектура города (не кубы)
+    static BlockBehaviour.Properties stone() { return BlockBehaviour.Properties.of().mapColor(MapColor.STONE).strength(2F, 6F).sound(SoundType.STONE).requiresCorrectToolForDrops(); }
+    static BlockBehaviour.Properties metal() { return BlockBehaviour.Properties.of().mapColor(MapColor.METAL).strength(3F, 6F).sound(SoundType.METAL).requiresCorrectToolForDrops(); }
+    public static final RegistryObject<Block> CHIMNEY = block("chimney", () -> new com.frostcity.arch.Arch.Chimney(stone().noOcclusion(), false));
+    public static final RegistryObject<Block> SMOKESTACK = block("smokestack", () -> new com.frostcity.arch.Arch.Chimney(stone().noOcclusion(), true));
+    public static final RegistryObject<Block> STEAM_PIPE = block("steam_pipe", () -> new com.frostcity.arch.Arch.Pipe(metal().noOcclusion()));
+    public static final RegistryObject<Block> BOILER_TANK = block("boiler_tank", () -> new com.frostcity.arch.Arch.Boiler(metal().noOcclusion()));
+    public static final RegistryObject<Block> WARM_WINDOW = block("warm_window", () -> new com.frostcity.arch.Arch.Window(BlockBehaviour.Properties.of().mapColor(MapColor.METAL).strength(1F).sound(SoundType.GLASS).noOcclusion().lightLevel(s -> 10)));
+    public static final RegistryObject<Block> GAS_LAMP = block("gas_lamp", () -> new com.frostcity.arch.Arch.Lamp(metal().noOcclusion().lightLevel(s -> 15)));
+    public static final RegistryObject<Block> LAMP_POST = block("lamp_post", () -> new com.frostcity.arch.Arch.Post(metal().noOcclusion()));
+    public static final RegistryObject<Block> HEAT_VENT = block("heat_vent", () -> new com.frostcity.arch.Arch.Vent(metal().noOcclusion().lightLevel(s -> 7)));
+    public static final RegistryObject<Block> ICICLES = block("icicles", () -> new com.frostcity.arch.Arch.Icicles(BlockBehaviour.Properties.of().mapColor(MapColor.ICE).strength(0.3F).sound(SoundType.GLASS).noOcclusion().noCollission()));
+    public static final RegistryObject<Block> GEAR = block("gear_ornament", () -> new com.frostcity.arch.Arch.Shaped(metal().noOcclusion(), Block.box(0, 0, 14, 16, 16, 16), Block.box(14, 0, 0, 16, 16, 16)));
+    public static final RegistryObject<Block> CORNICE = block("cornice", () -> new com.frostcity.arch.Arch.Shaped(stone().noOcclusion(), Block.box(0, 8, 8, 16, 16, 16), Block.box(0, 8, 0, 8, 16, 16)));
+    public static final RegistryObject<Block> SOOT_BRICKS = block("soot_bricks", () -> new Block(stone()));
+    public static final RegistryObject<Block> FROST_BRICKS = block("frost_bricks", () -> new Block(stone()));
+    public static final RegistryObject<Block> RIVETED_PLATE = block("riveted_plate", () -> new Block(metal()));
+    public static final RegistryObject<Block> CORRUGATED_IRON = block("corrugated_iron", () -> new Block(metal()));
+    public static final RegistryObject<Block> CORRUGATED_STAIRS = block("corrugated_stairs", () -> new net.minecraft.world.level.block.StairBlock(() -> CORRUGATED_IRON.get().defaultBlockState(), metal()));
+    public static final RegistryObject<Block> CORRUGATED_SLAB = block("corrugated_slab", () -> new net.minecraft.world.level.block.SlabBlock(metal()));
+    public static final RegistryObject<Block> SOOT_BRICK_STAIRS = block("soot_brick_stairs", () -> new net.minecraft.world.level.block.StairBlock(() -> SOOT_BRICKS.get().defaultBlockState(), stone()));
+
     public static final RegistryObject<Item> HEATSTAMP = ITEMS.register("heatstamp", () -> new Item(new Item.Properties()));
     public static final RegistryObject<Item> CITY_MAP = ITEMS.register("city_map", () -> new MapItem(new Item.Properties().stacksTo(1)));
 
@@ -72,6 +94,8 @@ public final class Reg {
                 out.accept(DEPOT.get());
                 out.accept(DESK.get());
                 out.accept(FROZEN_CRUST.get());
+                for (var b : java.util.List.of(CHIMNEY, SMOKESTACK, STEAM_PIPE, BOILER_TANK, WARM_WINDOW, GAS_LAMP, LAMP_POST, HEAT_VENT, ICICLES, GEAR, CORNICE,
+                        SOOT_BRICKS, FROST_BRICKS, RIVETED_PLATE, CORRUGATED_IRON, CORRUGATED_STAIRS, CORRUGATED_SLAB, SOOT_BRICK_STAIRS)) out.accept(b.get());
                 out.accept(USHANKA.get());
                 out.accept(TULUP.get());
                 out.accept(VATNIKI.get());

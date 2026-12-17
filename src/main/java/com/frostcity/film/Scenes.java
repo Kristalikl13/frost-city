@@ -22,6 +22,7 @@ final class Scenes {
             case "pack5" -> pack5();
             case "pack6" -> pack6();
             case "pack7" -> pack7();
+            case "pack8" -> pack8();
             default -> pack1();
         }
     }
@@ -726,6 +727,88 @@ final class Scenes {
         run("inv", () -> mc().setScreen(new net.minecraft.client.gui.screens.inventory.InventoryScreen(mc().player)));
         pause(6);
         closeScreen();
+        run("end", () -> mark("END_SCRIPT"));
+    }
+
+    // ================================================================== архитектура
+    static Vec3 SHOW = Vec3.ZERO;
+
+    static void put(net.minecraft.server.level.ServerLevel l, int dx, int dy, int dz, String state) {
+        var pos = net.minecraft.core.BlockPos.containing(SHOW.x + dx, SHOW.y + dy, SHOW.z + dz);
+        try {
+            var st = net.minecraft.commands.arguments.blocks.BlockStateParser.parseForBlock(l.holderLookup(net.minecraft.core.registries.Registries.BLOCK), state, false).blockState();
+            l.setBlock(pos, st, 2);
+        } catch (Exception e) { mark("PUT FAIL " + state + " " + e); }
+    }
+
+    static void settle(net.minecraft.server.level.ServerLevel l, int x0, int x1, int y0, int y1, int z0, int z1) {
+        for (int x = x0; x <= x1; x++) for (int y = y0; y <= y1; y++) for (int z = z0; z <= z1; z++) {
+            var pos = net.minecraft.core.BlockPos.containing(SHOW.x + x, SHOW.y + y, SHOW.z + z);
+            var st = l.getBlockState(pos);
+            var nw = net.minecraft.world.level.block.Block.updateFromNeighbourShapes(st, l, pos);
+            if (nw != st) l.setBlock(pos, nw, 2);
+        }
+    }
+
+    static void showcase() {
+        order("showcase", () -> {
+            var l = sp().serverLevel();
+            for (int x = -2; x <= 18; x++) for (int y = 0; y <= 12; y++) for (int z = -2; z <= 6; z++) put(l, x, y, z, y == 0 ? "minecraft:snow_block" : "minecraft:air");
+            for (int x = 0; x <= 8; x++) for (int y = 1; y <= 5; y++) put(l, x, y, 0, y == 5 ? "frostcity:frost_bricks" : "frostcity:soot_bricks");
+            for (int y = 2; y <= 3; y++) { put(l, 2, y, 0, "frostcity:warm_window[facing=south]"); put(l, 6, y, 0, "frostcity:warm_window[facing=south]"); }
+            for (int x = 0; x <= 8; x++) put(l, x, 5, 1, "frostcity:cornice[facing=south]");
+            for (int x : new int[]{0, 3, 4, 7}) put(l, x, 4, 1, "frostcity:icicles");
+            put(l, 4, 3, 1, "frostcity:gear_ornament[facing=south]");
+            for (int x = 0; x <= 8; x++) put(l, x, 6, 0, "frostcity:corrugated_slab[type=bottom]");
+            for (int y = 6; y <= 9; y++) put(l, 7, y, -1, "frostcity:chimney");
+            for (int x = 0; x <= 8; x++) put(l, x, 5, -1, "frostcity:soot_bricks");
+            for (int z = 1; z <= 3; z++) put(l, 1, 1, z, "frostcity:steam_pipe");
+            for (int x = 2; x <= 5; x++) put(l, x, 1, 3, "frostcity:steam_pipe");
+            put(l, 6, 1, 3, "frostcity:boiler_tank[facing=east]");
+            put(l, 8, 1, 3, "frostcity:heat_vent");
+            put(l, 9, 1, 3, "frostcity:heat_vent");
+            for (int y = 1; y <= 4; y++) put(l, 11, y, 2, "frostcity:lamp_post");
+            put(l, 11, 5, 2, "frostcity:gas_lamp");
+            for (int y = 1; y <= 9; y++) put(l, 15, y, 0, "frostcity:smokestack");
+            settle(l, -1, 17, 1, 11, -2, 5);
+        });
+    }
+
+    static void pack8() {
+        mode("creative");
+        tough();
+        cmd("time set 6000", "weather clear", "gamerule doDaylightCycle false");
+        until("prep", () -> Boolean.TRUE.equals(onServer(() -> City.get(sp().server).founded && !Builder.busy())), 240);
+        run("no intro", () -> { if (mc().screen != null) mc().setScreen(null); });
+        run("center", () -> { City c = city(); if (c != null) C = c.center; mark("CENTER " + C); });
+        run("spot", () -> { SHOW = landSpot().add(0, -0.2, 0); mark("SHOW " + SHOW); });
+        showcase();
+        run("main", () -> { slow(); mark("MAIN_START|" + Film.SLOW); });
+        tpR(() -> SHOW.add(7, 2, 12), 180, 10);
+        cap("Архитектура", "Свои блоки — не коробки", "Круглые дымоходы с дымом, заводские трубы, паропроводы с фланцами, котёл, тёплые окна, карнизы, сосульки, газовые фонари.");
+        run("pose1", () -> pose(SHOW.add(7, 4, 11), SHOW.add(7, 3, 0)));
+        pause(7);
+        cap("Архитектура", "Тёплые окна и карниз", "Окно — рама с переплётом, жёлтый свет изнутри, иней в углах. Под карнизом — сосульки, на стене — шестерня.");
+        run("pose2", () -> pose(SHOW.add(3, 3.5, 4.5), SHOW.add(3.5, 3, 0)));
+        pause(6);
+        cap("Архитектура", "Паропровод и котёл", "Трубы сами соединяются друг с другом и со стенами, на стыках — латунные фланцы.");
+        run("pose3", () -> pose(SHOW.add(4, 3.5, 7), SHOW.add(4, 1, 3)));
+        pause(6);
+        cap("Архитектура", "Дымоход и заводская труба", "Круглые, с оголовком и копотью, дым идёт сам.");
+        run("pose4", () -> pose(SHOW.add(11, 9, 8), SHOW.add(12, 7, 0)));
+        pause(7);
+        cmd("time set 13200");
+        cap("Архитектура", "Вечером", "Окна, фонари и решётки тепловодов светятся.");
+        run("pose5", () -> pose(SHOW.add(9, 4, 10), SHOW.add(7, 2, 1)));
+        pause(7);
+        cap("Город", "Город из новых блоков", "Дома с круглыми дымоходами, тёплыми окнами и карнизами, генератор с трубами и шестернями, фонари на улицах.");
+        orbit(() -> tileC(0, 0, 0), 70, 45, 0, 140, 16);
+        cap("Город", "Улица", "Газовые фонари, сосульки, дым из труб.");
+        move(() -> tileC(1, 0, 0).add(-6, 6, 14), () -> tileC(1, 0, 0).add(14, 6, 14), () -> tileC(1, 0, 0).add(4, 6, 0), 10);
+        cmd("time set 6000");
+        cap("Город", "Днём", "");
+        orbit(() -> tileC(0, 0, 0), 45, 30, 140, 260, 12);
+        free();
         run("end", () -> mark("END_SCRIPT"));
     }
 }

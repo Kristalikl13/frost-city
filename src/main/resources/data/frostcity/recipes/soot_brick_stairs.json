@@ -1,0 +1,17 @@
+{
+ "type": "minecraft:crafting_shaped",
+ "pattern": [
+  "C  ",
+  "CC ",
+  "CCC"
+ ],
+ "key": {
+  "C": {
+   "item": "frostcity:soot_bricks"
+  }
+ },
+ "result": {
+  "item": "frostcity:soot_brick_stairs",
+  "count": 4
+ }
+}

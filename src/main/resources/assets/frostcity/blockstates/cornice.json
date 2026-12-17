@@ -1,0 +1,19 @@
+{
+ "variants": {
+  "facing=north": {
+   "model": "frostcity:block/cornice"
+  },
+  "facing=east": {
+   "model": "frostcity:block/cornice",
+   "y": 90
+  },
+  "facing=south": {
+   "model": "frostcity:block/cornice",
+   "y": 180
+  },
+  "facing=west": {
+   "model": "frostcity:block/cornice",
+   "y": 270
+  }
+ }
+}
