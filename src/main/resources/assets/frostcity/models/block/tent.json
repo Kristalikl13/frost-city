@@ -1,0 +1,252 @@
+{
+ "parent": "minecraft:block/block",
+ "textures": {
+  "canvas": "frostcity:block/tent_canvas",
+  "wood": "minecraft:block/spruce_planks",
+  "particle": "frostcity:block/tent_canvas"
+ },
+ "elements": [
+  {
+   "from": [
+    0,
+    0,
+    0
+   ],
+   "to": [
+    1,
+    19.8,
+    16
+   ],
+   "rotation": {
+    "origin": [
+     0,
+     0,
+     8
+    ],
+    "axis": "z",
+    "angle": -45,
+    "rescale": false
+   },
+   "faces": {
+    "north": {
+     "texture": "#canvas"
+    },
+    "south": {
+     "texture": "#canvas"
+    },
+    "east": {
+     "texture": "#canvas"
+    },
+    "west": {
+     "texture": "#canvas"
+    },
+    "up": {
+     "texture": "#canvas"
+    },
+    "down": {
+     "texture": "#canvas"
+    }
+   }
+  },
+  {
+   "from": [
+    15,
+    0,
+    0
+   ],
+   "to": [
+    16,
+    19.8,
+    16
+   ],
+   "rotation": {
+    "origin": [
+     16,
+     0,
+     8
+    ],
+    "axis": "z",
+    "angle": 45,
+    "rescale": false
+   },
+   "faces": {
+    "north": {
+     "texture": "#canvas"
+    },
+    "south": {
+     "texture": "#canvas"
+    },
+    "east": {
+     "texture": "#canvas"
+    },
+    "west": {
+     "texture": "#canvas"
+    },
+    "up": {
+     "texture": "#canvas"
+    },
+    "down": {
+     "texture": "#canvas"
+    }
+   }
+  },
+  {
+   "from": [
+    7.4,
+    0,
+    15
+   ],
+   "to": [
+    8.6,
+    14.5,
+    16
+   ],
+   "faces": {
+    "north": {
+     "texture": "#wood"
+    },
+    "south": {
+     "texture": "#wood"
+    },
+    "east": {
+     "texture": "#wood"
+    },
+    "west": {
+     "texture": "#wood"
+    },
+    "up": {
+     "texture": "#wood"
+    },
+    "down": {
+     "texture": "#wood"
+    }
+   }
+  },
+  {
+   "from": [
+    7.4,
+    0,
+    0
+   ],
+   "to": [
+    8.6,
+    14.5,
+    1
+   ],
+   "faces": {
+    "north": {
+     "texture": "#wood"
+    },
+    "south": {
+     "texture": "#wood"
+    },
+    "east": {
+     "texture": "#wood"
+    },
+    "west": {
+     "texture": "#wood"
+    },
+    "up": {
+     "texture": "#wood"
+    },
+    "down": {
+     "texture": "#wood"
+    }
+   }
+  },
+  {
+   "from": [
+    7.5,
+    13.5,
+    0
+   ],
+   "to": [
+    8.5,
+    14.5,
+    16
+   ],
+   "faces": {
+    "north": {
+     "texture": "#wood"
+    },
+    "south": {
+     "texture": "#wood"
+    },
+    "east": {
+     "texture": "#wood"
+    },
+    "west": {
+     "texture": "#wood"
+    },
+    "up": {
+     "texture": "#wood"
+    },
+    "down": {
+     "texture": "#wood"
+    }
+   }
+  },
+  {
+   "from": [
+    2,
+    0,
+    15.6
+   ],
+   "to": [
+    14,
+    4,
+    15.8
+   ],
+   "faces": {
+    "north": {
+     "texture": "#canvas"
+    },
+    "south": {
+     "texture": "#canvas"
+    }
+   }
+  },
+  {
+   "from": [
+    4,
+    4,
+    15.6
+   ],
+   "to": [
+    12,
+    8,
+    15.8
+   ],
+   "faces": {
+    "north": {
+     "texture": "#canvas"
+    },
+    "south": {
+     "texture": "#canvas"
+    }
+   }
+  },
+  {
+   "from": [
+    6,
+    8,
+    15.6
+   ],
+   "to": [
+    10,
+    12,
+    15.8
+   ],
+   "faces": {
+    "north": {
+     "texture": "#canvas"
+    },
+    "south": {
+     "texture": "#canvas"
+    }
+   }
+  }
+ ],
+ "render_type": "minecraft:cutout",
+ "ambientocclusion": false
+}

@@ -1,0 +1,20 @@
+{
+ "type": "minecraft:crafting_shaped",
+ "pattern": [
+  "P P",
+  "P P",
+  "L L"
+ ],
+ "key": {
+  "P": {
+   "item": "minecraft:spruce_planks"
+  },
+  "L": {
+   "item": "minecraft:leather"
+  }
+ },
+ "result": {
+  "item": "frostcity:skis",
+  "count": 1
+ }
+}

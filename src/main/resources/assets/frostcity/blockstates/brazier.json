@@ -1,0 +1,10 @@
+{
+ "variants": {
+  "lit=false": {
+   "model": "frostcity:block/brazier"
+  },
+  "lit=true": {
+   "model": "frostcity:block/brazier_lit"
+  }
+ }
+}

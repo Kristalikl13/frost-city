@@ -1,0 +1,19 @@
+{
+ "variants": {
+  "facing=north": {
+   "model": "frostcity:block/tent"
+  },
+  "facing=east": {
+   "model": "frostcity:block/tent",
+   "y": 90
+  },
+  "facing=south": {
+   "model": "frostcity:block/tent",
+   "y": 180
+  },
+  "facing=west": {
+   "model": "frostcity:block/tent",
+   "y": 270
+  }
+ }
+}

@@ -235,3 +235,11 @@ if __name__ == "__main__":
     genhall.textures()
     genhall.models()
     genhall.data()
+
+    # снаряжение выживания
+    import survival
+    survival.icons()
+    survival.layers()
+    survival.blocks()
+    survival.effect_icons()
+    survival.data()
