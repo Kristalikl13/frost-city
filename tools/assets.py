@@ -229,3 +229,9 @@ if __name__ == "__main__":
     arch.textures()
     arch.models()
     arch.data()
+
+    # машинный зал генератора (после arch: он переписывает тег кирки)
+    import genhall
+    genhall.textures()
+    genhall.models()
+    genhall.data()

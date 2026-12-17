@@ -116,7 +116,11 @@ public final class CityHud {
         boolean warm = d.heatSupply >= d.heatDemand * 0.98;
         Ui.icon(g, Ui.I_HEAT, ox, by - 1, 12);
         Ui.small(g, f, num(d.heatSupply) + "/" + num(d.heatDemand), ox + 13, by + 2, warm ? Ui.EMBER : Ui.RED, 0.62F);
-        Ui.small(g, f, "ген. " + d.genPower + "/4", ox + 13, by + 9, Ui.DIM, 0.5F);
+        if (d.broken && (System.currentTimeMillis() / 400) % 2 == 0) Ui.small(g, f, "АВАРИЯ " + d.valvesLeft, ox + 13, by + 9, Ui.RED, 0.5F);
+        else if (!d.broken) {
+            Ui.small(g, f, (d.boilerOn ? "котёл" : "ген. " + d.genPower + "/4"), ox + 13, by + 9, d.genPower == 4 ? 0xFFFF9A3C : Ui.DIM, 0.5F);
+            if (d.strain > 1) { int sc = d.strain >= 80 ? 0xE0553E : d.strain >= 50 ? 0xD8A84A : 0x8A8070; g.fill(ox + 13, by + 14, ox + 13 + (int) (28 * d.strain / 100), by + 15, 0xFF000000 | sc); }
+        }
         ox += 56;
         Ui.icon(g, Ui.I_PEOPLE, ox, by - 1, 12);
         Ui.small(g, f, num(d.pop), ox + 13, by + 2, d.pop > d.shelter ? 0xFFFFB070 : Ui.CREAM, 0.62F);

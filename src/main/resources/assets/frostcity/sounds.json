@@ -28,5 +28,16 @@
     "stream": true
    }
   ]
+ },
+ "horn": {
+  "category": "ambient",
+  "subtitle": "subtitles.frostcity.horn",
+  "sounds": [
+   {
+    "name": "frostcity:horn",
+    "stream": true,
+    "attenuation_distance": 256
+   }
+  ]
  }
 }

@@ -54,7 +54,10 @@ public final class Events {
                     Net.Hud h = Net.Hud.of(c, feel, Body.body(p));
                     h.scout = Scouts.line(c, p);
                     h.online = e.getServer().getPlayerCount();
-                    h.targets = Scouts.targets(c, p).stream().mapToLong(b -> b.asLong()).toArray();
+                    java.util.List<Long> tg = new java.util.ArrayList<>();
+                    for (var b : Scouts.targets(c, p)) tg.add(b.asLong());
+                    for (long v : c.gen.valves) if (!c.gen.fixed.contains(v)) tg.add(v);
+                    h.targets = tg.stream().mapToLong(Long::longValue).toArray();
                     Net.CH.send(PacketDistributor.PLAYER.with(() -> p), h);
                 }
             }

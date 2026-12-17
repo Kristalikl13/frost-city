@@ -38,5 +38,11 @@
  "block.frostcity.corrugated_stairs": "Corrugated Iron Stairs",
  "block.frostcity.corrugated_slab": "Corrugated Iron Slab",
  "block.frostcity.soot_brick_stairs": "Sooty Brick Stairs",
- "entity.frostcity.citizen": "Citizen"
+ "entity.frostcity.citizen": "Citizen",
+ "block.frostcity.gen_control": "Generator control desk",
+ "block.frostcity.gen_valve": "Steam valve",
+ "block.frostcity.stoker": "Firebox hatch",
+ "block.frostcity.steam_whistle": "Steam whistle",
+ "block.frostcity.conveyor": "Coal conveyor",
+ "subtitles.frostcity.horn": "Generator horn"
 }

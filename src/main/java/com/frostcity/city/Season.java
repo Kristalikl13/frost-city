@@ -112,9 +112,9 @@ public final class Season {
             }
             i++;
             p.getPersistentData().putFloat(Body.KEY, 100);
-            l.playSound(null, p.blockPosition(), SoundEvents.RAID_HORN.value(), SoundSource.MASTER, 64F, 0.55F);
             welcome(p, c);
         }
+        c.gen.horn(l, c, 2, null);
         c.broadcast("Сезон начался. Генератор Предела зажжён — город живёт. Неделя здесь длится " + CityCmd.fmtMs((long) (c.weekMs / Math.max(0.0001, c.speed))) + ".", ChatFormatting.GOLD);
         c.story.announce(s, c);
         c.setDirty();

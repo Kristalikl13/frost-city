@@ -1,0 +1,34 @@
+{
+ "variants": {
+  "broken=false,facing=north": {
+   "model": "frostcity:block/gen_valve"
+  },
+  "broken=true,facing=north": {
+   "model": "frostcity:block/gen_valve_broken"
+  },
+  "broken=false,facing=east": {
+   "model": "frostcity:block/gen_valve",
+   "y": 90
+  },
+  "broken=true,facing=east": {
+   "model": "frostcity:block/gen_valve_broken",
+   "y": 90
+  },
+  "broken=false,facing=south": {
+   "model": "frostcity:block/gen_valve",
+   "y": 180
+  },
+  "broken=true,facing=south": {
+   "model": "frostcity:block/gen_valve_broken",
+   "y": 180
+  },
+  "broken=false,facing=west": {
+   "model": "frostcity:block/gen_valve",
+   "y": 270
+  },
+  "broken=true,facing=west": {
+   "model": "frostcity:block/gen_valve_broken",
+   "y": 270
+  }
+ }
+}

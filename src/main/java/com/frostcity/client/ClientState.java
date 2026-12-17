@@ -31,7 +31,12 @@ public final class ClientState {
 
     public static long hudAt;
 
-    public static void hud(Net.Hud h) { hud = h; hudAt = System.currentTimeMillis(); }
+    public static void hud(Net.Hud h) {
+        hud = h;
+        hudAt = System.currentTimeMillis();
+        com.frostcity.arch.HeatState.ratio = h.heatDemand <= 0 ? 1F : (float) Math.min(1.2, h.heatSupply / h.heatDemand);
+        com.frostcity.arch.HeatState.broken = h.broken;
+    }
 
     public static void intro(Net.Intro d) { Minecraft.getInstance().setScreen(new IntroScreen(d)); }
 

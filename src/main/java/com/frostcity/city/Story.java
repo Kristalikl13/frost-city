@@ -251,6 +251,7 @@ public final class Story {
         stormLeft = weeks;
         c.tempStorm = STORM_DROP[level];
         if (level > 0) {
+            c.gen.horn(l, c, 3, null);
             l.setWeatherParameters(0, 24000 * 7, true, level >= 2);
             c.broadcast(STORM[level] + "! На улице " + Math.round(c.temperature()) + "°. Генератору нужно больше топлива, на улице не выжить без огня.", ChatFormatting.AQUA);
         } else l.setWeatherParameters(24000, 0, false, false);

@@ -38,5 +38,11 @@
  "block.frostcity.corrugated_stairs": "Ступени из профнастила",
  "block.frostcity.corrugated_slab": "Плита из профнастила",
  "block.frostcity.soot_brick_stairs": "Ступени из закопчённого кирпича",
- "entity.frostcity.citizen": "Горожанин"
+ "entity.frostcity.citizen": "Горожанин",
+ "block.frostcity.gen_control": "Пульт генератора",
+ "block.frostcity.gen_valve": "Вентиль паропровода",
+ "block.frostcity.stoker": "Топочный люк",
+ "block.frostcity.steam_whistle": "Паровой гудок",
+ "block.frostcity.conveyor": "Угольный транспортёр",
+ "subtitles.frostcity.horn": "Гудит генератор"
 }

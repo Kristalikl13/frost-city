@@ -47,12 +47,18 @@ public final class Net {
         /** Сезон: состояние, остаток отсчёта, сколько людей онлайн. */
         public int season, online;
         public long countdown;
+        /** Генератор: износ, авария, ядра, резервный котёл. */
+        public float strain;
+        public boolean broken, boilerOn;
+        public int cores, valvesLeft;
 
         public static Hud of(City c, float feel, float body) {
             Hud h = new Hud();
             h.founded = c.founded;
             h.season = c.season.state;
             h.countdown = c.season.countdownLeft();
+            h.strain = (float) c.gen.strain; h.broken = c.gen.broken; h.boilerOn = c.gen.boilerOn; h.cores = c.gen.cores;
+            h.valvesLeft = c.gen.valves.size() - c.gen.fixed.size();
             h.week = c.week;
             h.weekFrac = (float) c.weekFrac;
             h.msLeft = (long) ((1 - c.weekFrac) * c.weekMs / Math.max(0.0001, c.speed));
@@ -100,6 +106,7 @@ public final class Net {
             b.writeUtf(scout); b.writeLongArray(targets);
             b.writeVarInt(cityX); b.writeVarInt(cityZ); b.writeVarInt(cityR);
             b.writeVarInt(season); b.writeVarInt(online); b.writeLong(countdown);
+            b.writeFloat(strain); b.writeBoolean(broken); b.writeBoolean(boilerOn); b.writeVarInt(cores); b.writeVarInt(valvesLeft);
         }
 
         static Hud read(FriendlyByteBuf b) {
@@ -116,6 +123,7 @@ public final class Net {
             h.scout = b.readUtf(); h.targets = b.readLongArray();
             h.cityX = b.readVarInt(); h.cityZ = b.readVarInt(); h.cityR = b.readVarInt();
             h.season = b.readVarInt(); h.online = b.readVarInt(); h.countdown = b.readLong();
+            h.strain = b.readFloat(); h.broken = b.readBoolean(); h.boilerOn = b.readBoolean(); h.cores = b.readVarInt(); h.valvesLeft = b.readVarInt();
             return h;
         }
 
@@ -141,6 +149,8 @@ public final class Net {
     public static final class TileInfo {
         public int q, r, state, dep, district, dtype, mode, hub = -1, owner = -1, slots;
         public float progress, depLeft, qProgress;
+        /** Сколько тепла доходит до клетки (1 — тепло, <0.5 — мёрзнут); −1 — не жилая/лёд. */
+        public float heat = -1;
         public String dname = "", buildings = "", queued = "";
     }
 
@@ -160,7 +170,7 @@ public final class Net {
             for (TileInfo t : tiles) {
                 b.writeVarInt(t.q); b.writeVarInt(t.r); b.writeByte(t.state); b.writeByte(t.dep); b.writeVarInt(t.district);
                 b.writeByte(t.dtype); b.writeByte(t.mode); b.writeFloat(t.progress); b.writeFloat(t.depLeft); b.writeUtf(t.dname); b.writeByte(t.hub); b.writeByte(t.owner);
-                b.writeVarInt(t.slots); b.writeUtf(t.buildings); b.writeUtf(t.queued); b.writeFloat(t.qProgress);
+                b.writeVarInt(t.slots); b.writeUtf(t.buildings); b.writeUtf(t.queued); b.writeFloat(t.qProgress); b.writeFloat(t.heat);
             }
         }
 
@@ -174,7 +184,7 @@ public final class Net {
                 TileInfo t = new TileInfo();
                 t.q = b.readVarInt(); t.r = b.readVarInt(); t.state = b.readByte(); t.dep = b.readByte(); t.district = b.readVarInt();
                 t.dtype = b.readByte(); t.mode = b.readByte(); t.progress = b.readFloat(); t.depLeft = b.readFloat(); t.dname = b.readUtf(); t.hub = b.readByte(); t.owner = b.readByte();
-                t.slots = b.readVarInt(); t.buildings = b.readUtf(); t.queued = b.readUtf(); t.qProgress = b.readFloat();
+                t.slots = b.readVarInt(); t.buildings = b.readUtf(); t.queued = b.readUtf(); t.qProgress = b.readFloat(); t.heat = b.readFloat();
                 m.tiles.add(t);
             }
             return m;
@@ -212,6 +222,7 @@ public final class Net {
             i.hub = t.hub == null ? -1 : t.hub.ordinal();
             i.owner = t.owner == null ? -1 : t.owner.ordinal();
             if (d != null) { i.slots = d.slots(); i.buildings = String.join(",", d.buildings); i.queued = d.queued; i.qProgress = (float) d.qProgress; }
+            if (t.state == City.TState.BUILT || t.state == City.TState.BUILDING) i.heat = (float) c.tileHeat(t);
             m.tiles.add(i);
         }
         CH.send(PacketDistributor.PLAYER.with(() -> p), m);
@@ -791,6 +802,90 @@ public final class Net {
         }
     }
 
+    // ------------------------------------------------------------------ панель генератора
+    public static final int G_OPEN = 0, G_POWER = 1, G_CORE = 2, G_BOILER = 3, G_HORN = 4, G_REFRESH = 5;
+
+    public static void genOpen(ServerPlayer p) {
+        GenData d = GenData.of(com.frostcity.city.City.get(p.server), p);
+        d.open = true;
+        CH.send(PacketDistributor.PLAYER.with(() -> p), d);
+    }
+
+    public record GenAct(int act, int arg) {
+        void write(FriendlyByteBuf b) { b.writeVarInt(act); b.writeVarInt(arg); }
+
+        static GenAct read(FriendlyByteBuf b) { return new GenAct(b.readVarInt(), b.readVarInt()); }
+
+        void handle(Supplier<NetworkEvent.Context> c) {
+            ServerPlayer p = c.get().getSender();
+            c.get().enqueueWork(() -> {
+                if (p == null) return;
+                var city = com.frostcity.city.City.get(p.server);
+                String err = null;
+                boolean can = city.canAct(p);
+                switch (act) {
+                    case G_POWER -> { if (can) city.power(p, arg); else err = "Режим генератора меняет только распорядитель."; }
+                    case G_CORE -> err = can ? city.gen.installCore(city) : "Ядра ставит только распорядитель.";
+                    case G_BOILER -> err = can ? city.gen.buildBoiler(city) : "Котёл строит только распорядитель.";
+                    case G_HORN -> err = city.gen.hornBy(p.serverLevel(), city, p);
+                    default -> {}
+                }
+                if (err != null) p.displayClientMessage(net.minecraft.network.chat.Component.literal(err).withStyle(net.minecraft.ChatFormatting.RED), true);
+                GenData d = GenData.of(city, p);
+                d.open = act == G_OPEN;
+                CH.send(PacketDistributor.PLAYER.with(() -> p), d);
+            });
+            c.get().setPacketHandled(true);
+        }
+    }
+
+    public static final class GenData {
+        public boolean open, canAct, broken, boiler, boilerOn;
+        public int power, level, cores, valves, fixed;
+        public float strain;
+        public double heat, demand, fuel, burn, mats, coreStock, myStoked;
+        public long hornLeft;
+        public List<String> top = new ArrayList<>();
+
+        static GenData of(com.frostcity.city.City c, ServerPlayer p) {
+            GenData d = new GenData();
+            var g = c.gen;
+            d.canAct = c.canAct(p); d.broken = g.broken; d.boiler = g.boiler; d.boilerOn = g.boilerOn;
+            d.power = c.genPower; d.level = c.genLevel; d.cores = g.cores; d.valves = g.valves.size(); d.fixed = g.fixed.size();
+            d.strain = (float) g.strain; d.heat = c.heatSupply; d.demand = c.heatDemand;
+            d.fuel = c.stock[Res.FUEL.ordinal()]; d.burn = c.fuelBurn; d.mats = c.stock[Res.MATERIALS.ordinal()]; d.coreStock = c.stock[Res.CORES.ordinal()];
+            d.myStoked = g.stoked.getOrDefault(p.getUUID(), 0.0);
+            d.hornLeft = Math.max(0, com.frostcity.city.Generator.HORN_COOLDOWN - (System.currentTimeMillis() - g.lastHorn));
+            var list = new ArrayList<>(g.stoked.entrySet());
+            list.sort((a, b) -> Double.compare(b.getValue(), a.getValue()));
+            for (int i = 0; i < Math.min(5, list.size()); i++) d.top.add(c.soc.names.getOrDefault(list.get(i).getKey(), "?") + "|" + Math.round(list.get(i).getValue()));
+            return d;
+        }
+
+        void write(FriendlyByteBuf b) {
+            b.writeBoolean(open); b.writeBoolean(canAct); b.writeBoolean(broken); b.writeBoolean(boiler); b.writeBoolean(boilerOn);
+            b.writeVarInt(power); b.writeVarInt(level); b.writeVarInt(cores); b.writeVarInt(valves); b.writeVarInt(fixed);
+            b.writeFloat(strain); b.writeDouble(heat); b.writeDouble(demand); b.writeDouble(fuel); b.writeDouble(burn); b.writeDouble(mats); b.writeDouble(coreStock); b.writeDouble(myStoked);
+            b.writeLong(hornLeft);
+            b.writeVarInt(top.size()); for (String s : top) b.writeUtf(s);
+        }
+
+        static GenData read(FriendlyByteBuf b) {
+            GenData d = new GenData();
+            d.open = b.readBoolean(); d.canAct = b.readBoolean(); d.broken = b.readBoolean(); d.boiler = b.readBoolean(); d.boilerOn = b.readBoolean();
+            d.power = b.readVarInt(); d.level = b.readVarInt(); d.cores = b.readVarInt(); d.valves = b.readVarInt(); d.fixed = b.readVarInt();
+            d.strain = b.readFloat(); d.heat = b.readDouble(); d.demand = b.readDouble(); d.fuel = b.readDouble(); d.burn = b.readDouble(); d.mats = b.readDouble(); d.coreStock = b.readDouble(); d.myStoked = b.readDouble();
+            d.hornLeft = b.readLong();
+            int n = b.readVarInt(); for (int i = 0; i < n; i++) d.top.add(b.readUtf());
+            return d;
+        }
+
+        void handle(Supplier<NetworkEvent.Context> c) {
+            c.get().enqueueWork(() -> DistExecutor.unsafeRunWhenOn(Dist.CLIENT, () -> () -> com.frostcity.client.GeneratorScreen.data(this)));
+            c.get().setPacketHandled(true);
+        }
+    }
+
     public static void init() {
         int i = 0;
         CH.registerMessage(i++, Hud.class, Hud::write, Hud::read, Hud::handle, Optional.of(NetworkDirection.PLAY_TO_CLIENT));
@@ -808,6 +903,8 @@ public final class Net {
         CH.registerMessage(i++, TabReq.class, TabReq::write, TabReq::read, TabReq::handle, Optional.of(NetworkDirection.PLAY_TO_SERVER));
         CH.registerMessage(i++, TabData.class, TabData::write, TabData::read, TabData::handle, Optional.of(NetworkDirection.PLAY_TO_CLIENT));
         CH.registerMessage(i++, AdminAct.class, AdminAct::write, AdminAct::read, AdminAct::handle, Optional.of(NetworkDirection.PLAY_TO_SERVER));
+        CH.registerMessage(i++, GenAct.class, GenAct::write, GenAct::read, GenAct::handle, Optional.of(NetworkDirection.PLAY_TO_SERVER));
+        CH.registerMessage(i++, GenData.class, GenData::write, GenData::read, GenData::handle, Optional.of(NetworkDirection.PLAY_TO_CLIENT));
         CH.registerMessage(i++, AdminData.class, AdminData::write, AdminData::read, AdminData::handle, Optional.of(NetworkDirection.PLAY_TO_CLIENT));
     }
 

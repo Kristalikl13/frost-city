@@ -141,6 +141,7 @@ public final class City extends SavedData {
     public final Wastes wastes = new Wastes();
     public final Story story = new Story();
     public final Season season = new Season();
+    public final Generator gen = new Generator();
     /** Кварталы фракций: главы, пропуска, ворота. */
     public final Quarters quarters = new Quarters();
     /** Общество: фракции, законы, Совет, выборы. */
@@ -377,6 +378,18 @@ public final class City extends SavedData {
         return n;
     }
 
+    /** Сколько тепла доходит до клетки: общий запас тепла, рядом обогрев, генератор в центре, бани и теплицы в районе. */
+    public double tileHeat(Tile t) {
+        double k = heatRatio;
+        if (nearHub(t, Hub.HEATING)) k *= 1.25;
+        int dist = Hex.dist(t.q, t.r);
+        k *= dist <= 1 ? 1.15 : dist >= 4 ? 0.9 : 1;
+        District d = districtOf(t);
+        if (d != null && (Building.in(d, Building.BATHS) || Building.in(d, Building.HOTHOUSE))) k *= 1.1;
+        if (t.hub == null && d != null && d.type == DType.GENERATOR) k = Math.max(k, 1.2);
+        return Math.max(0, Math.min(1.3, k));
+    }
+
     boolean nearHub(Tile t, Hub h) {
         for (int[] n : Hex.NEIGH) {
             Tile o = tile(t.q + n[0], t.r + n[1]);
@@ -414,6 +427,7 @@ public final class City extends SavedData {
     }
 
     public void power(ServerPlayer p, int delta) {
+        if (gen.broken && genPower + delta > 2) { if (p != null) Notes.send(p, Notes.Cat.CITY, "Генератор в аварии: выше режима 2 нельзя, пока не починят вентили.", ChatFormatting.RED); return; }
         genPower = Math.max(1, Math.min(4, genPower + delta));
         setDirty();
         broadcast("Генератор переведён в режим " + genPower + " из 4" + (genPower == 4 ? " — перегрузка!" : ""), ChatFormatting.GOLD);
@@ -487,8 +501,14 @@ public final class City extends SavedData {
         int g2 = way(Idea.GEN2), g3 = way(Idea.GEN3);
         double heatK = (g2 == 0 ? 1.1 : 1) * (g3 == 0 ? 1.1 : 1), burnK = (g2 == 1 ? 0.9 : 1) * (g3 == 1 ? 0.9 : 1) * (hubCount(Hub.FUEL) > 0 ? 0.95 : 1);
         fuelBurn = genBurn(genPower, genLevel) * burnK;
-        heatSupply = fuel ? genHeat(genPower, genLevel) * heatK : 0;
+        heatSupply = fuel ? genHeat(genPower, genLevel) * heatK * gen.heatMul() : 0;
         rate[Res.FUEL.ordinal()] -= fuel ? fuelBurn : 0;
+        // резервный котёл: без топлива жжёт материалы и даёт треть тепла
+        gen.boilerOn = !fuel && gen.boiler && stock[Res.MATERIALS.ordinal()] > 1;
+        if (gen.boilerOn) {
+            heatSupply = genHeat(Math.min(genPower, 2), genLevel) * heatK * 0.35;
+            rate[Res.MATERIALS.ordinal()] -= fuelBurn * 0.3;
+        }
         heatRatio = heatDemand <= 0 ? 1 : Math.min(1, heatSupply / heatDemand);
         double warm = 0.4 + 0.6 * heatRatio;          // в холодных цехах работа идёт хуже
         for (Tile t : tiles.values()) {
@@ -599,6 +619,7 @@ public final class City extends SavedData {
         soc.tick(this, l.getServer(), dw);
         wastes.tick(l, this, dw);
         story.tick(l, this, dw);
+        gen.tick(l, this, dw);
         weekFrac += dw;
         if (weekFrac >= 1) {
             weekFrac -= 1;
@@ -705,6 +726,7 @@ public final class City extends SavedData {
         t.put("stats", st);
         t.put("story", story.save());
         t.put("season", season.save());
+        t.put("gen", gen.save());
         t.put("quarters", quarters.save());
         CompoundTag id = new CompoundTag();
         ideas.forEach((k, v) -> id.putInt(k.name(), v));
@@ -747,6 +769,7 @@ public final class City extends SavedData {
         } catch (Exception ignored) {}
         c.story.load(t.getCompound("story"));
         c.season.load(t.getCompound("season"), c);
+        c.gen.load(t.getCompound("gen"));
         c.quarters.load(t.getCompound("quarters"));
         CompoundTag id = t.getCompound("ideas");
         for (String k : id.getAllKeys()) try { c.ideas.put(Idea.valueOf(k), id.getInt(k)); } catch (Exception ignored) {}

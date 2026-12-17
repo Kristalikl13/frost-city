@@ -289,6 +289,66 @@ def snow_roofs(p, chance=0.55):
             p.b(x, y + 1, z, SNOW1 if p.rnd.random() < 0.6 else SNOW2)
 
 
+# ================================================================== МАШИННЫЙ ЗАЛ (внутри барабана генератора)
+def machine_hall(p):
+    """Зал внутри топочного барабана: огненное ядро за решёткой, 4 топочных люка, пульт, 4 вентиля на стояках,
+    кольцо паропровода под потолком, паровой гудок, висячие фонари. Вход — с южной рампы."""
+    # пол: кольца плитки, решётки над жаром
+    for x in range(-9, 10):
+        for z in range(-9, 10):
+            d = math.hypot(x, z)
+            if d < 8.3:
+                p.b(x, 4, z, "polished_deepslate" if int(d) % 3 == 0 else "deepslate_tiles")
+                for y in range(5, 18):
+                    p.b(x, y, z, "air")
+    # огненное ядро: светящийся столб, обручи, решётчатая клетка
+    p.cyl(0, 0, 2.3, 4, 17, "shroomlight", hollow=False)
+    p.cyl(0, 0, 3.4, 5, 16, "iron_bars", hollow=True)
+    for y in (5, 10, 16):
+        p.cyl(0, 0, 3.4, y, y, "waxed_exposed_cut_copper", hollow=True)
+    p.cyl(0, 0, 3.4, 17, 17, "polished_blackstone_bricks", hollow=False)
+    # топочные люки вокруг ядра — смотрят наружу
+    for x, z, f in ((0, -4, "north"), (0, 4, "south"), (4, 0, "east"), (-4, 0, "west")):
+        p.b(x, 5, z, "frostcity:stoker[facing=%s]" % f)
+        p.b(x, 6, z, "frostcity:riveted_plate")
+        p.b(x, 7, z, "chain")
+    # пульт и гудок у северной стены
+    p.b(0, 5, -7, "frostcity:gen_control[facing=south]")
+    p.b(-1, 5, -7, "frostcity:gen_control[facing=south]")
+    p.b(1, 5, -7, "frostcity:gen_control[facing=south]")
+    p.b(3, 5, -7, "frostcity:steam_whistle")
+    for y in range(6, 15):
+        p.b(3, y, -7, "frostcity:steam_pipe")
+    # 4 вентиля на стояках (по диагоналям), кольцо трубы под потолком
+    for sx_, sz_ in ((1, 1), (1, -1), (-1, 1), (-1, -1)):
+        x, z = sx_ * 5, sz_ * 5
+        f = "north" if sz_ > 0 else "south"
+        for y in range(5, 15):
+            p.b(x, y, z, "frostcity:steam_pipe")
+        p.b(x, 6, z, "frostcity:gen_valve[facing=%s,broken=false]" % f)
+        p.b(x + sx_, 5, z, "frostcity:boiler_tank[facing=%s]" % f)
+    for x in range(-5, 6):
+        for z in (-5, 5):
+            p.b(x, 14, z, "frostcity:steam_pipe")
+    for z in range(-5, 6):
+        for x in (-5, 5):
+            p.b(x, 14, z, "frostcity:steam_pipe")
+    p.b(3, 14, -6, "frostcity:steam_pipe")
+    # висячие фонари
+    for k in range(8):
+        a = k / 8 * 2 * math.pi + 0.39
+        x, z = round(math.cos(a) * 6.5), round(math.sin(a) * 6.5)
+        for y in range(15, 18):
+            p.b(x, y, z, "chain")
+        p.b(x, 14, z, "lantern[hanging=true]")
+    # манометры-шестерни и таблички на стенах — делает dress(); у входа латунная рамка
+    for y in range(5, 9):
+        for w in (-2, 2):
+            p.b(w, y, 9, "waxed_cut_copper")
+    for w in range(-2, 3):
+        p.b(w, 8, 9, "waxed_cut_copper")
+
+
 # ================================================================== ГЕНЕРАТОР (центр города)
 def generator():
     p = P(7)
@@ -322,19 +382,23 @@ def generator():
                     p.b(x, y, z, "polished_blackstone_wall")
                     p.b(x, y - 1 if i % 2 == 0 else y, z, "polished_blackstone_bricks")
                 elif w == 0:
-                    p.b(x, y, z, "rail[shape=" + ("east_west" if dx else "north_south") + "]" if i % 2 else st("stone_brick", f))
-                    if i % 2 == 0:
-                        p.b(x, y, z, st("stone_brick", f))
+                    if (dx, dz) == (0, 1):
+                        p.b(x, y, z, st("stone_brick", f) if i % 2 == 0 else "stone_bricks")
+                    else:
+                        # угольный транспортёр ползёт вверх по рампе к топке
+                        p.b(x, y - (0 if i % 2 == 0 else 0), z, "frostcity:conveyor[facing=%s]" % f)
                 else:
                     p.b(x, y, z, st("stone_brick", f) if i % 2 == 0 else "stone_bricks")
-        # пасть топки у рампы
+        # пасть топки у рампы; южная — вход в машинный зал
         for w in (-1, 0, 1):
-            for y in (5, 6):
+            for y in (5, 6, 7):
                 x = dx * 9 + (w if dz else 0)
                 z = dz * 9 + (w if dx else 0)
-                p.b(x, y, z, "iron_bars")
-                p.b(x - dx, y, z - dz, "magma_block")
-                p.b(x - 2 * dx, y, z - 2 * dz, "shroomlight")
+                if (dx, dz) == (0, 1):
+                    p.b(x, y, z, "air")
+                    p.b(x, y, z + 1, "air")
+                elif y < 7:
+                    p.b(x, y, z, "iron_bars")
     # топочный барабан — клёпаное железо с медными поясами
     def drum(x, y, z):
         a = math.atan2(z, x)
@@ -346,16 +410,13 @@ def generator():
         return "iron_block" if (y % 5) else "waxed_exposed_cut_copper"
 
     p.cyl(0, 0, 9, 5, 17, drum, hollow=True, inner="air")
-    # светящиеся щели топки по кругу (жалюзи)
+    # светящиеся щели по кругу (жалюзи) — свет машинного зала изнутри
     for k in range(12):
         a = k / 12 * 2 * math.pi + 0.13
         x, z = round(math.cos(a) * 9), round(math.sin(a) * 9)
         for y in (8, 9, 13, 14):
             p.b(x, y, z, "iron_bars")
-            p.b(round(math.cos(a) * 8), y, round(math.sin(a) * 8), "magma_block")
-    # огненное ядро внутри
-    p.cyl(0, 0, 6, 5, 17, "shroomlight", hollow=False)
-    p.cyl(0, 0, 4, 6, 16, "magma_block", hollow=False)
+    machine_hall(p)
     # галерея-кольцо с перилами на 18
     p.cyl(0, 0, 10.5, 18, 18, "polished_blackstone_bricks", hollow=False)
     p.cyl(0, 0, 10.6, 19, 19, "iron_bars", hollow=True)
@@ -382,19 +443,21 @@ def generator():
     p.b(0, 42, 0, "campfire[lit=true,signal_fire=true]")
     # 4 тепломагистрали — от барабана к краям клетки (по диагоналям, между пандусами)
     for sx_, sz_ in ((1, 1), (1, -1), (-1, 1), (-1, -1)):
-        pts = []
-        for i in range(7, 30):
+        pts, prev = [], None
+        for i in range(9, 40):
             x, z = round(sx_ * i * 0.72), round(sz_ * i * 0.72)
             if not inside(x, z) or edge(x, z) < 1:
                 break
-            pts.append((x, z))
+            if prev and prev[0] != x and prev[1] != z:
+                pts.append((x, prev[1]))          # ступенька, чтобы трубы стыковались гранями
+            if (x, z) not in pts:
+                pts.append((x, z))
+            prev = (x, z)
         for j, (x, z) in enumerate(pts):
-            for y in (6, 7):
-                p.b(x, y, z, "waxed_exposed_copper")
-            if j % 4 == 2 and j > 2:
-                for y in range(1, 6):
+            p.b(x, 5, z, "frostcity:steam_pipe")
+            if j % 5 == 2 and math.hypot(x, z) > 12.5:
+                for y in range(1, 5):
                     p.b(x, y, z, "polished_blackstone_wall")
-                p.b(x, 8, z, "waxed_cut_copper_slab[type=bottom]")
     # лестница на галерею
     for i in range(14):
         a = -0.9 + i * 0.11
@@ -1216,6 +1279,7 @@ def dress(p, name):
         for d, (dx, dy, dz) in DIRS.items():
             n = e.get((x + dx, y + dy, z + dz))
             ok = n is not None and (n.startswith("frostcity:steam_pipe") or n.startswith("frostcity:chimney") or n.startswith("frostcity:smokestack")
+                                    or n.startswith("frostcity:gen_valve") or n.startswith("frostcity:steam_whistle")
                                     or n.startswith("frostcity:boiler_tank") or solid(n))
             props.append(f"{d}={'true' if ok else 'false'}")
         e[(x, y, z)] = "frostcity:steam_pipe[" + ",".join(props) + "]"

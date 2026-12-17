@@ -164,6 +164,16 @@ public class MapScreen extends Screen {
         };
     }
 
+    /** Слой тепла: синее — мёрзнут, оранжевое — тепло, светлое — с запасом. */
+    public static boolean heatLayer;
+
+    static int heatColor(Net.TileInfo t) {
+        if (t.heat < 0) return t.state == City.TState.ICE.ordinal() ? 0xC0405468 : 0xC0605A54;
+        float h = t.heat;
+        int c = h < 0.5F ? mix(0x2A4E9A, 0x6A9AD8, h / 0.5F) : h < 1F ? mix(0x6A9AD8, 0xE07A2A, (h - 0.5F) / 0.5F) : mix(0xE07A2A, 0xFFD27A, Math.min(1, (h - 1) / 0.3F));
+        return 0xF0000000 | c;
+    }
+
     static int mix(int a, int b, float k) {
         int r = (int) (((a >> 16) & 255) * (1 - k) + ((b >> 16) & 255) * k);
         int g = (int) (((a >> 8) & 255) * (1 - k) + ((b >> 8) & 255) * k);
@@ -216,7 +226,7 @@ public class MapScreen extends Screen {
             int cx = Hex.cx(t.q, t.r), cz = Hex.cz(t.q, t.r);
             long k = Hex.key(t.q, t.r);
             boolean isSel = sel && t.q == selQ && t.r == selR;
-            int fill = fillColor(t, time);
+            int fill = heatLayer ? heatColor(t) : fillColor(t, time);
             int border = isSel ? 0xFFFFD36A : k == hov ? 0xFFFFFFFF : t.owner >= 0 ? 0xFF000000 | Faction.values()[t.owner].color : 0xFF1A2E4A;
             g.pose().pushPose();
             g.pose().translate(mapCx() + cx * f, mapCy() + cz * f, 0);
@@ -245,6 +255,25 @@ public class MapScreen extends Screen {
         }
         g.disableScissor();
         Ui.icon(g, Ui.I_COMPASS, mapX0() + 10, top() + 10, 20);
+        // переключатель слоя тепла и легенда
+        int lx = mapX0() + 36, ly = top() + 12;
+        boolean lh = mx >= lx && mx < lx + 74 && my >= ly && my < ly + 13;
+        g.fill(lx - 1, ly - 1, lx + 75, ly + 14, 0xFF6B4A1E);
+        g.fill(lx, ly, lx + 74, ly + 13, heatLayer ? 0xFF8A4A1A : lh ? 0xFF3A3430 : 0xFF221C18);
+        Ui.icon(g, Ui.I_HEAT, lx + 2, ly + 1, 11);
+        Ui.small(g, font, heatLayer ? "Слой: тепло" : "Слой: районы", lx + 15, ly + 3.5F, 0xFFFFF0D8, 0.62F);
+        heatBtn = new int[]{lx, ly, 74, 13};
+        if (heatLayer) {
+            int gx = lx + 80;
+            for (int i = 0; i < 60; i++) {
+                float hv = i / 60F * 1.3F;
+                Net.TileInfo tmp = new Net.TileInfo();
+                tmp.heat = hv;
+                g.fill(gx + i, ly + 3, gx + i + 1, ly + 9, heatColor(tmp));
+            }
+            Ui.small(g, font, "мёрзнут", gx, ly + 10, 0xFF9CC8F0, 0.5F);
+            Ui.small(g, font, "тепло", gx + 40, ly + 10, 0xFFFFC080, 0.5F);
+        }
         Ui.small(g, font, "колесо — масштаб · ПКМ — сдвиг · M — закрыть", mapX0() + 10, height - 18, 0xC0BFD6F0, 0.6F);
         sidePanel(g, m);
         super.render(g, mx, my, pt);
@@ -252,6 +281,18 @@ public class MapScreen extends Screen {
             Net.TileInfo t = byKey.get(hov);
             if (t != null) g.renderTooltip(font, Component.literal(tileName(t)), mx, my);
         }
+    }
+
+    int[] heatBtn;
+
+    @Override
+    public boolean mouseClicked(double mx, double my, int b) {
+        if (heatBtn != null && mx >= heatBtn[0] && mx < heatBtn[0] + heatBtn[2] && my >= heatBtn[1] && my < heatBtn[1] + heatBtn[3]) {
+            heatLayer = !heatLayer;
+            minecraft.getSoundManager().play(net.minecraft.client.resources.sounds.SimpleSoundInstance.forUI(net.minecraft.sounds.SoundEvents.UI_BUTTON_CLICK.value(), 1.2F, 0.4F));
+            return true;
+        }
+        return mouseClickedMap(mx, my, b);
     }
 
     String tileName(Net.TileInfo t) {
@@ -336,8 +377,7 @@ public class MapScreen extends Screen {
         }
     }
 
-    @Override
-    public boolean mouseClicked(double mx, double my, int b) {
+    boolean mouseClickedMap(double mx, double my, int b) {
         if (super.mouseClicked(mx, my, b)) return true;
         if (b == 0) {
             long k = hovered(mx, my);

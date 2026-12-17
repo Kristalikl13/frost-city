@@ -80,7 +80,7 @@ public final class Arch {
 
         boolean joins(LevelReader l, BlockPos p, Direction d) {
             BlockState n = l.getBlockState(p.relative(d));
-            return n.getBlock() instanceof Pipe || n.getBlock() instanceof Chimney || n.getBlock() instanceof Boiler || n.isFaceSturdy(l, p.relative(d), d.getOpposite());
+            return n.getBlock() instanceof Pipe || n.getBlock() instanceof Chimney || n.getBlock() instanceof Boiler || n.getBlock() instanceof com.frostcity.block.GenBlocks.Valve || n.getBlock() instanceof com.frostcity.block.GenBlocks.Whistle || n.isFaceSturdy(l, p.relative(d), d.getOpposite());
         }
 
         @Override
@@ -93,6 +93,16 @@ public final class Arch {
         @Override
         public BlockState updateShape(BlockState s, Direction d, BlockState n, LevelAccessor l, BlockPos p, BlockPos np) {
             return s.setValue(PROPERTY_BY_DIRECTION.get(d), joins(l, p, d));
+        }
+
+        /** Теплотрасса живая: когда тепла хватает — из стыков сочится пар; когда нет — труба покрывается инеем. */
+        @Override
+        public void animateTick(BlockState s, Level l, BlockPos p, RandomSource r) {
+            float k = HeatState.broken ? 0.3F : HeatState.ratio;
+            double x = p.getX() + 0.5 + (r.nextDouble() - 0.5) * 0.3, y = p.getY() + 0.62, z = p.getZ() + 0.5 + (r.nextDouble() - 0.5) * 0.3;
+            if (k >= 0.7F) {
+                if (r.nextFloat() < 0.06F * k) l.addParticle(ParticleTypes.CLOUD, x, y, z, (r.nextDouble() - 0.5) * 0.02, 0.03 + r.nextDouble() * 0.02, (r.nextDouble() - 0.5) * 0.02);
+            } else if (r.nextFloat() < (0.7F - k) * 0.25F) l.addParticle(ParticleTypes.SNOWFLAKE, x, y - 0.1, z, 0, -0.01, 0);
         }
     }
 

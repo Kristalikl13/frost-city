@@ -1,0 +1,19 @@
+{
+ "variants": {
+  "facing=north": {
+   "model": "frostcity:block/stoker"
+  },
+  "facing=east": {
+   "model": "frostcity:block/stoker",
+   "y": 90
+  },
+  "facing=south": {
+   "model": "frostcity:block/stoker",
+   "y": 180
+  },
+  "facing=west": {
+   "model": "frostcity:block/stoker",
+   "y": 270
+  }
+ }
+}

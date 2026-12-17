@@ -81,6 +81,14 @@ public final class Reg {
     public static final RegistryObject<net.minecraft.core.particles.SimpleParticleType> SNOWFLAKE = PARTICLES.register("snowflake", () -> new net.minecraft.core.particles.SimpleParticleType(true));
     public static final RegistryObject<net.minecraft.core.particles.SimpleParticleType> DRIFT = PARTICLES.register("drift", () -> new net.minecraft.core.particles.SimpleParticleType(true));
     public static final RegistryObject<net.minecraft.core.particles.SimpleParticleType> BREATH = PARTICLES.register("breath", () -> new net.minecraft.core.particles.SimpleParticleType(false));
+    // ---- машинный зал генератора
+    static BlockBehaviour.Properties machine() { return BlockBehaviour.Properties.of().mapColor(MapColor.METAL).strength(-1F, 3600000F).sound(SoundType.METAL).noOcclusion(); }
+    public static final RegistryObject<Block> GEN_CONTROL = block("gen_control", () -> new com.frostcity.block.GenBlocks.Control(machine().lightLevel(s -> 6)));
+    public static final RegistryObject<Block> GEN_VALVE = block("gen_valve", () -> new com.frostcity.block.GenBlocks.Valve(machine()));
+    public static final RegistryObject<Block> STOKER = block("stoker", () -> new com.frostcity.block.GenBlocks.Stoker(machine().lightLevel(s -> 13)));
+    public static final RegistryObject<Block> STEAM_WHISTLE = block("steam_whistle", () -> new com.frostcity.block.GenBlocks.Whistle(machine()));
+    public static final RegistryObject<Block> CONVEYOR = block("conveyor", () -> new com.frostcity.block.GenBlocks.Conveyor(metal().noOcclusion()));
+    public static final RegistryObject<net.minecraft.sounds.SoundEvent> HORN = sound("horn");
     public static final RegistryObject<net.minecraft.sounds.SoundEvent> WIND_LIGHT = sound("wind_light");
     public static final RegistryObject<net.minecraft.sounds.SoundEvent> WIND_STRONG = sound("wind_strong");
     public static final RegistryObject<net.minecraft.sounds.SoundEvent> WIND_BLIZZARD = sound("wind_blizzard");
@@ -99,7 +107,7 @@ public final class Reg {
                 out.accept(DESK.get());
                 out.accept(FROZEN_CRUST.get());
                 for (var b : java.util.List.of(CHIMNEY, SMOKESTACK, STEAM_PIPE, BOILER_TANK, WARM_WINDOW, GAS_LAMP, LAMP_POST, HEAT_VENT, ICICLES, GEAR, CORNICE,
-                        SOOT_BRICKS, FROST_BRICKS, RIVETED_PLATE, CORRUGATED_IRON, CORRUGATED_STAIRS, CORRUGATED_SLAB, SOOT_BRICK_STAIRS)) out.accept(b.get());
+                        SOOT_BRICKS, FROST_BRICKS, RIVETED_PLATE, CORRUGATED_IRON, CORRUGATED_STAIRS, CORRUGATED_SLAB, SOOT_BRICK_STAIRS, GEN_CONTROL, GEN_VALVE, STOKER, STEAM_WHISTLE, CONVEYOR)) out.accept(b.get());
                 out.accept(USHANKA.get());
                 out.accept(TULUP.get());
                 out.accept(VATNIKI.get());
