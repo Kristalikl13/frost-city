@@ -38,7 +38,11 @@ public class IntroScreen extends Screen {
     public boolean isPauseScreen() { return false; }
 
     @Override
-    protected void init() { buttons(); }
+    protected void init() {
+        // пролог с живыми кадрами: сразу кино, без картинок-слайдов
+        if (phase == 0 && data.slides.isEmpty() && !data.shots.isEmpty() && data.shots.get(0).icon < 0) startTour();
+        buttons();
+    }
 
     void buttons() {
         clearWidgets();
@@ -96,16 +100,29 @@ public class IntroScreen extends Screen {
     @Override
     public void removed() { restore(); }
 
-    static final float SHOT = 8F;
+    static final float SHOT = 8F, STORY = 12F;
+
+    static float dur(Net.Shot s) { return s.icon < 0 ? STORY : SHOT; }
+
+    /** Номер кадра и время внутри него. */
+    float[] at(float a) {
+        float t0 = 0;
+        for (int i = 0; i < data.shots.size(); i++) {
+            float d = dur(data.shots.get(i));
+            if (a < t0 + d) return new float[]{i, a - t0};
+            t0 += d;
+        }
+        return new float[]{data.shots.size(), 0};
+    }
 
     void moveCamera() {
         if (cam == null) return;
-        float a = age();
-        int i = (int) (a / SHOT);
+        float[] w = at(age());
+        int i = (int) w[0];
         if (i >= data.shots.size()) { finish(); return; }
         shot = i;
         Net.Shot s = data.shots.get(i);
-        double k = (a - i * SHOT) / SHOT;
+        double k = w[1] / dur(s);
         k = k * k * (3 - 2 * k);
         Vec3 p = new Vec3(s.ax + (s.bx - s.ax) * k, s.ay + (s.by - s.ay) * k, s.az + (s.bz - s.az) * k);
         Vec3 d = new Vec3(s.lx, s.ly, s.lz).subtract(p);
@@ -157,13 +174,27 @@ public class IntroScreen extends Screen {
         float a = age();
         if (shot >= data.shots.size()) return;
         Net.Shot s = data.shots.get(shot);
-        float local = a - shot * SHOT;
-        float al = Math.min(1, local / 0.6F) * Math.min(1, (SHOT - local) / 0.6F);
+        float local = at(a)[1], D = dur(s);
+        float al = Math.min(1, local / 0.6F) * Math.min(1, (D - local) / 0.6F);
         // кинорамки
-        g.fill(0, 0, width, 22, 0xE0000000);
-        g.fill(0, height - 22, width, height, 0xE0000000);
+        int bar = s.icon < 0 ? 34 : 22;
+        g.fill(0, 0, width, bar, 0xF0000000);
+        g.fill(0, height - bar, width, height, 0xF0000000);
         Ui.snow(g, width, height, System.currentTimeMillis() / 1000F, 50, 0.9F);
-        if (al > 0.05F) {
+        if (s.icon < 0) {   // сюжетный титр: крупно, по центру, плавно
+            float ta = Math.min(1, Math.max(0, (local - 0.8F) / 1.2F)) * Math.min(1, (D - local) / 1.0F);
+            if (ta > 0.03F) {
+                Ui.title(g, font, s.title.toUpperCase(), width / 2, height / 2 - 40, 1.9F);
+                float tb = Math.min(1, Math.max(0, (local - 2.2F) / 1.2F)) * Math.min(1, (D - local) / 1.0F);
+                var lines = font.split(Component.literal(s.text), Math.min(300, width - 60));
+                int y = height / 2 - 8;
+                if (tb > 0.05F) for (var l : lines) {
+                    int w = font.width(l);
+                    g.drawString(font, l, width / 2 - w / 2, y, ((int) (tb * 255) << 24) | 0xEDE3CF, true);
+                    y += 11;
+                }
+            }
+        } else if (al > 0.05F) {
             int pw = Math.min(330, width - 40), ph = 58, px = (width - pw) / 2, py = height - 22 - ph - 8;
             Ui.panel(g, px, py, pw, ph);
             Ui.icon(g, s.icon, px + 10, py + 10, 26);

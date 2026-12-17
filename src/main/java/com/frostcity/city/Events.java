@@ -30,7 +30,8 @@ public final class Events {
             // старый город уже стоит в кратере (world/CityGen) — центр мира
             int y = com.frostcity.world.FrostHeight.CITY_Y;
             c.found(l, new net.minecraft.core.BlockPos(CityPlan.X, y, CityPlan.Z), CityPlan.RADIUS, true);
-            l.setDefaultSpawnPos(new net.minecraft.core.BlockPos(CityPlan.X + 5, y + 1, CityPlan.Z + 22), 0);
+            l.setDefaultSpawnPos(new net.minecraft.core.BlockPos(CityPlan.X + 4, y + 1, CityPlan.Z + 17), 0);
+            l.getGameRules().getRule(net.minecraft.world.level.GameRules.RULE_SPAWN_RADIUS).set(0, e.getServer());
             FrostCity.LOG.info("Город Стужи основан в кратере");
         }
     }

@@ -633,6 +633,13 @@ public final class Net {
             if (extr == null && t.state == City.TState.BUILT && d != null && d.type == DType.EXTRACTION) extr = t;
             if (t.state == City.TState.ICE && (ice == null || (ice.dep == com.frostcity.city.Dep.NONE && t.dep != com.frostcity.city.Dep.NONE && Hex.dist(t.q, t.r) == 2))) ice = t;
         }
+        // пролог-кино: живые кадры кратера вместо картинок (значок −1 — «сюжетный» кадр: крупный титр по центру)
+        in.shots.add(shot(new double[]{x + 160, y + 84, z - 120}, new double[]{x + 118, y + 70, z - 84}, new double[]{x, y + 30, z}, -1, "Великая Стужа",
+                "Тридцать лет назад небо затянуло пеплом, и зима больше не ушла. Мороз держится у −30, бури приносят −60. Старые города вымерли."));
+        in.shots.add(shot(new double[]{x + 70, y + 76, z + 40}, new double[]{x + 18, y + 62, z + 72}, new double[]{x, y + 55, z}, -1, "Предел",
+                "Те, кто выжил, собрались в кратере вокруг огромного угольного генератора. Так появился Предел — последний город."));
+        in.shots.add(shot(new double[]{x + 14, y + 2.2, z + 46}, new double[]{x + 5, y + 2.2, z + 24}, new double[]{x, y + 40, z}, -1, "Ты — житель Предела",
+                "Старый распорядитель умер у генератора. Город впервые сам выбирает, кто его поведёт. А метеостанция пишет: давление падает…"));
         in.shots.add(shot(new double[]{x + 62, y + 40, z + 38}, new double[]{x - 44, y + 34, z + 58}, new double[]{x, y + 18, z}, 18, "Генератор",
                 "Сердце Предела. Он жжёт уголь и греет весь город. Пока горит генератор — город жив."));
         if (house != null) {
