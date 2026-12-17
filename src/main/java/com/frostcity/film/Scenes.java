@@ -878,6 +878,23 @@ final class Scenes {
         });
     }
 
+    /** Камера смотрит на точку с первого свободного от блоков места из нескольких вариантов (выше и дальше). */
+    static void airPose(Vec3 at, double dist) {
+        var l = mc().level;
+        for (double h = 1.5; h <= 14; h += 1.5)
+            for (int k = 0; k < 8; k++) {
+                double a = k * Math.PI / 4;
+                Vec3 p = at.add(Math.cos(a) * dist, h, Math.sin(a) * dist);
+                boolean free = true;
+                for (int i = 1; i <= 10 && free; i++) {
+                    Vec3 q = at.add(0, 1, 0).add(p.subtract(at.add(0, 1, 0)).scale(i / 10.0));
+                    if (!l.getBlockState(BlockPos.containing(q)).getCollisionShape(l, BlockPos.containing(q)).isEmpty()) free = false;
+                }
+                if (free) { pose(p, at.add(0, 1.2, 0)); return; }
+            }
+        pose(at.add(0, 12, 0.1), at);
+    }
+
     static void pack9() {
         mode("creative");
         tough();
@@ -890,10 +907,10 @@ final class Scenes {
         hud(true);
         // --- горожане
         run("tp street", () -> {
-            Vec3 a = tileC(0, 0, 0);
-            double x = a.x + 21, z = a.z + 2;
-            mark("HIDE_START");
-            mc().player.connection.sendCommand(String.format(java.util.Locale.ROOT, "tp @s %.1f %d %.1f 90 15", x, srvGround((int) x, (int) z), z));
+            BlockPos b = onServer(() -> com.frostcity.people.People.street(sp().serverLevel(), City.get(sp().server), tileC(0, 0, 0), 22, 45));
+            if (b == null) b = BlockPos.containing(tileC(0, 0, 0).add(30, 0, 0));
+            mark("HIDE_START STREET " + b);
+            mc().player.connection.sendCommand(String.format(java.util.Locale.ROOT, "tp @s %.1f %d %.1f 90 15", b.getX() + 0.5, b.getY(), b.getZ() + 0.5));
         });
         pause(12);
         run("unhide", () -> mark("HIDE_END"));
@@ -901,11 +918,11 @@ final class Scenes {
         cam(net.minecraft.client.CameraType.THIRD_PERSON_BACK);
         pause(4);
         cam(net.minecraft.client.CameraType.FIRST_PERSON);
-        run("look citizens", () -> { var e = nearestCitizen(); if (e != null) pose(e.position().add(4, 2.5, 4), e.position().add(0, 1.2, 0)); });
+        run("look citizens", () -> { var e = nearestCitizen(); if (e != null) airPose(e.position(), 6); });
         pause(8);
         free();
         cap("Живой город", "Можно поговорить", "ПКМ по горожанину — он скажет, чем живёт город: холод, пайки, болезни, бури, политика.");
-        run("talk", () -> { var e = nearestCitizen(); if (e != null) { pose(e.position().add(1.6, 1.7, 1.6), e.position().add(0, 1.5, 0)); onServer(() -> { sp().displayClientMessage(net.minecraft.network.chat.Component.literal("Горожанин: «" + com.frostcity.people.People.say(City.get(sp().server), (com.frostcity.people.Citizen) e) + "»"), true); return true; }); } });
+        run("talk", () -> { var e = nearestCitizen(); if (e != null) { airPose(e.position(), 2.5); onServer(() -> { sp().displayClientMessage(net.minecraft.network.chat.Component.literal("Горожанин: «" + com.frostcity.people.People.say(City.get(sp().server), (com.frostcity.people.Citizen) e) + "»"), true); return true; }); } });
         pause(6);
         free();
         // --- постройки района
@@ -944,7 +961,8 @@ final class Scenes {
         });
         pause(10);
         run("unhide", () -> mark("HIDE_END"));
-        orbit(() -> tileC(0, 0, 0).add(Math.cos(com.frostcity.city.Faction.HEARTH.ordinal() * Math.PI / 4) * 17, 2, Math.sin(com.frostcity.city.Faction.HEARTH.ordinal() * Math.PI / 4) * 17), 12, 6, 0, 120, 12);
+        run("protest cam", () -> airPose(tileC(0, 0, 0).add(Math.cos(com.frostcity.city.Faction.HEARTH.ordinal() * Math.PI / 4) * 17, srvGround((int) (C.getX() + Math.cos(com.frostcity.city.Faction.HEARTH.ordinal() * Math.PI / 4) * 17), (int) (C.getZ() + Math.sin(com.frostcity.city.Faction.HEARTH.ordinal() * Math.PI / 4) * 17)) - C.getY(), Math.sin(com.frostcity.city.Faction.HEARTH.ordinal() * Math.PI / 4) * 17), 9));
+        pause(12);
         cap("Фракции", "Ответ распорядителя", "В планшет приходит: «Выслушать» (40 теплоталонов, доверие +10) или «Разогнать» (протест кончится, но доверие −12 и напряжение выше).");
         run("tab", com.frostcity.client.Tablet::open);
         pause(6);
@@ -956,7 +974,8 @@ final class Scenes {
         cap("Фракции", "Митинг", "Когда фракция довольна (доверие выше 82), её люди выходят поддержать распорядителя: напряжение ниже, работают охотнее.");
         cmd("city protest start wardens 2");
         pause(10);
-        orbit(() -> tileC(0, 0, 0).add(Math.cos(com.frostcity.city.Faction.WARDENS.ordinal() * Math.PI / 4) * 17, 2, Math.sin(com.frostcity.city.Faction.WARDENS.ordinal() * Math.PI / 4) * 17), 11, 5, 200, 320, 11);
+        run("rally cam", () -> airPose(tileC(0, 0, 0).add(Math.cos(com.frostcity.city.Faction.WARDENS.ordinal() * Math.PI / 4) * 17, srvGround((int) (C.getX() + Math.cos(com.frostcity.city.Faction.WARDENS.ordinal() * Math.PI / 4) * 17), (int) (C.getZ() + Math.sin(com.frostcity.city.Faction.WARDENS.ordinal() * Math.PI / 4) * 17)) - C.getY(), Math.sin(com.frostcity.city.Faction.WARDENS.ordinal() * Math.PI / 4) * 17), 9));
+        pause(11);
         free();
         run("end", () -> mark("END_SCRIPT"));
     }

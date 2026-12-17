@@ -84,7 +84,7 @@ public final class People {
     }
 
     /** Точка на улице или площади застроенного города рядом с игроком. */
-    static BlockPos street(ServerLevel l, City c, Vec3 near, double rMin, double rMax) {
+    public static BlockPos street(ServerLevel l, City c, Vec3 near, double rMin, double rMax) {
         for (int tries = 0; tries < 24; tries++) {
             double a = R.nextDouble() * Math.PI * 2, d = rMin + R.nextDouble() * (rMax - rMin);
             int x = (int) Math.floor(near.x + Math.cos(a) * d), z = (int) Math.floor(near.z + Math.sin(a) * d);
