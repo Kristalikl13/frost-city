@@ -56,7 +56,6 @@ public final class Signs {
         Entity e = EntityType.loadEntityRecursive(tag, l, en -> { en.moveTo(fx, fy, fz, 0, 0); return en; });
         if (e == null) return;
         e.addTag("frostcity_sign");
-        if (!logged) { logged = true; com.frostcity.FrostCity.LOG.info("SIGN nbt {}", e.saveWithoutId(new CompoundTag())); }
         l.addFreshEntity(e);
         t.sign = e.getUUID();
         c.setDirty();

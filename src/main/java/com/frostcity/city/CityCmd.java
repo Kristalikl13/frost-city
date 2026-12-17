@@ -113,6 +113,8 @@ public final class CityCmd {
                             city.setDirty();
                             return 1;
                         })))
+                .then(Commands.literal("opsbypass").requires(s -> s.hasPermission(2))
+                        .then(Commands.argument("on", com.mojang.brigadier.arguments.BoolArgumentType.bool()).executes(c -> { Quarters.OPS_BYPASS = com.mojang.brigadier.arguments.BoolArgumentType.getBool(c, "on"); return 1; })))
                 .then(Commands.literal("snowrate").requires(s -> s.hasPermission(2))
                         .then(Commands.argument("x", IntegerArgumentType.integer(1, 200)).executes(c -> { com.frostcity.weather.Weather.RATE = IntegerArgumentType.getInteger(c, "x"); return 1; })))
                 .then(Commands.literal("coldrate").requires(s -> s.hasPermission(2))

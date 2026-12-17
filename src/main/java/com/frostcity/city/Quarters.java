@@ -29,8 +29,11 @@ public final class Quarters {
     // ------------------------------------------------------------------ правила
     public static boolean neutral(City.Tile t) { return t == null || t.owner == null || Hex.dist(t.q, t.r) <= 1; }
 
+    /** Операторы ходят везде (выключается для проверки: /city opsbypass false). */
+    public static boolean OPS_BYPASS = true;
+
     public boolean mayEnter(City c, ServerPlayer p, Faction f) {
-        if (p.isCreative() || p.isSpectator() || p.hasPermissions(2)) return true;
+        if (p.isCreative() || p.isSpectator() || (OPS_BYPASS && p.hasPermissions(2))) return true;
         if (c.steward != null && c.steward.equals(p.getUUID())) return true;
         if (c.soc.member.get(p.getUUID()) == f) return true;
         if (open.getOrDefault(f, false)) return true;

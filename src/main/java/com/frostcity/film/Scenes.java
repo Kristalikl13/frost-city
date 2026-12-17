@@ -494,8 +494,12 @@ final class Scenes {
         cap("Мороз", "Озноб", "Когда тело остывает, игрок обхватывает себя руками и дрожит, камера мелко трясётся, экран зарастает инеем.");
         pause(10);
         cam(net.minecraft.client.CameraType.FIRST_PERSON);
+        hand(true);
+        hud(true);
         cap("Мороз", "Обморожение", "Три стадии: пальцы немеют, руки не слушаются, тело замерзает. Медленнее ходьба, копание и удары, раны не заживают.");
         pause(10);
+        hand(false);
+        hud(false);
         cmd("city coldrate 1", "effect clear @s");
         run("warm", () -> onServer(() -> { sp().getPersistentData().putFloat("frostcity_body", 100F); return true; }));
         cap("Одежда", "Ушанка, тулуп, ватники, валенки", "Зимняя одежда греет: вместе +40 °C к ощущаемой температуре.");
@@ -528,6 +532,32 @@ final class Scenes {
         cap("Снег", "Тепло генератора топит снег", "Вокруг работающего генератора и в обогретых районах снег тает — видно, где город живёт.");
         orbit(() -> tileC(0, 0, 0), 60, 40, 0, 120, 14);
         free();
+        // --- проверка кварталов (оператор тоже не проходит)
+        cmd("city opsbypass false", "city speed 2500");
+        order("join2", () -> { City c = City.get(sp().server); c.soc.join(c, sp(), com.frostcity.city.Faction.HEARTH); });
+        order("q2 prep", () -> {
+            City c = City.get(sp().server);
+            int[] a = pickIce(c, false);
+            if (a != null) T_Q = a;
+            c.frostbreak(sp(), c.tile(T_Q[0], T_Q[1]));
+        });
+        until("q2 clear", () -> state(T_Q) == City.TState.CLEAR, 60);
+        order("q2 build", () -> { City c = City.get(sp().server); c.build(sp(), c.tile(T_Q[0], T_Q[1]), DType.HOUSING); });
+        until("q2 built", () -> state(T_Q) == City.TState.BUILT, 60);
+        cmd("city speed 1");
+        order("q2 assign", () -> { City c = City.get(sp().server); c.quarters.assign(c, sp(), c.tile(T_Q[0], T_Q[1]), com.frostcity.city.Faction.WARDENS); });
+        cap("Кварталы", "Чужой квартал", "Игрок «Очага» без пропуска входит в квартал «Блюстителей»: предупреждение, отталкивание, потом — на улицу.");
+        mode("survival");
+        cam(net.minecraft.client.CameraType.THIRD_PERSON_BACK);
+        tpR(() -> v(C.getX() + Hex.cx(T_Q[0], T_Q[1]) + 0.5, groundAt(C.getX() + Hex.cx(T_Q[0], T_Q[1]), C.getZ() + Hex.cz(T_Q[0], T_Q[1]) + 9) + 0.2, C.getZ() + Hex.cz(T_Q[0], T_Q[1]) + 9.5), 180, 10);
+        add("pushed", () -> {}, t -> {
+            if (t % 20 == 0) {
+                var p = mc().player;
+                mark("Q pos " + Math.round(p.getX() - C.getX()) + " " + Math.round(p.getZ() - C.getZ()) + " tile " + T_Q[0] + ":" + T_Q[1]);
+            }
+            return t > 20 * 8;
+        }, 10);
+        cam(net.minecraft.client.CameraType.FIRST_PERSON);
         run("end", () -> mark("END_SCRIPT"));
     }
 }
