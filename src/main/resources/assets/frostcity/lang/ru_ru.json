@@ -81,5 +81,9 @@
  "block.frostcity.city_shop": "Городская лавка",
  "block.frostcity.bank_desk": "Банк Предела",
  "block.frostcity.workshop": "Мастерская",
- "block.frostcity.flat_sign": "Ключница квартиры"
+ "block.frostcity.flat_sign": "Ключница квартиры",
+ "item.frostcity.radio": "Радиоприёмник",
+ "item.frostcity.steam_car": "Паромобиль",
+ "entity.frostcity.machine": "Паровая машина",
+ "entity.frostcity.steam_car": "Паромобиль"
 }

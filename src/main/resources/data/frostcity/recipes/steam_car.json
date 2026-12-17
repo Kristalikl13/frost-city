@@ -1,0 +1,25 @@
+{
+ "type": "minecraft:crafting_shaped",
+ "pattern": [
+  " F ",
+  "IBI",
+  "M M"
+ ],
+ "key": {
+  "F": {
+   "item": "minecraft:blast_furnace"
+  },
+  "I": {
+   "item": "minecraft:iron_block"
+  },
+  "B": {
+   "item": "minecraft:copper_block"
+  },
+  "M": {
+   "item": "minecraft:minecart"
+  }
+ },
+ "result": {
+  "item": "frostcity:steam_car"
+ }
+}

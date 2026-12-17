@@ -81,5 +81,9 @@
  "block.frostcity.city_shop": "City shop",
  "block.frostcity.bank_desk": "Bank desk",
  "block.frostcity.workshop": "Workshop",
- "block.frostcity.flat_sign": "Apartment key box"
+ "block.frostcity.flat_sign": "Apartment key box",
+ "item.frostcity.radio": "Radio set",
+ "item.frostcity.steam_car": "Steam car",
+ "entity.frostcity.machine": "Steam machine",
+ "entity.frostcity.steam_car": "Steam car"
 }
