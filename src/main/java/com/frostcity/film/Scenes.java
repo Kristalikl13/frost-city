@@ -458,7 +458,8 @@ final class Scenes {
         run("main", () -> { slow(); mark("MAIN_START|" + Film.SLOW); });
 
         // --- снегопад за городом, тихий день
-        tpR(() -> tileC(0, 0, 0).add(150, 3, 40), 90, 10);
+        tpR(() -> { Vec3 a = tileC(0, 0, 0).add(-40, 0, 240); return v(a.x, groundAt((int) a.x, (int) a.z) + 0.2, a.z); }, 0, 10);
+        pause(6);
         mode("survival");
         free();
         cam(net.minecraft.client.CameraType.FIRST_PERSON);
@@ -470,7 +471,7 @@ final class Scenes {
         // --- живые движения
         cam(net.minecraft.client.CameraType.THIRD_PERSON_BACK);
         cap("Движение", "Шаг и бег", "Колени и локти сгибаются, при беге корпус наклоняется, руки работают. Это слой под Emotecraft — эмоции его перекрывают.");
-        turn(90);
+        turn(0);
         keys(true, false, false, false);
         pause(5);
         keys(true, true, false, false);
@@ -527,13 +528,14 @@ final class Scenes {
         cam(net.minecraft.client.CameraType.FIRST_PERSON);
         mode("creative");
         cap("Снег", "Сугробы", "Снег копится слоями, в бурю — сугробы до колена, у стен выше. Протоптанные тропы проседают.");
-        run("look", () -> pose(tileC(0, 0, 0).add(150, 14, 52), tileC(0, 0, 0).add(150, 0, 40)));
+        run("look", () -> { var p = mc().player.position(); pose(p.add(6, 7, 6), p.add(0, -1, 0)); });
         pause(8);
         cap("Снег", "Тепло генератора топит снег", "Вокруг работающего генератора и в обогретых районах снег тает — видно, где город живёт.");
         orbit(() -> tileC(0, 0, 0), 60, 40, 0, 120, 14);
         free();
         // --- проверка кварталов (оператор тоже не проходит)
         cmd("city opsbypass false", "city speed 2500");
+        order("no steward", () -> { City c = City.get(sp().server); c.steward = null; });
         order("join2", () -> { City c = City.get(sp().server); c.soc.join(c, sp(), com.frostcity.city.Faction.HEARTH); });
         order("q2 prep", () -> {
             City c = City.get(sp().server);
@@ -601,7 +603,8 @@ final class Scenes {
         cap("Разведчики", "Старая шахта", "Компас и задание на панели справа. Цели светятся искрами — видно даже в метель.");
         tpR(() -> siteV(-2, 3, 14), 180, 15);
         hold("coal");
-        pause(8);
+        cmd("give @s coal 16");
+        pause(14);
         cap("Разведчики", "Шаг 1: растопить подъёмник", "8 угля в топку парового котла — топка загорается, из трубы идёт дым.");
         run("look1", () -> { var s = city().wastes.site(SCOUT_SITE); pose(siteV(3.5, 3, -5), siteV(6.5, 1.2, -2)); });
         pause(3);
