@@ -42,7 +42,45 @@ public final class CityGen extends Feature<NoneFeatureConfiguration> {
     /** Дальше этого (блоков от центра) города нет — чанк пропускаем сразу. */
     static final int REACH = (int) FrostHeight.CRATER + 8;
 
+    /** Съезды из кратера тянутся до равнины. */
+    static final int ROADS = (int) (FrostHeight.CRATER + FrostHeight.WALL + FrostHeight.OUTER + 10);
+
     public CityGen(Codec<NoneFeatureConfiguration> c) { super(c); }
+
+    /** Съезды: мощёная колея с фонарями по обочинам; по гребню кратера — кольцо фонарей. */
+    static void roads(WorldGenLevel l, int x0, int z0) {
+        BlockPos.MutableBlockPos p = new BlockPos.MutableBlockPos();
+        for (int x = x0; x < x0 + 16; x++)
+            for (int z = z0; z < z0 + 16; z++) {
+                int wx = x - CityPlan.X, wz = z - CityPlan.Z;
+                double r = Math.hypot(wx, wz);
+                if (r < FrostHeight.CRATER - 2 || r > ROADS) continue;
+                double a = Math.atan2(wz, wx), side = 99;
+                for (int k = 0; k < 6; k++) {
+                    double ang = Math.atan2(17, 30) + Math.PI / 3 * k;
+                    double da = ((a - ang + Math.PI) % (2 * Math.PI) + 2 * Math.PI) % (2 * Math.PI) - Math.PI;
+                    if (Math.abs(da * r) < Math.abs(side)) side = da * r;
+                }
+                int y = l.getHeight(net.minecraft.world.level.levelgen.Heightmap.Types.WORLD_SURFACE_WG, x, z) - 1;
+                double ad = Math.abs(side);
+                if (ad < 3.5) {
+                    int h = (x * 31 + z * 17) & 7;
+                    l.setBlock(p.set(x, y, z), h < 3 ? Blocks.COBBLESTONE.defaultBlockState() : h < 6 ? Blocks.STONE_BRICKS.defaultBlockState() : Blocks.PACKED_ICE.defaultBlockState(), 2);
+                    for (int k = 1; k < 4; k++) if (!l.getBlockState(p.set(x, y + k, z)).isAir()) l.setBlock(p, Blocks.AIR.defaultBlockState(), 2);
+                } else if (ad >= 4.5 && ad < 5.5 && ((int) r) % 18 == 0) {
+                    lampPost(l, p, x, y + 1, z);
+                }
+                // кольцо фонарей по гребню
+                double rim = FrostHeight.CRATER + FrostHeight.WALL + 3;
+                if (Math.abs(r - rim) < 0.5 && ((int) Math.toDegrees(a + Math.PI)) % 7 == 0 && ad > 8) lampPost(l, p, x, y + 1, z);
+            }
+    }
+
+    static void lampPost(WorldGenLevel l, BlockPos.MutableBlockPos p, int x, int y, int z) {
+        for (int k = 0; k < 4; k++)
+            l.setBlock(p.set(x, y + k, z), com.frostcity.Reg.LAMP_POST.get().defaultBlockState().setValue(com.frostcity.arch.Arch.Post.BASE, k == 0), 2);
+        l.setBlock(p.set(x, y + 4, z), com.frostcity.Reg.GAS_LAMP.get().defaultBlockState(), 2);
+    }
 
     public static boolean frozen(net.minecraft.world.level.chunk.ChunkGenerator g) {
         return g.getBiomeSource() instanceof FrozenBiomeSource;
@@ -53,10 +91,13 @@ public final class CityGen extends Feature<NoneFeatureConfiguration> {
         if (!frozen(ctx.chunkGenerator())) return false;
         int x0 = ctx.origin().getX() & ~15, z0 = ctx.origin().getZ() & ~15;
         double nx = Math.max(Math.abs(x0 + 8 - CityPlan.X) - 8, 0), nz = Math.max(Math.abs(z0 + 8 - CityPlan.Z) - 8, 0);
-        if (Math.hypot(nx, nz) > REACH) return false;
+        double near = Math.hypot(nx, nz);
+        if (near > ROADS) return false;
+        WorldGenLevel l = ctx.level();
+        if (near > REACH - 12) roads(l, x0, z0);
+        if (near > REACH) return true;
         MinecraftServer server = ServerLifecycleHooks.getCurrentServer();
         if (server == null) return false;
-        WorldGenLevel l = ctx.level();
         int y0 = FrostHeight.CITY_Y;
         Set<Long> cells = new HashSet<>();
         BlockPos.MutableBlockPos p = new BlockPos.MutableBlockPos();
