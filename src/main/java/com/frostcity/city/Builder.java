@@ -281,6 +281,31 @@ public final class Builder {
     }
 
     // ------------------------------------------------------------------ места Пустоши
+    /** Поставить шаблон по имени в мир на уровне земли (колонии и прочее). */
+    public static void placeNamed(ServerLevel l, String name, int x, int z) {
+        Tiles.Template tp = Tiles.get(l.getServer(), name);
+        int[] i = {0};
+        int[] base = {Integer.MIN_VALUE};
+        QUEUE.add((lv, b) -> {
+            if (base[0] == Integer.MIN_VALUE) {
+                for (int cx = (x - 16) >> 4; cx <= (x + 16) >> 4; cx++) for (int cz = (z - 16) >> 4; cz <= (z + 16) >> 4; cz++) lv.getChunk(cx, cz);
+                base[0] = lv.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x, z) - 1;
+            }
+            while (i[0] < tp.size() && b[0] > 0) {
+                int k = i[0]++;
+                BlockPos p = new BlockPos(x + tp.x[k], base[0] + tp.y[k], z + tp.z[k]);
+                lv.setBlock(p, tp.st[k], FLAGS);
+                if (tp.y[k] == 0) for (int d = 1; d < 8; d++) {
+                    BlockPos q = p.below(d);
+                    BlockState under = lv.getBlockState(q);
+                    if (under.isAir() || under.canBeReplaced()) lv.setBlock(q, Blocks.PACKED_ICE.defaultBlockState(), FLAGS); else break;
+                }
+                b[0]--;
+            }
+            return i[0] >= tp.size();
+        });
+    }
+
     /** Поставить постройку места в мире (на уровне земли) и наполнить ящики добычей. */
     static void placeSite(ServerLevel l, City c, Wastes.Site s, boolean relicsOnly) {
         Tiles.Template tp = Tiles.get(l.getServer(), s.kind.tile);

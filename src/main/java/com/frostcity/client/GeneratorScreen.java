@@ -38,7 +38,7 @@ public class GeneratorScreen extends Screen {
     @Override
     protected void init() {
         w = Math.min(width - 16, 420);
-        h = Math.min(height - 16, 250);
+        h = Math.min(height - 16, 268);
         x = (width - w) / 2;
         y = (height - h) / 2;
     }
@@ -121,8 +121,12 @@ public class GeneratorScreen extends Screen {
         int by2 = cy2 + 16;
         Ui.small(g, font, "Резервный котёл: " + (d.boilerOn ? "ГОРИТ на материалах" : d.boiler ? "стоит, ждёт" : "нет"), rx, by2 + 1, d.boilerOn ? Ui.EMBER : Ui.CREAM, 0.62F);
         if (!d.boiler) button(g, rx + 112, by2 - 1, rw - 112, "Построить (3000 мат. + 150 преф.)", d.canAct, mx, my, 201);
+        // автоматоны
+        int ay2 = by2 + 14;
+        Ui.small(g, font, "Автоматоны: " + d.automatons + "/8 · каждый — 60 рабочих", rx, ay2 + 1, Ui.CREAM, 0.62F);
+        button(g, rx + 112, ay2 - 1, rw - 112, "Собрать (2 ядра + 400 мат.)", d.canAct && d.automatons < 8, mx, my, 203);
         // гудок
-        int hy = by2 + 16;
+        int hy = ay2 + 16;
         button(g, rx, hy, 90, d.hornLeft > 0 ? "Гудок через " + (d.hornLeft / 1000 + 1) + " с" : "Дать гудок", d.hornLeft <= 0, mx, my, 202);
         Ui.small(g, font, "Сам гудит на смену: 6:00 и 18:00, и перед бурей", rx + 96, hy + 3, Ui.DIM, 0.55F);
         // ---------------------------------------------------------- кочегары
@@ -183,5 +187,6 @@ public class GeneratorScreen extends Screen {
         else if (id == 200) Net.CH.sendToServer(new Net.GenAct(Net.G_CORE, 0));
         else if (id == 201) Net.CH.sendToServer(new Net.GenAct(Net.G_BOILER, 0));
         else if (id == 202) Net.CH.sendToServer(new Net.GenAct(Net.G_HORN, 0));
+        else if (id == 203) Net.CH.sendToServer(new Net.GenAct(Net.G_AUTOMATON, 0));
     }
 }

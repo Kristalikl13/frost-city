@@ -54,6 +54,7 @@ public class WastesScreen extends Screen {
         if (!s.trip) add(x, y, w, (s.explored ? "Ещё экспедиция" : "Экспедиция") + " · " + s.need + " отр.", d.canAct && d.free >= s.need, Ui.I_COMPASS, () -> send(Net.W_EXPEDITION));
         if (s.explored && !s.outpost && k.yield != null) add(x, y + 18, w, "Аванпост и тропа", d.canAct, Ui.I_LOGI, () -> send(Net.W_OUTPOST));
         if (s.outpost && s.route < 2) add(x, y + 18, w, "Небесный путь", d.canAct && d.skyways, Ui.I_LOGI, () -> send(Net.W_SKYWAY));
+        if (s.outpost && !s.colony) add(x, y - 18, w, "Колония · 250 преф. + 1 ядро", d.canAct, Ui.I_HOUSE, () -> send(Net.W_COLONY));
     }
 
     private void send(int kind) { Net.CH.sendToServer(new Net.WastesAct(kind, sel)); }
@@ -143,7 +144,7 @@ public class WastesScreen extends Screen {
                 Ui.icon(g, Ui.RES_ICON[k.yield.ordinal()], x + 2, y + 26, 9);
                 Ui.small(g, font, "аванпост: " + CityHud.num(k.perWeek) + " в неделю", x + 13, y + 27, 0xFFB8D8A0, 0.6F);
             }
-            if (s.outpost) Ui.small(g, font, s.route >= 2 ? "небесный путь (×2)" : "тропа", x + 2, y + 36, 0xFF8FC0F0, 0.6F);
+            if (s.outpost) Ui.small(g, font, (s.route >= 2 ? "небесный путь (×2)" : "тропа") + (s.colony ? " · КОЛОНИЯ" : ""), x + 2, y + 36, 0xFF8FC0F0, 0.6F);
             if (s.trip) {
                 Ui.small(g, font, "экспедиция в пути", x + 2, y + 44, Ui.GREEN, 0.6F);
                 Ui.bar(g, x + 2, y + 51, panel() - 24, 3, s.tripProgress, 0x6FCF6A);

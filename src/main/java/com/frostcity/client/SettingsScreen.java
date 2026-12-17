@@ -23,7 +23,7 @@ public class SettingsScreen extends Screen {
     @Override
     protected void init() {
         w = Math.min(width - 20, 300);
-        h = Math.min(height - 20, 220);
+        h = Math.min(height - 20, 236);
         x = (width - w) / 2;
         y = (height - h) / 2;
         addRenderableWidget(new Ui.FButton(x + w - 64, y + h - 22, 56, 16, "Готово", b -> onClose()));
@@ -50,6 +50,7 @@ public class SettingsScreen extends Screen {
         String[] cr = {"тихо", "35%", "70%", "100%"};
         for (int i = 0; i < CROWD.length; i++) chip(g, vx + i * 34, yy, 32, cr[i], Cfg.crowd == CROWD[i], 400 + i, mx, my);
         yy += 16;
+        row(g, "Холодная цветокоррекция", lx, yy); chip(g, vx, yy, 60, Cfg.grade ? "вкл" : "выкл", Cfg.grade, 502, mx, my); yy += 16;
         row(g, "Всплывающие уведомления", lx, yy); chip(g, vx, yy, 60, Tablet.toastsOn ? "вкл" : "выкл", Tablet.toastsOn, 500, mx, my); yy += 16;
         row(g, "Звук уведомлений", lx, yy); chip(g, vx, yy, 60, Tablet.soundOn ? "вкл" : "выкл", Tablet.soundOn, 501, mx, my); yy += 16;
         Ui.small(g, font, "Сохраняется только у тебя (config/frostcity-client.properties)", lx, y + h - 18, Ui.DIM, 0.55F);
@@ -80,6 +81,7 @@ public class SettingsScreen extends Screen {
             else if (id >= 400 && id < 500) Cfg.crowd = CROWD[id - 400];
             else if (id == 500) Tablet.toastsOn = !Tablet.toastsOn;
             else if (id == 501) Tablet.soundOn = !Tablet.soundOn;
+            else if (id == 502) Cfg.grade = !Cfg.grade;
             Cfg.save();
             minecraft.getSoundManager().play(net.minecraft.client.resources.sounds.SimpleSoundInstance.forUI(net.minecraft.sounds.SoundEvents.UI_BUTTON_CLICK.value(), 1.2F, 0.4F));
             return true;

@@ -24,7 +24,8 @@ public class AdminScreen extends Screen {
     static final int[] SPEEDS = {1, 2, 5, 20, 100};
     static final int[] WEEKLEN = {1440, 60, 20, 5};
     static final String[] WEEKLEN_RU = {"сутки", "1 час", "20 мин", "5 мин"};
-    static final String[] STORM_RU = {"Ясно", "Буря", "Шторм", "Мгла"};
+    static final String[] STORM_RU = {"Нет бури", "Буря", "Шторм", "Мгла"};
+    static final String[] WEA_RU = {"Ясно", "Пасмурно", "Туман", "Снегопад"};
 
     int x, y, w, h;
     final List<int[]> hot = new ArrayList<>();
@@ -48,7 +49,7 @@ public class AdminScreen extends Screen {
     @Override
     protected void init() {
         w = Math.min(width - 16, 440);
-        h = Math.min(height - 16, 328);
+        h = Math.min(height - 16, 340);
         x = (width - w) / 2;
         y = (height - h) / 2;
     }
@@ -112,18 +113,21 @@ public class AdminScreen extends Screen {
         chip(g, lx + lw - 74, sy + 11, 68, "След. неделя ▸", false, mx, my, -60);
         // ---------------------------------------------------------- сюжет и погода
         sy += 42;
-        section(g, lx, sy, lw, "СЮЖЕТ И ПОГОДА");
+        Ui.inset(g, lx, sy, lw, 50);
+        Ui.small(g, font, "СЮЖЕТ И ПОГОДА", lx + 6, sy + 3, Ui.GOLD, 0.58F);
         Ui.small(g, font, "Глава " + d.chapter, lx + 6, sy + 13, Ui.CREAM, 0.6F);
         chip(g, lx + 40, sy + 11, 14, "◂", false, mx, my, -61);
         chip(g, lx + 56, sy + 11, 14, "▸", false, mx, my, -62);
         Ui.small(g, font, d.chapterName, lx + 74, sy + 13, Ui.GOLD, 0.58F);
         Ui.small(g, font, "Погода", lx + 6, sy + 26, Ui.DIM, 0.6F);
         for (int i = 0; i < 4; i++) chip(g, lx + 40 + i * 34, sy + 24, 32, STORM_RU[i], d.storm == i, mx, my, -70 - i);
+        int wea = ClientState.hud == null ? 1 : ClientState.hud.weather;
+        for (int i = 0; i < 4; i++) chip(g, lx + 40 + i * 34, sy + 37, 32, WEA_RU[i], wea == i, mx, my, -100 - i);
         Ui.small(g, font, d.temp + "°", lx + 182, sy + 26, d.temp > -30 ? Ui.ICE : 0xFF7FB2FF, 0.7F);
         chip(g, lx + 200, sy + 24, 22, "−5", false, mx, my, -75);
         chip(g, lx + 224, sy + 24, 22, "+5", false, mx, my, -76);
         // ---------------------------------------------------------- площадь
-        sy += 42;
+        sy += 54;
         section(g, lx, sy, lw, "ПЛОЩАДЬ И ИГРОКИ");
         Faction f = Faction.values()[faction];
         chip(g, lx + 6, sy + 11, 92, "◂ " + f.ru + " ▸", false, mx, my, -80);
@@ -230,6 +234,7 @@ public class AdminScreen extends Screen {
             case -83 -> send(Net.AD_TPALL, 0);
             case -84 -> send(Net.AD_INTRO, 0);
             case -85 -> send(Net.AD_OPSBYPASS, 0);
+            case -100, -101, -102, -103 -> Minecraft.getInstance().player.connection.sendCommand("city weather " + (-100 - id));
             case -90 -> event = event % (com.frostcity.city.Happen.Kind.values().length - 1) + 1;
             case -91 -> send(Net.AD_EVENT, event);
             case -92 -> send(Net.AD_EVENT_STOP, 0);

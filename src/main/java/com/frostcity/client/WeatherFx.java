@@ -104,7 +104,7 @@ public final class WeatherFx {
     static void snow(Minecraft mc, ClientLevel l, Vec3 c, int storm) {
         long t = l.getGameTime();
         double calm = 1.0 + 0.3 * Math.sin(t / 1700.0) * Math.sin(t / 4100.0 + 1);   // то метёт сильнее, то слабее
-        double base = storm == 0 ? calm : storm == 1 ? 1.6 : storm == 2 ? 2.3 : 3.0;
+        double base = storm == 0 ? calm * Atmos.snowMul() : storm == 1 ? 1.6 : storm == 2 ? 2.3 : 3.0;
         int n = (int) (base * 70 * density());
         int rad = 20;
         for (int i = 0; i < n; i++) {

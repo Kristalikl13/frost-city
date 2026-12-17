@@ -37,7 +37,7 @@ public final class Net {
         public final float[] trouble = new float[5];
         public String steward = "";
         public String chapter = "", dilemma = "";
-        public int storm;
+        public int storm, weather = 1;
         public final List<String> goals = new ArrayList<>();
         /** Задание разведчика ("где|что|срок") и цели рядом. */
         public String scout = "";
@@ -83,6 +83,7 @@ public final class Net {
             String[] ch = com.frostcity.city.Story.CHAPTERS[Math.min(c.story.chapter, com.frostcity.city.Story.CHAPTERS.length - 1)];
             h.chapter = ch[0] + ": " + ch[1];
             h.storm = c.story.stormLevel;
+            h.weather = c.story.weather;
             h.dilemma = c.story.dilemma >= 0 ? com.frostcity.city.Story.DILEMMAS[c.story.dilemma].title() : "";
             for (var g : c.story.goals(c)) {
                 String need = g.need() >= 100 ? CityNum.n(g.need()) : String.valueOf(Math.round(g.need()));
@@ -109,7 +110,7 @@ public final class Net {
             b.writeDouble(pop); b.writeDouble(workforce); b.writeDouble(workNeed); b.writeDouble(heatSupply); b.writeDouble(heatDemand); b.writeDouble(shelter);
             for (float f : trouble) b.writeFloat(f);
             b.writeUtf(steward);
-            b.writeUtf(chapter); b.writeUtf(dilemma); b.writeVarInt(storm);
+            b.writeUtf(chapter); b.writeUtf(dilemma); b.writeVarInt(storm); b.writeVarInt(weather);
             b.writeVarInt(goals.size()); for (String g : goals) b.writeUtf(g);
             b.writeUtf(scout); b.writeLongArray(targets);
             b.writeVarInt(cityX); b.writeVarInt(cityZ); b.writeVarInt(cityR);
@@ -127,7 +128,7 @@ public final class Net {
             h.pop = b.readDouble(); h.workforce = b.readDouble(); h.workNeed = b.readDouble(); h.heatSupply = b.readDouble(); h.heatDemand = b.readDouble(); h.shelter = b.readDouble();
             for (int i = 0; i < 5; i++) h.trouble[i] = b.readFloat();
             h.steward = b.readUtf();
-            h.chapter = b.readUtf(); h.dilemma = b.readUtf(); h.storm = b.readVarInt();
+            h.chapter = b.readUtf(); h.dilemma = b.readUtf(); h.storm = b.readVarInt(); h.weather = b.readVarInt();
             int n = b.readVarInt(); for (int i = 0; i < n; i++) h.goals.add(b.readUtf());
             h.scout = b.readUtf(); h.targets = b.readLongArray();
             h.cityX = b.readVarInt(); h.cityZ = b.readVarInt(); h.cityR = b.readVarInt();
@@ -471,7 +472,7 @@ public final class Net {
 
     public static final class SiteInfo {
         public int id, kind, dx, dz, dist, need, route;
-        public boolean known, explored, outpost, trip;
+        public boolean known, explored, outpost, trip, colony;
         public float tripProgress;
     }
 
@@ -485,7 +486,7 @@ public final class Net {
             b.writeVarInt(teams); b.writeVarInt(free); b.writeBoolean(canAct); b.writeBoolean(skyways); b.writeVarInt(sites.size());
             for (SiteInfo s : sites) {
                 b.writeVarInt(s.id); b.writeVarInt(s.kind); b.writeVarInt(s.dx); b.writeVarInt(s.dz); b.writeVarInt(s.dist); b.writeVarInt(s.need); b.writeVarInt(s.route);
-                b.writeBoolean(s.known); b.writeBoolean(s.explored); b.writeBoolean(s.outpost); b.writeBoolean(s.trip); b.writeFloat(s.tripProgress);
+                b.writeBoolean(s.known); b.writeBoolean(s.explored); b.writeBoolean(s.outpost); b.writeBoolean(s.trip); b.writeFloat(s.tripProgress); b.writeBoolean(s.colony);
             }
         }
 
@@ -497,7 +498,7 @@ public final class Net {
             for (int i = 0; i < n; i++) {
                 SiteInfo s = new SiteInfo();
                 s.id = b.readVarInt(); s.kind = b.readVarInt(); s.dx = b.readVarInt(); s.dz = b.readVarInt(); s.dist = b.readVarInt(); s.need = b.readVarInt(); s.route = b.readVarInt();
-                s.known = b.readBoolean(); s.explored = b.readBoolean(); s.outpost = b.readBoolean(); s.trip = b.readBoolean(); s.tripProgress = b.readFloat();
+                s.known = b.readBoolean(); s.explored = b.readBoolean(); s.outpost = b.readBoolean(); s.trip = b.readBoolean(); s.tripProgress = b.readFloat(); s.colony = b.readBoolean();
                 d.sites.add(s);
             }
             return d;
@@ -523,14 +524,14 @@ public final class Net {
             SiteInfo i = new SiteInfo();
             i.id = s.id; i.kind = s.kind.ordinal(); i.dx = s.x - c.center.getX(); i.dz = s.z - c.center.getZ(); i.dist = s.dist(c);
             i.need = com.frostcity.city.Wastes.need(c, s); i.route = s.route;
-            i.known = s.known; i.explored = s.explored; i.outpost = s.outpost;
+            i.known = s.known; i.explored = s.explored; i.outpost = s.outpost; i.colony = s.colony;
             for (var t : c.wastes.trips) if (t.site == s.id) { i.trip = true; i.tripProgress = (float) t.progress; }
             d.sites.add(i);
         }
         CH.send(PacketDistributor.PLAYER.with(() -> p), d);
     }
 
-    public static final int W_EXPEDITION = 0, W_OUTPOST = 1, W_SKYWAY = 2;
+    public static final int W_EXPEDITION = 0, W_OUTPOST = 1, W_SKYWAY = 2, W_COLONY = 3;
 
     public record WastesAct(int kind, int site) {
         void write(FriendlyByteBuf b) { b.writeVarInt(kind); b.writeVarInt(site); }
@@ -550,6 +551,7 @@ public final class Net {
                     case W_EXPEDITION -> city.wastes.expedition(city, p, s);
                     case W_OUTPOST -> city.wastes.outpost(city, p, s);
                     case W_SKYWAY -> city.wastes.skyway(city, p, s);
+                    case W_COLONY -> city.wastes.colony(city, p, s);
                     default -> {}
                 }
                 sendWastes(p);
@@ -902,7 +904,7 @@ public final class Net {
     }
 
     // ------------------------------------------------------------------ панель генератора
-    public static final int G_OPEN = 0, G_POWER = 1, G_CORE = 2, G_BOILER = 3, G_HORN = 4, G_REFRESH = 5;
+    public static final int G_OPEN = 0, G_POWER = 1, G_CORE = 2, G_BOILER = 3, G_HORN = 4, G_REFRESH = 5, G_AUTOMATON = 6;
 
     public static void genOpen(ServerPlayer p) {
         GenData d = GenData.of(com.frostcity.city.City.get(p.server), p);
@@ -927,6 +929,7 @@ public final class Net {
                     case G_CORE -> err = can ? city.gen.installCore(city) : "Ядра ставит только распорядитель.";
                     case G_BOILER -> err = can ? city.gen.buildBoiler(city) : "Котёл строит только распорядитель.";
                     case G_HORN -> err = city.gen.hornBy(p.serverLevel(), city, p);
+                    case G_AUTOMATON -> err = can ? city.gen.automaton(city) : "Автоматонов строит распорядитель.";
                     default -> {}
                 }
                 if (err != null) p.displayClientMessage(net.minecraft.network.chat.Component.literal(err).withStyle(net.minecraft.ChatFormatting.RED), true);
@@ -940,7 +943,7 @@ public final class Net {
 
     public static final class GenData {
         public boolean open, canAct, broken, boiler, boilerOn;
-        public int power, level, cores, valves, fixed;
+        public int power, level, cores, valves, fixed, automatons;
         public float strain;
         public double heat, demand, fuel, burn, mats, coreStock, myStoked;
         public long hornLeft;
@@ -950,7 +953,7 @@ public final class Net {
             GenData d = new GenData();
             var g = c.gen;
             d.canAct = c.canAct(p); d.broken = g.broken; d.boiler = g.boiler; d.boilerOn = g.boilerOn;
-            d.power = c.genPower; d.level = c.genLevel; d.cores = g.cores; d.valves = g.valves.size(); d.fixed = g.fixed.size();
+            d.power = c.genPower; d.level = c.genLevel; d.cores = g.cores; d.valves = g.valves.size(); d.fixed = g.fixed.size(); d.automatons = c.automatons;
             d.strain = (float) g.strain; d.heat = c.heatSupply; d.demand = c.heatDemand;
             d.fuel = c.stock[Res.FUEL.ordinal()]; d.burn = c.fuelBurn; d.mats = c.stock[Res.MATERIALS.ordinal()]; d.coreStock = c.stock[Res.CORES.ordinal()];
             d.myStoked = g.stoked.getOrDefault(p.getUUID(), 0.0);
@@ -963,7 +966,7 @@ public final class Net {
 
         void write(FriendlyByteBuf b) {
             b.writeBoolean(open); b.writeBoolean(canAct); b.writeBoolean(broken); b.writeBoolean(boiler); b.writeBoolean(boilerOn);
-            b.writeVarInt(power); b.writeVarInt(level); b.writeVarInt(cores); b.writeVarInt(valves); b.writeVarInt(fixed);
+            b.writeVarInt(power); b.writeVarInt(level); b.writeVarInt(cores); b.writeVarInt(valves); b.writeVarInt(fixed); b.writeVarInt(automatons);
             b.writeFloat(strain); b.writeDouble(heat); b.writeDouble(demand); b.writeDouble(fuel); b.writeDouble(burn); b.writeDouble(mats); b.writeDouble(coreStock); b.writeDouble(myStoked);
             b.writeLong(hornLeft);
             b.writeVarInt(top.size()); for (String s : top) b.writeUtf(s);
@@ -972,7 +975,7 @@ public final class Net {
         static GenData read(FriendlyByteBuf b) {
             GenData d = new GenData();
             d.open = b.readBoolean(); d.canAct = b.readBoolean(); d.broken = b.readBoolean(); d.boiler = b.readBoolean(); d.boilerOn = b.readBoolean();
-            d.power = b.readVarInt(); d.level = b.readVarInt(); d.cores = b.readVarInt(); d.valves = b.readVarInt(); d.fixed = b.readVarInt();
+            d.power = b.readVarInt(); d.level = b.readVarInt(); d.cores = b.readVarInt(); d.valves = b.readVarInt(); d.fixed = b.readVarInt(); d.automatons = b.readVarInt();
             d.strain = b.readFloat(); d.heat = b.readDouble(); d.demand = b.readDouble(); d.fuel = b.readDouble(); d.burn = b.readDouble(); d.mats = b.readDouble(); d.coreStock = b.readDouble(); d.myStoked = b.readDouble();
             d.hornLeft = b.readLong();
             int n = b.readVarInt(); for (int i = 0; i < n; i++) d.top.add(b.readUtf());

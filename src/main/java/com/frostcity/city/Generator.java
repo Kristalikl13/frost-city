@@ -136,6 +136,22 @@ public final class Generator {
         return null;
     }
 
+    public static final int AUTO_CORES = 2, AUTO_MATS = 400, AUTO_MAX = 8;
+
+    public String automaton(City c) {
+        if (c.automatons >= AUTO_MAX) return "В городе уже " + AUTO_MAX + " автоматонов — больше генератор не потянет.";
+        if (c.stock[Res.CORES.ordinal()] < AUTO_CORES || c.stock[Res.MATERIALS.ordinal()] < AUTO_MATS) return "Нужно " + AUTO_CORES + " паровых ядра и " + AUTO_MATS + " материалов.";
+        c.stock[Res.CORES.ordinal()] -= AUTO_CORES;
+        c.stock[Res.MATERIALS.ordinal()] -= AUTO_MATS;
+        c.automatons++;
+        c.broadcast("Собран паровой автоматон (" + c.automatons + "): он заменит 60 рабочих в цехах. Фракция «Инженерный союз» довольна, «Очаг» ворчит.", ChatFormatting.GOLD);
+        c.soc.trust.merge(Faction.ENGINEERS, 3.0, (a, b) -> Math.min(100, a + b));
+        c.soc.trust.merge(Faction.HEARTH, -2.0, (a, b) -> Math.max(0, a + b));
+        Life.log(c, "Собран паровой автоматон №" + c.automatons + ".");
+        c.setDirty();
+        return null;
+    }
+
     public String buildBoiler(City c) {
         if (boiler) return "Резервный котёл уже стоит.";
         if (c.stock[Res.MATERIALS.ordinal()] < BOILER_MATS || c.stock[Res.PREFABS.ordinal()] < BOILER_PREFABS)

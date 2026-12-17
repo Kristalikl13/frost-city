@@ -146,6 +146,8 @@ public final class City extends SavedData {
     public final Life life = new Life();
     public final Happen happen = new Happen();
     public final Economy eco = new Economy();
+    /** Паровые автоматоны города (каждый — 60 рабочих рук). */
+    public int automatons;
     /** Метеостанции в городе (позиции): с ними виден прогноз бурь. */
     public final java.util.Set<Long> stations = new java.util.HashSet<>();
     /** Канатная дорога: пары опор (позиции). */
@@ -468,7 +470,7 @@ public final class City extends SavedData {
         Law.Effects e = soc.effects();
         double sick = trouble[3] / 100.0;
         workforce = pop * 0.55 * (1 - 0.3 * sick) * e.workMul * (soc.tension > 80 ? 0.9 : 1)
-                * (1 - 0.05 * com.frostcity.people.People.protests() + 0.03 * com.frostcity.people.People.rallies());
+                * (1 - 0.05 * com.frostcity.people.People.protests() + 0.03 * com.frostcity.people.People.rallies()) + automatons * 60;
         workNeed = 0;
         heatDemand = 0;
         shelter = 0;
@@ -573,7 +575,7 @@ public final class City extends SavedData {
         for (Tile t : tiles.values()) {
             switch (t.state) {
                 case BREAKING -> {
-                    t.progress += dw * daysPerWeek / BREAK_DAYS * workEff;
+                    t.progress += dw * daysPerWeek / BREAK_DAYS * workEff * (Building.count(this, Building.ICEBREAKER) > 0 ? 1.5 : 1);
                     if (t.progress >= 1) { t.progress = 1; if (Builder.breakDone(l, this, t)) { t.state = TState.CLEAR; t.progress = 0; broadcast("Клетка " + t.q + ":" + t.r + " расчищена" + (t.dep != Dep.NONE ? ": открыта залежь — " + t.dep.ru.toLowerCase() : ""), ChatFormatting.AQUA); } }
                 }
                 case BUILDING -> {
@@ -701,6 +703,7 @@ public final class City extends SavedData {
         MinecraftServer srv = net.minecraftforge.server.ServerLifecycleHooks.getCurrentServer();
         if (dead >= 3 && srv != null) com.frostcity.people.People.funeral(srv.overworld(), this, dead);
         if (srv != null) eco.weekly(this, srv.overworld());
+        wastes.colonyWeekly(this);
         StringBuilder s = new StringBuilder("Неделя " + week + ". На улице " + Math.round(temperature()) + "°. Жителей " + Math.round(pop) + ". ");
         for (Res r : Res.values()) s.append(r.ru).append(' ').append(Math.round(stock[r.ordinal()])).append("; ");
         broadcast(s.toString(), ChatFormatting.WHITE);
@@ -751,6 +754,7 @@ public final class City extends SavedData {
         t.put("life", life.save());
         t.put("happen", happen.save());
         t.put("eco", eco.save());
+        t.putInt("auto", automatons);
         t.putLongArray("stations", stations.stream().mapToLong(Long::longValue).toArray());
         long[] rp = new long[ropes.size() * 2];
         for (int i = 0; i < ropes.size(); i++) { rp[2 * i] = ropes.get(i)[0]; rp[2 * i + 1] = ropes.get(i)[1]; }
@@ -804,6 +808,7 @@ public final class City extends SavedData {
         c.life.load(t.getCompound("life"));
         c.happen.load(t.getCompound("happen"));
         c.eco.load(c, t.getCompound("eco"));
+        c.automatons = t.getInt("auto");
         for (long v : t.getLongArray("stations")) c.stations.add(v);
         long[] rp = t.getLongArray("ropes");
         for (int i = 0; i + 1 < rp.length; i += 2) c.ropes.add(new long[]{rp[i], rp[i + 1]});

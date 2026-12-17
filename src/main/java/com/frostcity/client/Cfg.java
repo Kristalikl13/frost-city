@@ -10,7 +10,7 @@ public final class Cfg {
     private Cfg() {}
 
     public static float scale = 1F, snow = 1F, crowd = 1F;
-    public static boolean story = true, scout = true, body = true;
+    public static boolean story = true, scout = true, body = true, grade = true;
     static final Path FILE = Path.of("config", "frostcity-client.properties");
 
     public static void load() {
@@ -19,7 +19,7 @@ public final class Cfg {
             Properties p = new Properties();
             try (var r = Files.newBufferedReader(FILE, StandardCharsets.UTF_8)) { p.load(r); }
             scale = f(p, "scale", 1F); snow = f(p, "snow", 1F); crowd = f(p, "crowd", 1F);
-            story = b(p, "story"); scout = b(p, "scout"); body = b(p, "body");
+            story = b(p, "story"); scout = b(p, "scout"); body = b(p, "body"); grade = b(p, "grade");
             CityHud.shown = b(p, "panel");
             Tablet.toastsOn = b(p, "toasts");
             Tablet.soundOn = b(p, "sounds");
@@ -31,7 +31,7 @@ public final class Cfg {
             Files.createDirectories(FILE.getParent());
             Properties p = new Properties();
             p.setProperty("scale", String.valueOf(scale)); p.setProperty("snow", String.valueOf(snow)); p.setProperty("crowd", String.valueOf(crowd));
-            p.setProperty("story", String.valueOf(story)); p.setProperty("scout", String.valueOf(scout)); p.setProperty("body", String.valueOf(body));
+            p.setProperty("story", String.valueOf(story)); p.setProperty("scout", String.valueOf(scout)); p.setProperty("body", String.valueOf(body)); p.setProperty("grade", String.valueOf(grade));
             p.setProperty("panel", String.valueOf(CityHud.shown)); p.setProperty("toasts", String.valueOf(Tablet.toastsOn)); p.setProperty("sounds", String.valueOf(Tablet.soundOn));
             try (var w = Files.newBufferedWriter(FILE, StandardCharsets.UTF_8)) { p.store(w, "Город Стужи — настройки игрока"); }
         } catch (Exception ignored) {}

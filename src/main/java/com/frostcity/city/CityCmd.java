@@ -206,6 +206,14 @@ public final class CityCmd {
                             city.story.next(c.getSource().getServer().overworld(), city);
                             return 1;
                         })))
+                .then(Commands.literal("weather").requires(s -> s.hasPermission(2)).then(Commands.argument("kind", IntegerArgumentType.integer(0, 3)).executes(c -> {
+                    City city = City.get(c.getSource().getServer());
+                    city.story.weather = IntegerArgumentType.getInteger(c, "kind");
+                    city.story.weatherLeft = 0.3;
+                    city.setDirty();
+                    c.getSource().sendSuccess(() -> Component.literal("Погода: " + Story.WEATHER[city.story.weather]), false);
+                    return 1;
+                })))
                 .then(Commands.literal("storm").requires(s -> s.hasPermission(2))
                         .then(Commands.argument("level", IntegerArgumentType.integer(0, 3))
                                 .then(Commands.argument("days", DoubleArgumentType.doubleArg(0, 60)).executes(c -> {

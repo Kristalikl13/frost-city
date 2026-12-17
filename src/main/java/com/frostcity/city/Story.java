@@ -21,6 +21,10 @@ public final class Story {
     public int chapter;              // 0..5, 6 — эпилог
     public double chapterWeeks;      // сколько недель идёт глава
     public int stormLevel;           // 0 — нет, 1 буря, 2 лютая буря, 3 Белая мгла
+    /** Погода без бури: 0 ясный мороз, 1 пасмурно, 2 туман, 3 снегопад. Меняется раз в несколько часов игры. */
+    public int weather = 1;
+    public double weatherLeft;
+    public static final String[] WEATHER = {"Ясный мороз", "Пасмурно", "Туман", "Снегопад"};
     public double stormLeft;         // недель до конца бури
     public boolean stormDone1, stormDone2, stormDone3;
     public int dilemma = -1;         // текущее решение
@@ -176,6 +180,15 @@ public final class Story {
     public void tick(ServerLevel l, City c, double dw) {
         MinecraftServer s = l.getServer();
         chapterWeeks += dw;
+        // обычная погода между бурями: ясно → пасмурно → снегопад / туман
+        weatherLeft -= dw;
+        if (weatherLeft <= 0) {
+            double r = Math.random();
+            int next = weather == 0 ? (r < 0.6 ? 1 : 2) : weather == 1 ? (r < 0.35 ? 0 : r < 0.75 ? 3 : 2) : weather == 2 ? (r < 0.6 ? 1 : 0) : (r < 0.65 ? 1 : 2);
+            weather = next;
+            weatherLeft = 0.08 + Math.random() * 0.18;     // от ~13 до ~45 минут при неделе = сутки
+            c.setDirty();
+        }
         // бури
         if (stormLevel > 0) {
             stormLeft -= dw;
@@ -265,6 +278,7 @@ public final class Story {
     public CompoundTag save() {
         CompoundTag t = new CompoundTag();
         t.putInt("ch", chapter); t.putDouble("cw", chapterWeeks); t.putInt("sl", stormLevel); t.putDouble("sleft", stormLeft);
+        t.putInt("wea", weather); t.putDouble("weaL", weatherLeft);
         t.putBoolean("s1", stormDone1); t.putBoolean("s2", stormDone2); t.putDouble("nrs", nextRandomStorm); t.putBoolean("s3", stormDone3); t.putInt("dil", dilemma); t.putLong("dilEnd", dilemmaEnd);
         t.putIntArray("dd", dilemmasDone.stream().mapToInt(Integer::intValue).toArray()); t.putString("end", ending);
         return t;
@@ -272,6 +286,7 @@ public final class Story {
 
     public void load(CompoundTag t) {
         chapter = t.getInt("ch"); chapterWeeks = t.getDouble("cw"); stormLevel = t.getInt("sl"); stormLeft = t.getDouble("sleft");
+        weather = t.contains("wea") ? t.getInt("wea") : 1; weatherLeft = t.getDouble("weaL");
         stormDone1 = t.getBoolean("s1"); stormDone2 = t.getBoolean("s2"); if (t.contains("nrs")) nextRandomStorm = t.getDouble("nrs"); stormDone3 = t.getBoolean("s3"); dilemma = t.contains("dil") ? t.getInt("dil") : -1; dilemmaEnd = t.getLong("dilEnd");
         dilemmasDone.clear();
         for (int i : t.getIntArray("dd")) dilemmasDone.add(i);

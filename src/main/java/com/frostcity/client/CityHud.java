@@ -96,6 +96,7 @@ public final class CityHud {
         int tc = d.temp > -25 ? 0xFFBFE2FF : d.temp > -40 ? Ui.ICE : 0xFF7FB2FF;
         Ui.small(g, f, Math.round(d.temp) + "°", x + 43, y + 7, tc, 1F);
         if (d.storm > 0) Ui.icon(g, Ui.I_STORM, x + 64, y + 4, 12);
+        else Ui.small(g, f, com.frostcity.city.Story.WEATHER[Math.min(3, Math.max(0, d.weather))].toLowerCase(), x + 64, y + 8, 0xFF9FB8CC, 0.5F);
         Ui.icon(g, Ui.I_CLOCK, x + 42, y + 19, 9);
         Ui.small(g, f, "Нед. " + d.week, x + 53, y + 20, Ui.CREAM, 0.7F);
         Ui.small(g, f, time(d.msLeft), x + 43, y + 30, Ui.DIM, 0.6F);

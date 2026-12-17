@@ -41,7 +41,7 @@ public final class Wastes {
     public static final class Site {
         public int id, x, y, z;
         public Kind kind;
-        public boolean known, explored, outpost, placed;
+        public boolean known, explored, outpost, placed, colony;
         public int route;                // 0 — нет, 1 — тропа, 2 — небесный путь
         /** Находки задания разведчиков: позиции и виды. */
         public final List<Long> relics = new ArrayList<>();
@@ -53,7 +53,7 @@ public final class Wastes {
         CompoundTag save() {
             CompoundTag t = new CompoundTag();
             t.putInt("id", id); t.putInt("x", x); t.putInt("z", z); t.putString("k", kind.name());
-            t.putBoolean("kn", known); t.putBoolean("ex", explored); t.putBoolean("op", outpost); t.putBoolean("pl", placed); t.putInt("rt", route);
+            t.putBoolean("kn", known); t.putBoolean("ex", explored); t.putBoolean("op", outpost); t.putBoolean("pl", placed); t.putInt("rt", route); t.putBoolean("col", colony);
             long[] rp = new long[relics.size()];
             int[] rk = new int[relics.size()];
             for (int i = 0; i < rp.length; i++) { rp[i] = relics.get(i); rk[i] = relicKind.get(i).ordinal(); }
@@ -66,7 +66,7 @@ public final class Wastes {
         static Site load(CompoundTag t) {
             Site s = new Site();
             s.id = t.getInt("id"); s.x = t.getInt("x"); s.z = t.getInt("z"); s.kind = Kind.valueOf(t.getString("k"));
-            s.known = t.getBoolean("kn"); s.explored = t.getBoolean("ex"); s.outpost = t.getBoolean("op"); s.placed = t.getBoolean("pl"); s.route = t.getInt("rt");
+            s.known = t.getBoolean("kn"); s.explored = t.getBoolean("ex"); s.outpost = t.getBoolean("op"); s.placed = t.getBoolean("pl"); s.route = t.getInt("rt"); s.colony = t.getBoolean("col");
             s.y = t.getInt("y");
             long[] rp = t.getLongArray("rp");
             int[] rk = t.getIntArray("rk");
@@ -197,9 +197,44 @@ public final class Wastes {
         c.broadcast("Небесный путь к аванпосту «" + s.kind.ru + "» построен: везёт вдвое больше.", ChatFormatting.AQUA);
     }
 
-    /** Потоки аванпостов в неделю. */
+    /** Потоки аванпостов в неделю; колонии дают вдвое и жгут уголь на свой генератор. */
     public void rates(City c, double[] rate) {
-        for (Site s : sites) if (s.outpost && s.kind.yield != null) rate[s.kind.yield.ordinal()] += s.kind.perWeek * (s.route >= 2 ? 2 : 1);
+        for (Site s : sites) {
+            if (s.outpost && s.kind.yield != null) rate[s.kind.yield.ordinal()] += s.kind.perWeek * (s.route >= 2 ? 2 : 1) * (s.colony ? 2 : 1);
+            if (s.colony) { rate[Res.FUEL.ordinal()] -= COLONY_FUEL; rate[Res.GOODS.ordinal()] += 60; }
+        }
+    }
+
+    public static final double COLONY_FUEL = 180;
+    public static final int COLONY_PREFABS = 250, COLONY_CORES = 1;
+
+    /** Колония: на аванпосте ставят свой маленький генератор, дома и людей. */
+    public void colony(City c, ServerPlayer p, Site s) {
+        if (s == null || !s.outpost || s.colony) return;
+        if (c.stock[Res.PREFABS.ordinal()] < COLONY_PREFABS || c.stock[Res.CORES.ordinal()] < COLONY_CORES) {
+            City.say(p, "Колония: нужно " + COLONY_PREFABS + " префабов и " + COLONY_CORES + " паровое ядро.", ChatFormatting.RED);
+            return;
+        }
+        c.stock[Res.PREFABS.ordinal()] -= COLONY_PREFABS;
+        c.stock[Res.CORES.ordinal()] -= COLONY_CORES;
+        s.colony = true;
+        int people = Math.min((int) (c.pop * 0.05), 400);
+        c.pop -= people;
+        c.setDirty();
+        double a = Math.atan2(s.z - c.center.getZ(), s.x - c.center.getX());
+        Builder.placeNamed(p.serverLevel(), "colony", s.x - (int) (Math.cos(a) * 26), s.z - (int) (Math.sin(a) * 26));
+        c.broadcast("Основана колония у места «" + s.kind.ru + "»: туда ушли " + people + " человек. Свой генератор — " + Math.round(COLONY_FUEL) + " угля в неделю, добыча вдвое.", ChatFormatting.GOLD);
+        Life.log(c, "Основана колония у места «" + s.kind.ru + "».");
+    }
+
+    /** Без угля колонии замерзают. */
+    public void colonyWeekly(City c) {
+        if (c.stock[Res.FUEL.ordinal()] > 1) return;
+        for (Site s : sites) if (s.colony) {
+            s.colony = false;
+            c.broadcast("Колония у места «" + s.kind.ru + "» замёрзла: в городе кончился уголь. Выжившие вернулись в Предел.", ChatFormatting.RED);
+            Life.log(c, "Колония у места «" + s.kind.ru + "» замёрзла.");
+        }
     }
 
     /** Ход экспедиций. */
