@@ -103,7 +103,7 @@ public final class WeatherFx {
 
     static void snow(Minecraft mc, ClientLevel l, Vec3 c, int storm) {
         long t = l.getGameTime();
-        double calm = 0.75 + 0.25 * Math.sin(t / 1700.0) * Math.sin(t / 4100.0 + 1);   // то метёт сильнее, то слабее
+        double calm = 1.0 + 0.3 * Math.sin(t / 1700.0) * Math.sin(t / 4100.0 + 1);   // то метёт сильнее, то слабее
         double base = storm == 0 ? calm : storm == 1 ? 1.6 : storm == 2 ? 2.3 : 3.0;
         int n = (int) (base * 70 * density());
         int rad = 20;
@@ -244,8 +244,9 @@ public final class WeatherFx {
             zd = wz;
             yd = -fall;
             alpha = 0;
-            float tint = 0.93F + random.nextFloat() * 0.07F;
-            setColor(tint, tint + 0.02F > 1 ? 1 : tint + 0.02F, 1F);
+            // чуть серо-голубые: на белом снегу и светлом небе чисто белые хлопья не видны
+            float tint = 0.78F + random.nextFloat() * 0.14F;
+            setColor(tint, Math.min(1F, tint + 0.04F), Math.min(1F, tint + 0.12F));
         }
 
         @Override

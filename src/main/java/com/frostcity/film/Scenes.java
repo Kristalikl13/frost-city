@@ -584,8 +584,8 @@ final class Scenes {
                     l.getChunk(x >> 4, z >> 4);
                     int y = l.getHeight(net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x, z);
                     boolean dry = true;
-                    for (int dx = -3; dx <= 3 && dry; dx += 3)
-                        for (int dz = -3; dz <= 3 && dry; dz += 3) {
+                    for (int dx = -4; dx <= 4 && dry; dx += 4)
+                        for (int dz = -4; dz <= 28 && dry; dz += 4) {   // впереди (на юг) ровно — есть где пройти
                             var below = new net.minecraft.core.BlockPos(x + dx, y - 1, z + dz);
                             for (int k = 0; k < 4; k++) if (!l.getFluidState(below.below(k)).isEmpty()) dry = false;
                             if (Math.abs(l.getHeight(net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x + dx, z + dz) - y) > 2) dry = false;
