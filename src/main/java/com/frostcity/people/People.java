@@ -172,18 +172,21 @@ public final class People {
     // ================================================================== очередь за пайком у площади
     static long queueTick;
 
+    public static final double QUEUE_A = 3.55, QUEUE_R = 14;
+
     static void queue(ServerLevel l, City c, List<Citizen> all, long tod) {
         boolean meal = (tod >= 4500 && tod < 7000) || (tod >= 10500 && tod < 12500) || c.trouble[1] > 30;
-        double a = 3.6;
-        Vec3 head = new Vec3(c.center.getX() + 0.5 + Math.cos(a) * 20, 0, c.center.getZ() + 0.5 + Math.sin(a) * 20);
+        double a = QUEUE_A;
+        Vec3 head = new Vec3(c.center.getX() + 0.5 + Math.cos(a) * QUEUE_R, 0, c.center.getZ() + 0.5 + Math.sin(a) * QUEUE_R);
         boolean near = l.getNearestPlayer(head.x, c.center.getY(), head.z, 72, false) != null;
         List<Citizen> q = new java.util.ArrayList<>(all.stream().filter(e -> e.role() == Citizen.QUEUE && !e.isRemoved()).toList());
         if (!meal || !near) { for (Citizen e : q) e.discard(); return; }
         q.sort(java.util.Comparator.comparingInt(e -> e.named));
         Vec3 dir = new Vec3(Math.cos(a), 0, Math.sin(a));
-        Vec3 side = new Vec3(-dir.z, 0, dir.x);
+        // очередь тянется по кругу площади (между рампами), раздатчик стоит ближе к генератору
         java.util.function.IntFunction<Vec3> slot = i -> {
-            Vec3 p = i < 0 ? head.subtract(dir.scale(1.6)) : head.add(dir.scale(1.0 + i * 0.95)).add(side.scale(Math.sin(i * 0.9) * 0.35));
+            double ang = a + (i + 1) * 0.07, rr = QUEUE_R + Math.sin(i * 0.9) * 0.3;
+            Vec3 p = i < 0 ? head.subtract(dir.scale(1.5)) : new Vec3(c.center.getX() + 0.5 + Math.cos(ang) * rr, 0, c.center.getZ() + 0.5 + Math.sin(ang) * rr);
             BlockPos b = BlockPos.containing(p.x, 0, p.z);
             return new Vec3(p.x, l.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, b.getX(), b.getZ()), p.z);
         };
@@ -192,7 +195,7 @@ public final class People {
             Citizen g = spawnAt(l, slot.apply(-1), 11, Citizen.QUEUE);
             if (g != null) {
                 g.named = -1;
-                g.look = head.add(dir.scale(3));
+                g.look = head.add(dir.scale(4));
                 g.setItemSlot(EquipmentSlot.MAINHAND, new ItemStack(Items.BREAD));
                 g.setCustomName(Component.literal("Раздача пайков").withStyle(ChatFormatting.GOLD));
                 g.setCustomNameVisible(true);
@@ -206,16 +209,16 @@ public final class People {
             first.setup(first.skin(), Citizen.WALKER, -1);
             first.setItemSlot(EquipmentSlot.MAINHAND, new ItemStack(Items.BREAD));
             first.gather = null;
-            for (int i = 1; i < line.size(); i++) { Citizen e = line.get(i); e.named = i - 1; e.gather = slot.apply(i - 1); }
+            for (int i = 1; i < line.size(); i++) { Citizen e = line.get(i); e.named = i - 1; e.gather = slot.apply(i - 1); e.look = i == 1 ? head.subtract(dir.scale(1.5)) : slot.apply(i - 2); }
             line = line.subList(1, line.size());
         }
         for (int i = line.size(); i < Math.min(want, line.size() + 2); i++) {
             Vec3 s = slot.apply(i);
-            Citizen e = spawnAt(l, s.add(dir.scale(6)), R.nextInt(SKINS), Citizen.QUEUE);
+            Citizen e = spawnAt(l, s.add(dir.scale(5)), R.nextInt(SKINS), Citizen.QUEUE);
             if (e == null) break;
             e.named = i;
             e.gather = s;
-            e.look = head;
+            e.look = i == 0 ? head.subtract(dir.scale(1.5)) : slot.apply(i - 1);
             float ag = R.nextFloat();
             e.setAge(ag < 0.2F ? Citizen.CHILD : ag < 0.4F ? Citizen.ELDER : Citizen.ADULT);
         }
