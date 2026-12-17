@@ -124,7 +124,7 @@ public final class Scouts {
         p.connection.send(new ClientboundSetTitlesAnimationPacket(10, 60, 20));
         p.connection.send(new ClientboundSetTitleTextPacket(Component.literal("Тебя зовут в разведку").withStyle(ChatFormatting.GOLD)));
         p.connection.send(new ClientboundSetSubtitleTextPacket(Component.literal(s.kind.ru + " · " + s.dist(c) + " м от города")));
-        p.playNotifySound(SoundEvents.NOTE_BLOCK_BELL.get(), SoundSource.MASTER, 1F, 0.8F);
+        p.playNotifySound(SoundEvents.NOTE_BLOCK_BELL.value(), SoundSource.MASTER, 1F, 0.8F);
         MutableComponent m = Component.literal("[Город] Экспедиция к месту «" + s.kind.ru + "» (" + s.dist(c) + " м). Город выбрал тебя разведчиком. ").withStyle(ChatFormatting.AQUA)
                 .append(button("[Иду]", "/city scout accept", ChatFormatting.GREEN, "Получить компас и задание"))
                 .append(Component.literal(" "))

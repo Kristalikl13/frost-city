@@ -51,7 +51,7 @@ public final class Events {
                 if (ticks % 40 == 0) {
                     Net.Hud h = Net.Hud.of(c, feel, Body.body(p));
                     h.scout = Scouts.line(c, p);
-                    h.targets = Scouts.targets(c, p).stream().mapToLong(net.minecraft.core.BlockPos::asLong).toArray();
+                    h.targets = Scouts.targets(c, p).stream().mapToLong(b -> b.asLong()).toArray();
                     Net.CH.send(PacketDistributor.PLAYER.with(() -> p), h);
                 }
             }
