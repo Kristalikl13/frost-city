@@ -145,6 +145,7 @@ public final class City extends SavedData {
     public final Wilds.State wilds = new Wilds.State();
     public final Life life = new Life();
     public final Happen happen = new Happen();
+    public final Economy eco = new Economy();
     /** Метеостанции в городе (позиции): с ними виден прогноз бурь. */
     public final java.util.Set<Long> stations = new java.util.HashSet<>();
     /** Канатная дорога: пары опор (позиции). */
@@ -699,6 +700,7 @@ public final class City extends SavedData {
         deadWeek = 0;
         MinecraftServer srv = net.minecraftforge.server.ServerLifecycleHooks.getCurrentServer();
         if (dead >= 3 && srv != null) com.frostcity.people.People.funeral(srv.overworld(), this, dead);
+        if (srv != null) eco.weekly(this, srv.overworld());
         StringBuilder s = new StringBuilder("Неделя " + week + ". На улице " + Math.round(temperature()) + "°. Жителей " + Math.round(pop) + ". ");
         for (Res r : Res.values()) s.append(r.ru).append(' ').append(Math.round(stock[r.ordinal()])).append("; ");
         broadcast(s.toString(), ChatFormatting.WHITE);
@@ -748,6 +750,7 @@ public final class City extends SavedData {
         t.put("wilds", wilds.save());
         t.put("life", life.save());
         t.put("happen", happen.save());
+        t.put("eco", eco.save());
         t.putLongArray("stations", stations.stream().mapToLong(Long::longValue).toArray());
         long[] rp = new long[ropes.size() * 2];
         for (int i = 0; i < ropes.size(); i++) { rp[2 * i] = ropes.get(i)[0]; rp[2 * i + 1] = ropes.get(i)[1]; }
@@ -800,6 +803,7 @@ public final class City extends SavedData {
         c.wilds.load(t.getCompound("wilds"));
         c.life.load(t.getCompound("life"));
         c.happen.load(t.getCompound("happen"));
+        c.eco.load(c, t.getCompound("eco"));
         for (long v : t.getLongArray("stations")) c.stations.add(v);
         long[] rp = t.getLongArray("ropes");
         for (int i = 0; i + 1 < rp.length; i += 2) c.ropes.add(new long[]{rp[i], rp[i + 1]});

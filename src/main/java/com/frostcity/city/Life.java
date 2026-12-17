@@ -185,8 +185,9 @@ public final class Life {
         market.remove(o);
         if (!p.getInventory().add(o.item.copy())) p.drop(o.item.copy(), false);
         ServerPlayer seller = p.server.getPlayerList().getPlayer(o.seller);
-        if (seller != null) { give(seller, o.price); Notes.send(seller, Notes.Cat.PERSONAL, p.getGameProfile().getName() + " купил твой лот: " + o.item.getHoverName().getString() + ". +" + o.price + " теплоталонов.", ChatFormatting.GREEN); }
-        else payouts.merge(o.seller, o.price, Integer::sum);
+        int net = c.eco.taxed(c, o.price);
+        if (seller != null) { give(seller, net); Notes.send(seller, Notes.Cat.PERSONAL, p.getGameProfile().getName() + " купил твой лот: " + o.item.getHoverName().getString() + ". +" + o.price + " теплоталонов.", ChatFormatting.GREEN); }
+        else payouts.merge(o.seller, net, Integer::sum);
         c.stat(o.seller, City.ST_STAMPS, o.price);
         City.say(p, "Куплено: " + o.item.getHoverName().getString() + " ×" + o.item.getCount() + ".", ChatFormatting.GREEN);
         c.setDirty();

@@ -106,6 +106,16 @@ public final class Reg {
     public static final RegistryObject<Block> FROZEN_CRATE = block("frozen_crate", () -> new com.frostcity.wild.WildBlocks.FrozenCrate(BlockBehaviour.Properties.of().mapColor(MapColor.ICE).strength(1.5F).sound(SoundType.GLASS).noOcclusion()));
     public static final RegistryObject<Block> STATION = block("weather_station", () -> new com.frostcity.wild.WildBlocks.Station(metal().noOcclusion()));
     public static final RegistryObject<Block> PYLON = block("cable_pylon", () -> new com.frostcity.wild.WildBlocks.Pylon(metal().noOcclusion()));
+    public static final RegistryObject<Item> WOLF_PELT = ITEMS.register("wolf_pelt", () -> new Item(new Item.Properties()));
+    public static final RegistryObject<Item> BEAR_PELT = ITEMS.register("bear_pelt", () -> new Item(new Item.Properties()));
+    public static final RegistryObject<Item> BEAR_FAT = ITEMS.register("bear_fat", () -> new Item(new Item.Properties()));
+    public static final RegistryObject<Item> GOODS_CRATE = ITEMS.register("goods_crate", () -> new Item(new Item.Properties().stacksTo(16)));
+    public static final RegistryObject<Item> WOLF_HAT = ITEMS.register("wolf_hat", () -> new com.frostcity.weather.WinterClothes(net.minecraft.world.item.ArmorItem.Type.HELMET, 11, "Шапка из волчьего меха", "wolfhat_layer_1"));
+    public static final RegistryObject<Item> BEAR_COAT = ITEMS.register("bear_coat", () -> new com.frostcity.weather.WinterClothes(net.minecraft.world.item.ArmorItem.Type.CHESTPLATE, 20, "Медвежья шуба до пят", "bearcoat_layer_1"));
+    public static final RegistryObject<Block> CITY_SHOP = block("city_shop", () -> new com.frostcity.block.TradeBlocks(BlockBehaviour.Properties.of().mapColor(MapColor.WOOD).strength(-1F, 3600000F).sound(SoundType.WOOD).noOcclusion(), 0));
+    public static final RegistryObject<Block> BANK = block("bank_desk", () -> new com.frostcity.block.TradeBlocks(BlockBehaviour.Properties.of().mapColor(MapColor.WOOD).strength(-1F, 3600000F).sound(SoundType.WOOD).noOcclusion(), 1));
+    public static final RegistryObject<Block> WORKSHOP = block("workshop", () -> new com.frostcity.block.TradeBlocks(BlockBehaviour.Properties.of().mapColor(MapColor.WOOD).strength(2F).sound(SoundType.WOOD).noOcclusion(), 2));
+    public static final RegistryObject<Block> FLAT_SIGN = block("flat_sign", () -> new com.frostcity.block.TradeBlocks(BlockBehaviour.Properties.of().mapColor(MapColor.METAL).strength(1F).sound(SoundType.LANTERN).noOcclusion().noCollission(), 3));
     public static final RegistryObject<Item> VALENKI = ITEMS.register("valenki", () -> new com.frostcity.weather.WinterClothes(net.minecraft.world.item.ArmorItem.Type.BOOTS, 9, "Валенки с галошами"));
     public static final RegistryObject<net.minecraft.world.effect.MobEffect> FROSTBITE = EFFECTS.register("frostbite", com.frostcity.weather.Frostbite::new);
     public static final RegistryObject<net.minecraft.core.particles.SimpleParticleType> SNOWFLAKE = PARTICLES.register("snowflake", () -> new net.minecraft.core.particles.SimpleParticleType(true));
@@ -148,6 +158,8 @@ public final class Reg {
                 out.accept(BRAZIER.get());
                 for (var it : java.util.List.of(SLED_ITEM, CABLE)) out.accept(it.get());
                 out.accept(STATION.get());
+                for (var it : java.util.List.of(WOLF_PELT, BEAR_PELT, BEAR_FAT, GOODS_CRATE, WOLF_HAT, BEAR_COAT)) out.accept(it.get());
+                for (var b : java.util.List.of(CITY_SHOP, BANK, WORKSHOP, FLAT_SIGN)) out.accept(b.get());
                 out.accept(PYLON.get());
                 out.accept(TENT.get());
             }).build());

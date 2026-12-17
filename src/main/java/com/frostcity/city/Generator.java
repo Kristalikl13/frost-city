@@ -47,6 +47,7 @@ public final class Generator {
     // ------------------------------------------------------------------ ход времени (из City.tick, только когда сезон идёт)
     public void tick(ServerLevel l, City c, double dw) {
         double perWeek = switch (c.genPower) { case 4 -> 70; case 3 -> 12; case 2 -> -25; default -> -45; };
+        if (perWeek > 0) for (ServerPlayer p : l.players()) if (Economy.job(c, p.getUUID()) == Economy.Job.ENGINEER) { perWeek *= 0.8; break; }
         if (!broken) strain = Math.max(0, Math.min(100, strain + perWeek * dw));
         if (!broken && strain >= 100) accident(l, c);
         if (!broken && strain >= 80 && strain - perWeek * dw < 80)

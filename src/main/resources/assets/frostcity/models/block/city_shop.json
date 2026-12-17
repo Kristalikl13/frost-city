@@ -1,0 +1,176 @@
+{
+ "parent": "minecraft:block/block",
+ "textures": {
+  "side": "frostcity:block/counter_side",
+  "top": "frostcity:block/counter_top",
+  "brass": "frostcity:block/brass_trim",
+  "iron": "frostcity:block/dark_iron",
+  "wool": "minecraft:block/brown_wool",
+  "bars": "minecraft:block/iron_bars",
+  "planks": "minecraft:block/spruce_planks",
+  "particle": "frostcity:block/counter_side"
+ },
+ "elements": [
+  {
+   "from": [
+    0,
+    0,
+    0
+   ],
+   "to": [
+    16,
+    12,
+    16
+   ],
+   "faces": {
+    "north": {
+     "texture": "#side"
+    },
+    "south": {
+     "texture": "#side"
+    },
+    "east": {
+     "texture": "#side"
+    },
+    "west": {
+     "texture": "#side"
+    },
+    "up": {
+     "texture": "#top"
+    },
+    "down": {
+     "texture": "#side"
+    }
+   }
+  },
+  {
+   "from": [
+    2,
+    12,
+    9
+   ],
+   "to": [
+    7,
+    13,
+    14
+   ],
+   "faces": {
+    "north": {
+     "texture": "#brass"
+    },
+    "south": {
+     "texture": "#brass"
+    },
+    "east": {
+     "texture": "#brass"
+    },
+    "west": {
+     "texture": "#brass"
+    },
+    "up": {
+     "texture": "#brass"
+    },
+    "down": {
+     "texture": "#brass"
+    }
+   }
+  },
+  {
+   "from": [
+    4,
+    13,
+    11
+   ],
+   "to": [
+    5,
+    16,
+    12
+   ],
+   "faces": {
+    "north": {
+     "texture": "#brass"
+    },
+    "south": {
+     "texture": "#brass"
+    },
+    "east": {
+     "texture": "#brass"
+    },
+    "west": {
+     "texture": "#brass"
+    },
+    "up": {
+     "texture": "#brass"
+    },
+    "down": {
+     "texture": "#brass"
+    }
+   }
+  },
+  {
+   "from": [
+    1.5,
+    15.5,
+    11
+   ],
+   "to": [
+    7.5,
+    16,
+    12
+   ],
+   "faces": {
+    "north": {
+     "texture": "#brass"
+    },
+    "south": {
+     "texture": "#brass"
+    },
+    "east": {
+     "texture": "#brass"
+    },
+    "west": {
+     "texture": "#brass"
+    },
+    "up": {
+     "texture": "#brass"
+    },
+    "down": {
+     "texture": "#brass"
+    }
+   }
+  },
+  {
+   "from": [
+    9,
+    12,
+    8
+   ],
+   "to": [
+    14,
+    17,
+    13
+   ],
+   "faces": {
+    "north": {
+     "texture": "#wool"
+    },
+    "south": {
+     "texture": "#wool"
+    },
+    "east": {
+     "texture": "#wool"
+    },
+    "west": {
+     "texture": "#wool"
+    },
+    "up": {
+     "texture": "#wool"
+    },
+    "down": {
+     "texture": "#wool"
+    }
+   }
+  }
+ ],
+ "render_type": "minecraft:cutout"
+}

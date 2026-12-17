@@ -40,6 +40,9 @@ public class DepotBlock extends Block {
         if (s.is(Items.COBBLESTONE) || s.is(Items.STONE) || s.is(Items.COBBLED_DEEPSLATE)) return new Object[]{Res.MATERIALS, 0.2};
         if (s.is(Items.BRICKS) || s.is(Items.BRICK)) return new Object[]{Res.MATERIALS, 0.6};
         if (s.is(Reg.HEATSTAMP.get())) return new Object[]{Res.HEATSTAMPS, 1.0};
+        if (s.is(Reg.GOODS_CRATE.get())) return new Object[]{Res.GOODS, 12.0};
+        if (s.is(Reg.WOLF_PELT.get())) return new Object[]{Res.GOODS, 6.0};
+        if (s.is(Reg.BEAR_PELT.get())) return new Object[]{Res.GOODS, 15.0};
         if (s.isEdible()) {
             var f = s.getFoodProperties(null);
             return new Object[]{Res.FOOD, f == null ? 1.0 : Math.max(0.5, f.getNutrition() * 0.6)};
@@ -69,7 +72,8 @@ public class DepotBlock extends Block {
         int pay = 0;
         if (r != Res.HEATSTAMPS) {
             c.merit.merge(p.getUUID(), units, Double::sum);
-            pay = (int) Math.min(c.stock[Res.HEATSTAMPS.ordinal()], Math.floor(units / 25.0));
+            pay = (int) Math.min(c.stock[Res.HEATSTAMPS.ordinal()], Math.floor(units / (r == Res.GOODS ? 8.0 : 25.0)));
+            pay -= (int) Math.floor(pay * c.eco.tax / 100.0);   // налог остаётся в казне
             if (pay > 0) {
                 c.stock[Res.HEATSTAMPS.ordinal()] -= pay;
                 ItemStack st2 = new ItemStack(Reg.HEATSTAMP.get(), pay);

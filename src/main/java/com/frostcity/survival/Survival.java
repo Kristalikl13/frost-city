@@ -34,6 +34,10 @@ public final class Survival {
     /** Тепло от снаряжения и состояний (в Body.feel). */
     public static float warmth(ServerPlayer p) {
         float t = 0;
+        City c = City.get(p.server);
+        if (com.frostcity.city.Economy.job(c, p.getUUID()) == com.frostcity.city.Economy.Job.SCOUT && c.tiles.get(Hex.at(p.getBlockX() - c.center.getX(), p.getBlockZ() - c.center.getZ())) == null) t += 4;
+        var flat = c.eco.flatAt(p.blockPosition());
+        if (flat != null && (flat.owner.equals(p.getUUID()) || flat.guests.contains(p.getUUID()))) t += 8;
         if (p.hasEffect(Reg.WARM.get())) t += 15;
         if (p.hasEffect(Reg.WET.get())) t -= 14;
         for (int i = 0; i < p.getInventory().getContainerSize(); i++) {
@@ -83,7 +87,7 @@ public final class Survival {
         BlockState under = p.level().getBlockState(p.blockPosition().below()), at = p.level().getBlockState(p.blockPosition());
         boolean snowy = at.is(Blocks.SNOW) || under.is(Blocks.SNOW_BLOCK) || under.is(Blocks.POWDER_SNOW) || under.is(BlockTags.ICE) || under.is(Blocks.SNOW);
         int glare = data.getInt("fc_glare");
-        boolean goggles = wearing(p, EquipmentSlot.HEAD, Reg.USHANKA_GOGGLES.get());
+        boolean goggles = wearing(p, EquipmentSlot.HEAD, Reg.USHANKA_GOGGLES.get()) || com.frostcity.city.Economy.job(c, p.getUUID()) == com.frostcity.city.Economy.Job.SCOUT;
         if (sky && tod < 12000 && c.story.stormLevel == 0 && wild && snowy && !goggles) glare++;
         else glare = Math.max(0, glare - 3);
         if (glare >= 180) {

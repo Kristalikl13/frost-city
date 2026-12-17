@@ -722,6 +722,9 @@ public final class Net {
         public long lawLeft;
         public int myVote = -1;
         public int cityX, cityZ;
+        /** Работа и деньги: профессия, банк, квартира, налог, контракты (фракция|текст|нужно|награда|прогресс −1 не взят|взят ли). */
+        public int job, bank, flatUntil = -1, tax;
+        public List<String> contracts = new ArrayList<>();
 
         static TabData of(com.frostcity.city.City c, ServerPlayer p) {
             TabData d = new TabData();
@@ -778,6 +781,17 @@ public final class Net {
                 d.myVote = v == null ? -1 : v ? 1 : 0;
             }
             d.cityX = c.center.getX(); d.cityZ = c.center.getZ();
+            d.job = com.frostcity.city.Economy.job(c, u).ordinal();
+            d.bank = c.eco.bank.getOrDefault(u, 0);
+            for (var fl : c.eco.apartments) if (fl.owner.equals(u)) d.flatUntil = fl.paidUntil;
+            d.tax = c.eco.tax;
+            c.eco.checkContracts(p.server, c);
+            int[] tk = c.eco.taken.get(u);
+            for (int i = 0; i < c.eco.contracts.size(); i++) {
+                var k = c.eco.contracts.get(i);
+                boolean mine = tk != null && tk[0] == i;
+                d.contracts.add(k.f().ordinal() + "|" + k.text() + "|" + k.need() + "|" + k.reward() + "|" + (mine ? c.eco.contractProgress(c, u) : -1) + "|" + (tk != null && tk[0] == -1 ? 1 : 0));
+            }
             return d;
         }
 
@@ -789,6 +803,8 @@ public final class Net {
             b.writeVarInt(offerId.size());
             for (int i = 0; i < offerId.size(); i++) { b.writeVarInt(offerId.get(i)); b.writeVarInt(offerPrice.get(i)); b.writeUtf(offerSeller.get(i)); b.writeBoolean(offerMine.get(i)); b.writeItem(offerItem.get(i)); }
             b.writeUtf(law); b.writeLong(lawLeft); b.writeVarInt(myVote); b.writeInt(cityX); b.writeInt(cityZ);
+            b.writeVarInt(job); b.writeVarInt(bank); b.writeInt(flatUntil); b.writeVarInt(tax);
+            b.writeVarInt(contracts.size()); for (String t : contracts) b.writeUtf(t);
         }
 
         static TabData read(FriendlyByteBuf b) {
@@ -800,6 +816,8 @@ public final class Net {
             int m = b.readVarInt();
             for (int i = 0; i < m; i++) { d.offerId.add(b.readVarInt()); d.offerPrice.add(b.readVarInt()); d.offerSeller.add(b.readUtf()); d.offerMine.add(b.readBoolean()); d.offerItem.add(b.readItem()); }
             d.law = b.readUtf(); d.lawLeft = b.readLong(); d.myVote = b.readVarInt(); d.cityX = b.readInt(); d.cityZ = b.readInt();
+            d.job = b.readVarInt(); d.bank = b.readVarInt(); d.flatUntil = b.readInt(); d.tax = b.readVarInt();
+            int nc = b.readVarInt(); for (int i = 0; i < nc; i++) d.contracts.add(b.readUtf());
             return d;
         }
 

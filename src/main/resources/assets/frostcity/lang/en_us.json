@@ -71,5 +71,15 @@
  "item.frostcity.sled": "Sled",
  "item.frostcity.steel_cable": "Steel cable",
  "entity.frostcity.sled": "Sled",
- "entity.frostcity.zipcar": "Cable car"
+ "entity.frostcity.zipcar": "Cable car",
+ "item.frostcity.wolf_pelt": "Wolf pelt",
+ "item.frostcity.bear_pelt": "Bear pelt",
+ "item.frostcity.bear_fat": "Bear fat",
+ "item.frostcity.goods_crate": "Crate of goods",
+ "item.frostcity.wolf_hat": "Wolf-fur hat",
+ "item.frostcity.bear_coat": "Bear fur coat",
+ "block.frostcity.city_shop": "City shop",
+ "block.frostcity.bank_desk": "Bank desk",
+ "block.frostcity.workshop": "Workshop",
+ "block.frostcity.flat_sign": "Apartment key box"
 }

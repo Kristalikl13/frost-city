@@ -49,7 +49,7 @@ public final class Events {
             if (c.season.live()) Scouts.tick(e.getServer(), c);
             if (ticks % 40 == 0) com.frostcity.people.People.tick(l, c);
             if (ticks % 40 == 20 && c.founded && c.season.live()) { Wilds.tick(l, c); c.happen.tick(l, c); }
-            if (ticks % 1200 == 0) { for (ServerPlayer pl : e.getServer().getPlayerList().getPlayers()) c.stat(pl.getUUID(), City.ST_MIN, 1); c.life.check(e.getServer(), c); }
+            if (ticks % 1200 == 0) { for (ServerPlayer pl : e.getServer().getPlayerList().getPlayers()) c.stat(pl.getUUID(), City.ST_MIN, 1); c.life.check(e.getServer(), c); c.eco.checkContracts(e.getServer(), c); }
             for (ServerPlayer p : e.getServer().getPlayerList().getPlayers()) {
                 float feel = Body.update(p, c);
                 if (ticks % 40 == 0) {
@@ -84,6 +84,11 @@ public final class Events {
         var fx = e.getEntity().getEffect(com.frostcity.Reg.FROSTBITE.get());
         if (fx != null) e.setNewSpeed(e.getNewSpeed() * (1 - 0.22F * (fx.getAmplifier() + 1)));
         if (e.getEntity().hasEffect(com.frostcity.Reg.FROST_FINGERS.get())) e.setNewSpeed(e.getNewSpeed() * 0.88F);
+        if (e.getEntity() instanceof ServerPlayer sp && Economy.job(City.get(sp.server), sp.getUUID()) == Economy.Job.MINER) {
+            var s = e.getState();
+            if (s.is(net.minecraft.tags.BlockTags.COAL_ORES) || s.is(net.minecraft.tags.BlockTags.BASE_STONE_OVERWORLD) || s.is(net.minecraft.tags.BlockTags.ICE) || s.is(net.minecraft.tags.BlockTags.IRON_ORES))
+                e.setNewSpeed(e.getNewSpeed() * 1.25F);
+        }
     }
 
     /** На третьей стадии раны не заживают сами. */
@@ -116,6 +121,69 @@ public final class Events {
         if (!(e.getProjectile() instanceof net.minecraft.world.entity.projectile.Snowball sb) || !(sb.level() instanceof ServerLevel l)) return;
         City c = City.get(l.getServer());
         c.happen.snowball(l, c, e.getRayTraceResult().getLocation(), sb.getOwner() instanceof ServerPlayer p ? p : null);
+    }
+
+    /** Шкуры со зверей Пустоши (охотнику — вдвое). */
+    @SubscribeEvent
+    public static void drops(net.minecraftforge.event.entity.living.LivingDropsEvent e) {
+        var m = e.getEntity();
+        if (!m.getTags().contains("frostcity_wild")) return;
+        int k = e.getSource().getEntity() instanceof ServerPlayer p && Economy.job(City.get(p.server), p.getUUID()) == Economy.Job.HUNTER ? 2 : 1;
+        java.util.List<net.minecraft.world.item.ItemStack> add = new java.util.ArrayList<>();
+        if (m instanceof net.minecraft.world.entity.animal.Wolf) add.add(new net.minecraft.world.item.ItemStack(com.frostcity.Reg.WOLF_PELT.get(), k));
+        if (m instanceof net.minecraft.world.entity.animal.PolarBear) { add.add(new net.minecraft.world.item.ItemStack(com.frostcity.Reg.BEAR_PELT.get(), 2 * k)); add.add(new net.minecraft.world.item.ItemStack(com.frostcity.Reg.BEAR_FAT.get(), k)); }
+        for (var s : add) e.getDrops().add(new net.minecraft.world.entity.item.ItemEntity(m.level(), m.getX(), m.getY() + 0.5, m.getZ(), s));
+    }
+
+    /** Охотник: звери бьют слабее. */
+    @SubscribeEvent
+    public static void hurt(net.minecraftforge.event.entity.living.LivingHurtEvent e) {
+        if (e.getEntity() instanceof ServerPlayer p && e.getSource().getEntity() != null && e.getSource().getEntity().getTags().contains("frostcity_wild")
+                && Economy.job(City.get(p.server), p.getUUID()) == Economy.Job.HUNTER) e.setAmount(e.getAmount() * 0.7F);
+    }
+
+    /** Лекарь лечит других: ПКМ бинтом по игроку. */
+    @SubscribeEvent
+    public static void interact(net.minecraftforge.event.entity.player.PlayerInteractEvent.EntityInteract e) {
+        if (!(e.getEntity() instanceof ServerPlayer p) || !(e.getTarget() instanceof ServerPlayer t)) return;
+        var s = p.getItemInHand(e.getHand());
+        if (!s.is(com.frostcity.Reg.BANDAGE.get()) || Economy.job(City.get(p.server), p.getUUID()) != Economy.Job.MEDIC) return;
+        t.heal(8);
+        t.removeEffect(com.frostcity.Reg.FROSTBITE.get());
+        t.removeEffect(com.frostcity.Reg.COLD.get());
+        if (!p.isCreative()) s.shrink(1);
+        City c = City.get(p.server);
+        c.merit.merge(p.getUUID(), 10.0, Double::sum);
+        c.stat(p.getUUID(), City.ST_HELP, 1);
+        t.displayClientMessage(net.minecraft.network.chat.Component.literal("Лекарь " + p.getGameProfile().getName() + " перевязал тебя.").withStyle(net.minecraft.ChatFormatting.GREEN), true);
+        p.displayClientMessage(net.minecraft.network.chat.Component.literal("Ты перевязал " + t.getGameProfile().getName() + ".").withStyle(net.minecraft.ChatFormatting.GREEN), true);
+        e.setCanceled(true);
+    }
+
+    /** Квартиры: чужие не ломают; теплицы: урожай с грядок в продовольственных районах идёт городу. */
+    @SubscribeEvent
+    public static void breakBlock(net.minecraftforge.event.level.BlockEvent.BreakEvent e) {
+        if (!(e.getPlayer() instanceof ServerPlayer p)) return;
+        City c = City.get(p.server);
+        if (!c.eco.canBuild(p, e.getPos())) { e.setCanceled(true); p.displayClientMessage(net.minecraft.network.chat.Component.literal("Это чужая квартира.").withStyle(net.minecraft.ChatFormatting.RED), true); return; }
+        var s = e.getState();
+        if (s.getBlock() instanceof net.minecraft.world.level.block.CropBlock crop && crop.isMaxAge(s)) {
+            City.Tile t = c.tiles.get(Hex.at(e.getPos().getX() - c.center.getX(), e.getPos().getZ() - c.center.getZ()));
+            City.District d = t == null ? null : c.districtOf(t);
+            if (d != null && d.type == DType.FOOD) {
+                c.stock[Res.FOOD.ordinal()] += 4;
+                c.merit.merge(p.getUUID(), 1.5, Double::sum);
+                c.stat(p.getUUID(), City.ST_DELIVER, 4);
+                if (p.getRandom().nextFloat() < 0.15F) { var st = new net.minecraft.world.item.ItemStack(com.frostcity.Reg.HEATSTAMP.get()); if (!p.getInventory().add(st)) p.drop(st, false); }
+                c.setDirty();
+            }
+        }
+    }
+
+    @SubscribeEvent
+    public static void place(net.minecraftforge.event.level.BlockEvent.EntityPlaceEvent e) {
+        if (!(e.getEntity() instanceof ServerPlayer p)) return;
+        if (!City.get(p.server).eco.canBuild(p, e.getPos())) { e.setCanceled(true); p.displayClientMessage(net.minecraft.network.chat.Component.literal("Это чужая квартира.").withStyle(net.minecraft.ChatFormatting.RED), true); }
     }
 
     /** Звери и мародёры Пустоши: счёт охотника. */

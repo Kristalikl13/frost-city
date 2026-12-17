@@ -689,8 +689,54 @@ def coal_mine():
     # вагонетки с углём на путях
     for x in range(-14, 2):
         p.b(x, 1, -12, "rail[shape=east_west]")
+    mine_shaft(p, -6, -3)
     snow_roofs(p, 0.3)
     return p
+
+
+def mine_shaft(p, cx, cz, depth=14):
+    """Шахта под копром: ствол с лестницей вниз и штреки крестом с угольными пластами (уголь нарастает заново)."""
+    rnd = p.rnd
+    p.b(cx, 1, cz, "air")
+    for y in range(-depth, 1):
+        for dx in range(-2, 3):
+            for dz in range(-2, 3):
+                wall = abs(dx) == 2 or abs(dz) == 2
+                p.b(cx + dx, y, cz + dz, ("stone_bricks" if rnd.random() < 0.7 else "cracked_stone_bricks") if wall else "air")
+        p.b(cx, y, cz - 1, "stone_bricks")
+        p.b(cx, y, cz, "ladder[facing=south]")
+        if y % 5 == 0:
+            p.b(cx + 1, y, cz + 1, "lantern")
+    p.b(cx, 0, cz, "ladder[facing=south]")
+    floor = -depth - 1
+    for d in ((1, 0), (-1, 0), (0, 1), (0, -1)):
+        for i in range(2, 16):
+            x0, z0 = cx + d[0] * i, cz + d[1] * i
+            if not inside(x0, z0) or edge(x0, z0) < 4:
+                break
+            for w in (-2, -1, 0, 1, 2):
+                x, z = x0 + (w if d[1] else 0), z0 + (w if d[0] else 0)
+                for y in range(floor, floor + 5):
+                    if abs(w) == 2 or y == floor or y == floor + 4:
+                        v = rnd.random()
+                        m = "coal_ore" if (abs(w) == 2 or y == floor + 4) and v < 0.3 else "deepslate_coal_ore" if abs(w) == 2 and v < 0.38 else \
+                            "iron_ore" if abs(w) == 2 and v < 0.43 else ("stone" if v < 0.7 else "deepslate" if v < 0.9 else "tuff")
+                        if y == floor:
+                            m = "gravel" if v < 0.3 else "stone"
+                        p.b(x, y, z, m)
+                    else:
+                        p.b(x, y, z, "air")
+            if i % 4 == 0:
+                for w in (-1, 1):
+                    x, z = x0 + (w if d[1] else 0), z0 + (w if d[0] else 0)
+                    for y in range(floor + 1, floor + 4):
+                        p.b(x, y, z, "spruce_log[axis=y]")
+                for w in (-1, 0, 1):
+                    x, z = x0 + (w if d[1] else 0), z0 + (w if d[0] else 0)
+                    p.b(x, floor + 3, z, "spruce_planks")
+                p.b(x0, floor + 2, z0, "lantern[hanging=true]")
+            if i % 2 == 0:
+                p.b(x0, floor + 1, z0, "rail[shape=%s]" % ("east_west" if d[0] else "north_south"))
 
 
 def derrick(p, cx, cz, h=20):

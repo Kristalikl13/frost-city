@@ -71,5 +71,15 @@
  "item.frostcity.sled": "Нарты",
  "item.frostcity.steel_cable": "Стальной трос",
  "entity.frostcity.sled": "Нарты",
- "entity.frostcity.zipcar": "Люлька"
+ "entity.frostcity.zipcar": "Люлька",
+ "item.frostcity.wolf_pelt": "Волчья шкура",
+ "item.frostcity.bear_pelt": "Медвежья шкура",
+ "item.frostcity.bear_fat": "Медвежий жир",
+ "item.frostcity.goods_crate": "Ящик товаров",
+ "item.frostcity.wolf_hat": "Волчья шапка",
+ "item.frostcity.bear_coat": "Медвежья шуба",
+ "block.frostcity.city_shop": "Городская лавка",
+ "block.frostcity.bank_desk": "Банк Предела",
+ "block.frostcity.workshop": "Мастерская",
+ "block.frostcity.flat_sign": "Ключница квартиры"
 }

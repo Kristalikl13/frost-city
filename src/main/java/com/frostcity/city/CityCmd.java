@@ -161,6 +161,25 @@ public final class CityCmd {
                         .then(Commands.literal("stop").requires(s -> s.hasPermission(2)).executes(c -> { City city = City.get(c.getSource().getServer()); city.happen.end(c.getSource().getLevel(), city, false); return 1; })))
                 .then(Commands.literal("chronicle").executes(c -> { var p = c.getSource().getPlayerOrException(); var b = Happen.chronicle(City.get(p.server)); if (!p.getInventory().add(b)) p.drop(b, false); return 1; }))
                 .then(Commands.literal("ending").requires(s -> s.hasPermission(2)).executes(c -> { City city = City.get(c.getSource().getServer()); if (city.story.ending.isEmpty()) city.story.ending = "Город выстоял."; Happen.ending(c.getSource().getLevel(), city); return 1; }))
+                .then(Commands.literal("job").then(Commands.argument("name", StringArgumentType.word()).executes(c -> {
+                    City city = City.get(c.getSource().getServer());
+                    try { city.eco.setJob(city, c.getSource().getPlayerOrException(), Economy.Job.valueOf(StringArgumentType.getString(c, "name").toUpperCase(Locale.ROOT))); }
+                    catch (IllegalArgumentException ex) { c.getSource().sendFailure(Component.literal("Профессии: miner, stoker, medic, engineer, hunter, scout")); }
+                    return 1;
+                })))
+                .then(Commands.literal("shop").executes(c -> { City city = City.get(c.getSource().getServer()); city.eco.shop(city, c.getSource().getPlayerOrException(), -1); return 1; })
+                        .then(Commands.argument("i", IntegerArgumentType.integer(0, 30)).executes(c -> { City city = City.get(c.getSource().getServer()); city.eco.shop(city, c.getSource().getPlayerOrException(), IntegerArgumentType.getInteger(c, "i")); return 1; })))
+                .then(Commands.literal("contract").then(Commands.literal("take").then(Commands.argument("i", IntegerArgumentType.integer(0, 5)).executes(c -> { City city = City.get(c.getSource().getServer()); city.eco.take(city, c.getSource().getPlayerOrException(), IntegerArgumentType.getInteger(c, "i")); return 1; }))))
+                .then(Commands.literal("tax").then(Commands.argument("pct", IntegerArgumentType.integer(0, 30)).executes(c -> { City city = City.get(c.getSource().getServer()); city.eco.setTax(city, c.getSource().getPlayerOrException(), IntegerArgumentType.getInteger(c, "pct")); return 1; })))
+                .then(Commands.literal("bank").executes(c -> { City city = City.get(c.getSource().getServer()); city.eco.bankMenu(city, c.getSource().getPlayerOrException()); return 1; })
+                        .then(Commands.literal("deposit").then(Commands.argument("n", IntegerArgumentType.integer(0)).executes(c -> { City city = City.get(c.getSource().getServer()); city.eco.deposit(city, c.getSource().getPlayerOrException(), IntegerArgumentType.getInteger(c, "n")); return 1; })))
+                        .then(Commands.literal("withdraw").then(Commands.argument("n", IntegerArgumentType.integer(0)).executes(c -> { City city = City.get(c.getSource().getServer()); city.eco.withdraw(city, c.getSource().getPlayerOrException(), IntegerArgumentType.getInteger(c, "n")); return 1; }))))
+                .then(Commands.literal("flat").then(Commands.literal("guest").then(Commands.argument("player", EntityArgument.player()).executes(c -> {
+                    City city = City.get(c.getSource().getServer());
+                    var me = c.getSource().getPlayerOrException();
+                    for (var f : city.eco.apartments) if (f.owner.equals(me.getUUID())) { f.guests.add(EntityArgument.getPlayer(c, "player").getUUID()); city.setDirty(); City.say(me, "Гость добавлен в квартиру.", ChatFormatting.GREEN); }
+                    return 1;
+                }))))
                 .then(Commands.literal("guide").executes(c -> { Guide.give(c.getSource().getPlayerOrException()); return 1; }))
                 .then(Commands.literal("scout")
                         .then(Commands.literal("accept").executes(c -> { Scouts.accept(City.get(c.getSource().getServer()), c.getSource().getPlayerOrException()); return 1; }))

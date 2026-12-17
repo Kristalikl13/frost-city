@@ -252,3 +252,10 @@ if __name__ == "__main__":
     wild.block_textures()
     wild.models()
     wild.data()
+
+    # работа и деньги
+    import economy
+    economy.icons()
+    economy.layers()
+    economy.blocks()
+    economy.data()

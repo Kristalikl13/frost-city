@@ -1,0 +1,19 @@
+{
+ "variants": {
+  "facing=north": {
+   "model": "frostcity:block/flat_sign"
+  },
+  "facing=east": {
+   "model": "frostcity:block/flat_sign",
+   "y": 90
+  },
+  "facing=south": {
+   "model": "frostcity:block/flat_sign",
+   "y": 180
+  },
+  "facing=west": {
+   "model": "frostcity:block/flat_sign",
+   "y": 270
+  }
+ }
+}

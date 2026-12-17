@@ -1,0 +1,17 @@
+{
+ "type": "minecraft:crafting_shapeless",
+ "ingredients": [
+  {
+   "item": "frostcity:ushanka"
+  },
+  {
+   "item": "frostcity:wolf_pelt"
+  },
+  {
+   "item": "frostcity:wolf_pelt"
+  }
+ ],
+ "result": {
+  "item": "frostcity:wolf_hat"
+ }
+}

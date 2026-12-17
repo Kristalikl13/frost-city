@@ -119,7 +119,7 @@ public final class Gear {
             String msg;
             switch (kind) {
                 case BANDAGE -> {
-                    p.heal(5);
+                    p.heal(com.frostcity.city.Economy.job(com.frostcity.city.City.get(((ServerPlayer) p).server), p.getUUID()) == com.frostcity.city.Economy.Job.MEDIC ? 10 : 5);
                     var fb = p.getEffect(Reg.FROSTBITE.get());
                     if (fb != null && fb.getAmplifier() == 0) p.removeEffect(Reg.FROSTBITE.get());
                     msg = "Перевязал раны: +2.5 ♥" + (fb != null && fb.getAmplifier() == 0 ? ", онемение прошло" : "");

@@ -1,0 +1,19 @@
+{
+ "variants": {
+  "facing=north": {
+   "model": "frostcity:block/workshop"
+  },
+  "facing=east": {
+   "model": "frostcity:block/workshop",
+   "y": 90
+  },
+  "facing=south": {
+   "model": "frostcity:block/workshop",
+   "y": 180
+  },
+  "facing=west": {
+   "model": "frostcity:block/workshop",
+   "y": 270
+  }
+ }
+}

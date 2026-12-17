@@ -47,6 +47,63 @@ final class TabletPages {
         return yy + 6;
     }
 
+    // ------------------------------------------------------------------ контракты фракций
+    static int contracts(TabletScreen s, GuiGraphics g, Font f, int cx, int cy, int cw) {
+        var d = Tablet.data;
+        if (d == null || d.contracts.isEmpty()) return cy;
+        var mc = Minecraft.getInstance();
+        int mx = (int) (mc.mouseHandler.xpos() * mc.getWindow().getGuiScaledWidth() / mc.getWindow().getScreenWidth());
+        int my = (int) (mc.mouseHandler.ypos() * mc.getWindow().getGuiScaledHeight() / mc.getWindow().getScreenHeight());
+        Ui.small(g, f, "КОНТРАКТЫ ФРАКЦИЙ · на неделю, один за раз", cx, cy, ACC, 0.62F);
+        int yy = cy + 10, i = 0;
+        for (String row : d.contracts) {
+            String[] a = row.split("\\|");
+            int fac = Integer.parseInt(a[0]), need = Integer.parseInt(a[2]), prog = Integer.parseInt(a[4]);
+            boolean doneOne = a[5].equals("1");
+            g.fill(cx, yy, cx + cw, yy + 15, prog >= 0 ? 0x3036A0A0 : 0x22000000);
+            Ui.icon(g, Ui.I_EMBLEM + fac, cx + 2, yy + 2, 10);
+            Ui.small(g, f, a[1], cx + 15, yy + 2, TEXT, 0.58F);
+            if (prog >= 0) { Ui.bar(g, cx + 15, yy + 10, cw - 90, 2, prog / (float) need, 0x36A0A0); Ui.small(g, f, prog + "/" + need, cx + cw - 72, yy + 7, DIM, 0.55F); }
+            else btn(s, g, f, cx + cw - 72, yy + 2, 40, doneOne ? "сделано" : "Взять", !doneOne, 4000 + i, mx, my);
+            Ui.icon(g, Ui.I_STAMP, cx + cw - 28, yy + 3, 9);
+            Ui.small(g, f, "+" + a[3], cx + cw - 18, yy + 4, Ui.GOLD, 0.55F);
+            yy += 17;
+            i++;
+        }
+        return yy + 6;
+    }
+
+    // ------------------------------------------------------------------ профессия, банк, квартира
+    static final String[] JOBS = {"—", "Шахтёр", "Кочегар", "Лекарь", "Инженер", "Охотник", "Следопыт"};
+    static final String[] JOB_ID = {"none", "miner", "stoker", "medic", "engineer", "hunter", "scout"};
+    static final String[] PERK = {"", "копает на 25% быстрее", "топка +25%", "лечит вдвое и других", "чинит без железа", "вдвое шкур", "не слепнет, теплее в Пустоши"};
+
+    static void work(TabletScreen s, GuiGraphics g, Font f, int cx, int cy, int w) {
+        var d = Tablet.data;
+        if (d == null) return;
+        var mc = Minecraft.getInstance();
+        int mx = (int) (mc.mouseHandler.xpos() * mc.getWindow().getGuiScaledWidth() / mc.getWindow().getScreenWidth());
+        int my = (int) (mc.mouseHandler.ypos() * mc.getWindow().getGuiScaledHeight() / mc.getWindow().getScreenHeight());
+        Ui.small(g, f, "ПРОФЕССИЯ: " + JOBS[Math.min(d.job, JOBS.length - 1)].toUpperCase() + (d.job > 0 ? " · " + PERK[d.job] : ""), cx, cy, Ui.GOLD, 0.56F);
+        int bx = cx, by = cy + 9;
+        for (int i = 1; i < JOBS.length; i++) {
+            int bw = (int) (f.width(JOBS[i]) * 0.55F) + 6;
+            if (bx + bw > cx + w) { bx = cx; by += 12; }
+            boolean on = d.job == i;
+            g.fill(bx, by, bx + bw, by + 10, on ? 0x6036A0A0 : 0x22000000);
+            Ui.small(g, f, JOBS[i], bx + 3, by + 2.5F, on ? 0xFFE6FFFC : DIM, 0.55F);
+            s.hot.add(new int[]{bx, by, bw, 10, 5000 + i, 0});
+            bx += bw + 3;
+        }
+        by += 14;
+        Ui.small(g, f, "Банк: " + d.bank + " тал. (+3%/нед)", cx, by, TEXT, 0.56F);
+        btn(s, g, f, cx + w - 40, by - 2, 40, "Счёт", true, 6000, mx, my);
+        by += 11;
+        Ui.small(g, f, d.flatUntil >= 0 ? "Квартира: оплачена до недели " + d.flatUntil : "Квартиры нет — ключница в жилом районе", cx, by, d.flatUntil >= 0 ? TEXT : MUTE, 0.56F);
+        by += 9;
+        Ui.small(g, f, "Налог города: " + d.tax + "% со склада и рынка", cx, by, MUTE, 0.52F);
+    }
+
     // ------------------------------------------------------------------ достижения
     static void achievements(TabletScreen s, GuiGraphics g, Font f, int x, int y, int w) {
         var d = Tablet.data;
@@ -254,7 +311,10 @@ final class TabletPages {
             if (!v.isEmpty()) mc.player.connection.sendCommand("city market sell " + Integer.parseInt(v));
         } else if (id == 1030) sendChat(s);
         else if (id >= 2000 && id < 3000) mc.player.connection.sendCommand("city market buy " + (id - 2000));
-        else if (id >= 3000 && d != null && id - 3000 < d.players.size()) TabletScreen.chatTo = d.players.get(id - 3000).split("\\|")[0];
+        else if (id >= 3000 && id < 4000 && d != null && id - 3000 < d.players.size()) TabletScreen.chatTo = d.players.get(id - 3000).split("\\|")[0];
+        else if (id >= 4000 && id < 5000) mc.player.connection.sendCommand("city contract take " + (id - 4000));
+        else if (id >= 5000 && id < 6000) mc.player.connection.sendCommand("city job " + JOB_ID[id - 5000]);
+        else if (id == 6000) mc.player.connection.sendCommand("city bank");
         Net.CH.sendToServer(new Net.TabReq());
     }
 }

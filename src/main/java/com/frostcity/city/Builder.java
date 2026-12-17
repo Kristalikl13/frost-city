@@ -233,6 +233,7 @@ public final class Builder {
             if (!mine(c, t, x, z)) continue;
             BlockState s = tp.st[i].mirror(m[0]).mirror(m[1]);
             set(l, x, y0 + tp.y[i], z, s);
+            if (s.is(Blocks.COAL_ORE) || s.is(Blocks.IRON_ORE) || s.is(Blocks.DEEPSLATE_COAL_ORE)) c.eco.ores.add(new BlockPos(x, y0 + tp.y[i], z).asLong());
             b[0]--;
         }
         DONE.put(t.key(), done);

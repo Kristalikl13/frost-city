@@ -248,6 +248,7 @@ public class TabletScreen extends Screen {
         }
         int tx = cx + half + 10;
         TabletPages.achievements(this, g, f, tx, cy + 30, cw - half - 10);
+        TabletPages.work(this, g, f, cx, yy + 4, half);
     }
 
     // ------------------------------------------------------------------ задачи
@@ -255,6 +256,7 @@ public class TabletScreen extends Screen {
         var d = ClientState.hud;
         if (d == null) return;
         int yy = TabletPages.daily(this, g, f, cx, cy, cw);
+        yy = TabletPages.contracts(this, g, f, cx, yy, cw);
         Ui.small(g, f, d.chapter, cx, yy, Ui.GOLD, 0.75F);
         yy += 12;
         for (String gl : d.goals) {

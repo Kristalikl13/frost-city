@@ -99,13 +99,14 @@ public final class GenBlocks {
                 return InteractionResult.CONSUME;
             }
             ItemStack s = p.getItemInHand(hand);
-            if (!s.is(Items.IRON_INGOT) && !p.isCreative()) {
+            boolean eng = com.frostcity.city.Economy.job(c, p.getUUID()) == com.frostcity.city.Economy.Job.ENGINEER;
+            if (!s.is(Items.IRON_INGOT) && !p.isCreative() && !eng) {
                 p.displayClientMessage(net.minecraft.network.chat.Component.literal("Нужен железный слиток, чтобы заменить сорванный шток.").withStyle(ChatFormatting.RED), true);
                 l.playSound(null, pos, SoundEvents.FIRE_EXTINGUISH, SoundSource.BLOCKS, 0.8F, 0.6F);
                 return InteractionResult.CONSUME;
             }
             if (c.gen.fix((ServerLevel) l, c, p, pos)) {
-                if (!p.isCreative()) s.shrink(1);
+                if (!p.isCreative() && !eng) s.shrink(1);
                 l.setBlock(pos, st.setValue(BROKEN, false), 3);
                 l.playSound(null, pos, SoundEvents.ANVIL_USE, SoundSource.BLOCKS, 0.7F, 1.3F);
                 ((ServerLevel) l).sendParticles(ParticleTypes.CLOUD, pos.getX() + 0.5, pos.getY() + 0.6, pos.getZ() + 0.5, 20, 0.3, 0.3, 0.3, 0.05);
@@ -151,6 +152,7 @@ public final class GenBlocks {
             }
             int n = p.isShiftKeyDown() ? s.getCount() : 1;
             City c = City.get(p.server);
+            if (com.frostcity.city.Economy.job(c, p.getUUID()) == com.frostcity.city.Economy.Job.STOKER) v *= 1.25;
             c.gen.stoke(c, p, v * n);
             s.shrink(n);
             Direction d = st.getValue(FACING);

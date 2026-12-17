@@ -1,0 +1,17 @@
+{
+ "type": "minecraft:crafting_shapeless",
+ "ingredients": [
+  {
+   "item": "frostcity:tulup"
+  },
+  {
+   "item": "frostcity:bear_pelt"
+  },
+  {
+   "item": "frostcity:bear_pelt"
+  }
+ ],
+ "result": {
+  "item": "frostcity:bear_coat"
+ }
+}
