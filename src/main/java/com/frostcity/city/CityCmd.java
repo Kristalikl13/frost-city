@@ -180,6 +180,9 @@ public final class CityCmd {
                     for (var f : city.eco.apartments) if (f.owner.equals(me.getUUID())) { f.guests.add(EntityArgument.getPlayer(c, "player").getUUID()); city.setDirty(); City.say(me, "Гость добавлен в квартиру.", ChatFormatting.GREEN); }
                     return 1;
                 }))))
+                .then(Commands.literal("radio").requires(s -> s.hasPermission(2)).then(Commands.argument("text", StringArgumentType.greedyString()).executes(c -> {
+                    com.frostcity.tech.Radio.air(c.getSource().getServer(), City.get(c.getSource().getServer()), StringArgumentType.getString(c, "text")); return 1; })))
+                .then(Commands.literal("webmap").requires(s -> s.hasPermission(2)).executes(c -> { com.frostcity.tech.WebMap.start(); c.getSource().sendSuccess(() -> Component.literal("Веб-карта перезапущена (config/frostcity-web.properties)"), false); return 1; }))
                 .then(Commands.literal("guide").executes(c -> { Guide.give(c.getSource().getPlayerOrException()); return 1; }))
                 .then(Commands.literal("scout")
                         .then(Commands.literal("accept").executes(c -> { Scouts.accept(City.get(c.getSource().getServer()), c.getSource().getPlayerOrException()); return 1; }))

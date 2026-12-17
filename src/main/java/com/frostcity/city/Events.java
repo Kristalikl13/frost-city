@@ -48,7 +48,9 @@ public final class Events {
             com.frostcity.weather.Weather.tick(l, c);
             if (c.season.live()) Scouts.tick(e.getServer(), c);
             if (ticks % 40 == 0) com.frostcity.people.People.tick(l, c);
-            if (ticks % 40 == 20 && c.founded && c.season.live()) { Wilds.tick(l, c); c.happen.tick(l, c); }
+            if (ticks % 40 == 20 && c.founded && c.season.live()) { Wilds.tick(l, c); c.happen.tick(l, c); com.frostcity.tech.Machine.tick(l, c); }
+            if (ticks % 3000 == 1500 && c.founded) com.frostcity.tech.Radio.tick(e.getServer(), c);
+            if (ticks % 100 == 50 && c.founded) com.frostcity.tech.WebMap.snapshot(e.getServer(), c);
             if (ticks % 1200 == 0) { for (ServerPlayer pl : e.getServer().getPlayerList().getPlayers()) c.stat(pl.getUUID(), City.ST_MIN, 1); c.life.check(e.getServer(), c); c.eco.checkContracts(e.getServer(), c); }
             for (ServerPlayer p : e.getServer().getPlayerList().getPlayers()) {
                 float feel = Body.update(p, c);
@@ -195,5 +197,8 @@ public final class Events {
     }
 
     @SubscribeEvent
-    public static void started(net.minecraftforge.event.server.ServerStartingEvent e) { Telegram.load(); }
+    public static void started(net.minecraftforge.event.server.ServerStartingEvent e) { Telegram.load(); com.frostcity.tech.WebMap.start(); }
+
+    @SubscribeEvent
+    public static void stopping(net.minecraftforge.event.server.ServerStoppingEvent e) { com.frostcity.tech.WebMap.stop(); }
 }

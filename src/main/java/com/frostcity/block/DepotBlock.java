@@ -41,6 +41,8 @@ public class DepotBlock extends Block {
         if (s.is(Items.BRICKS) || s.is(Items.BRICK)) return new Object[]{Res.MATERIALS, 0.6};
         if (s.is(Reg.HEATSTAMP.get())) return new Object[]{Res.HEATSTAMPS, 1.0};
         if (s.is(Reg.GOODS_CRATE.get())) return new Object[]{Res.GOODS, 12.0};
+        Object[] cr = com.frostcity.tech.Compat.depot(s);
+        if (cr != null) return cr;
         if (s.is(Reg.WOLF_PELT.get())) return new Object[]{Res.GOODS, 6.0};
         if (s.is(Reg.BEAR_PELT.get())) return new Object[]{Res.GOODS, 15.0};
         if (s.isEdible()) {

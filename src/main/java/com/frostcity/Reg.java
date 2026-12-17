@@ -35,6 +35,12 @@ public final class Reg {
     public static final RegistryObject<net.minecraft.world.entity.EntityType<com.frostcity.wild.Zip.Car>> ZIPCAR = ENTITIES.register("zipcar",
             () -> net.minecraft.world.entity.EntityType.Builder.<com.frostcity.wild.Zip.Car>of(com.frostcity.wild.Zip.Car::new, net.minecraft.world.entity.MobCategory.MISC)
                     .sized(0.5F, 0.5F).clientTrackingRange(12).updateInterval(1).build("frostcity:zipcar"));
+    public static final RegistryObject<net.minecraft.world.entity.EntityType<com.frostcity.tech.Machine>> MACHINE = ENTITIES.register("machine",
+            () -> net.minecraft.world.entity.EntityType.Builder.<com.frostcity.tech.Machine>of(com.frostcity.tech.Machine::new, net.minecraft.world.entity.MobCategory.MISC)
+                    .sized(1.4F, 2.7F).clientTrackingRange(10).build("frostcity:machine"));
+    public static final RegistryObject<net.minecraft.world.entity.EntityType<com.frostcity.tech.SteamCar>> STEAM_CAR = ENTITIES.register("steam_car",
+            () -> net.minecraft.world.entity.EntityType.Builder.<com.frostcity.tech.SteamCar>of(com.frostcity.tech.SteamCar::new, net.minecraft.world.entity.MobCategory.MISC)
+                    .sized(1.6F, 1.2F).clientTrackingRange(10).build("frostcity:steam_car"));
     public static final DeferredRegister<CreativeModeTab> TABS = DeferredRegister.create(Registries.CREATIVE_MODE_TAB, FrostCity.MODID);
 
     /** Вековой лёд: снять можно только ледоломом города. */
@@ -116,6 +122,8 @@ public final class Reg {
     public static final RegistryObject<Block> BANK = block("bank_desk", () -> new com.frostcity.block.TradeBlocks(BlockBehaviour.Properties.of().mapColor(MapColor.WOOD).strength(-1F, 3600000F).sound(SoundType.WOOD).noOcclusion(), 1));
     public static final RegistryObject<Block> WORKSHOP = block("workshop", () -> new com.frostcity.block.TradeBlocks(BlockBehaviour.Properties.of().mapColor(MapColor.WOOD).strength(2F).sound(SoundType.WOOD).noOcclusion(), 2));
     public static final RegistryObject<Block> FLAT_SIGN = block("flat_sign", () -> new com.frostcity.block.TradeBlocks(BlockBehaviour.Properties.of().mapColor(MapColor.METAL).strength(1F).sound(SoundType.LANTERN).noOcclusion().noCollission(), 3));
+    public static final RegistryObject<Item> STEAM_CAR_ITEM = ITEMS.register("steam_car", com.frostcity.tech.SteamCar.CarItem::new);
+    public static final RegistryObject<Item> RADIO = ITEMS.register("radio", com.frostcity.tech.Radio.Set::new);
     public static final RegistryObject<Item> VALENKI = ITEMS.register("valenki", () -> new com.frostcity.weather.WinterClothes(net.minecraft.world.item.ArmorItem.Type.BOOTS, 9, "Валенки с галошами"));
     public static final RegistryObject<net.minecraft.world.effect.MobEffect> FROSTBITE = EFFECTS.register("frostbite", com.frostcity.weather.Frostbite::new);
     public static final RegistryObject<net.minecraft.core.particles.SimpleParticleType> SNOWFLAKE = PARTICLES.register("snowflake", () -> new net.minecraft.core.particles.SimpleParticleType(true));
@@ -156,7 +164,7 @@ public final class Reg {
                 out.accept(VALENKI.get());
                 for (var it : java.util.List.of(USHANKA_GOGGLES, SNOWSHOES, SKIS, CRAMPONS, HOT_TEA, HOT_STEW, HANDWARMER, BANDAGE, OINTMENT, FEVER_POWDER, ICE_AXE)) out.accept(it.get());
                 out.accept(BRAZIER.get());
-                for (var it : java.util.List.of(SLED_ITEM, CABLE)) out.accept(it.get());
+                for (var it : java.util.List.of(SLED_ITEM, CABLE, STEAM_CAR_ITEM, RADIO)) out.accept(it.get());
                 out.accept(STATION.get());
                 for (var it : java.util.List.of(WOLF_PELT, BEAR_PELT, BEAR_FAT, GOODS_CRATE, WOLF_HAT, BEAR_COAT)) out.accept(it.get());
                 for (var b : java.util.List.of(CITY_SHOP, BANK, WORKSHOP, FLAT_SIGN)) out.accept(b.get());

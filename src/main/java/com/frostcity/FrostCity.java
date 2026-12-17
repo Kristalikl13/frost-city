@@ -24,7 +24,10 @@ public final class FrostCity {
         Reg.PARTICLES.register(bus);
         Reg.SOUNDS.register(bus);
         Reg.ENTITIES.register(bus);
-        bus.addListener((net.minecraftforge.event.entity.EntityAttributeCreationEvent e) -> e.put(Reg.CITIZEN.get(), com.frostcity.people.Citizen.attributes().build()));
+        bus.addListener((net.minecraftforge.event.entity.EntityAttributeCreationEvent e) -> {
+            e.put(Reg.CITIZEN.get(), com.frostcity.people.Citizen.attributes().build());
+            e.put(Reg.MACHINE.get(), net.minecraft.world.entity.animal.IronGolem.createAttributes().build());
+        });
         com.frostcity.world.WorldGen.BIOME_SOURCES.register(bus);
         com.frostcity.net.Net.init();
     }

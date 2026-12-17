@@ -59,6 +59,7 @@ public final class Body {
         for (BlockPos q : BlockPos.betweenClosed(o.offset(-3, -2, -3), o.offset(3, 2, 3))) {
             BlockState s = p.level().getBlockState(q);
             if (s.is(BlockTags.CAMPFIRES) && s.getValue(CampfireBlock.LIT)) return true;
+            if (com.frostcity.tech.Compat.heat(s)) return true;
             if (s.is(BlockTags.FIRE) || s.is(Blocks.LAVA) || s.is(Blocks.MAGMA_BLOCK)) return true;
             if (s.getBlock() instanceof AbstractFurnaceBlock && s.getValue(AbstractFurnaceBlock.LIT)) return true;
         }

@@ -33,11 +33,14 @@ public final class ClientSetup {
             e.registerEntityRenderer(com.frostcity.Reg.CITIZEN.get(), CitizenRenderer::new);
             e.registerEntityRenderer(com.frostcity.Reg.SLED.get(), SledRenderer::new);
             e.registerEntityRenderer(com.frostcity.Reg.ZIPCAR.get(), SledRenderer.CarRenderer::new);
+            e.registerEntityRenderer(com.frostcity.Reg.MACHINE.get(), MachineRenderer::new);
+            e.registerEntityRenderer(com.frostcity.Reg.STEAM_CAR.get(), SteamCarRenderer::new);
         }
 
         @net.minecraftforge.eventbus.api.SubscribeEvent
         public static void layers(net.minecraftforge.client.event.EntityRenderersEvent.RegisterLayerDefinitions e) {
             e.registerLayerDefinition(SledRenderer.LAYER, SledRenderer::layer);
+            e.registerLayerDefinition(SteamCarRenderer.LAYER, SteamCarRenderer::layer);
         }
 
         @SubscribeEvent
