@@ -1050,6 +1050,10 @@ def site_wreck():
     p.b(0, 1, 0, "chest[facing=south]")
     heap(p, 5, -5, 3, 2, ("snow_block", "packed_ice", "spruce_planks"))
     signal(p, -9, 0)
+    # задание разведчиков: журнал и два вмёрзших ящика
+    p.b(4, 2, 3, "frostcity:relic[kind=journal,facing=west,n=0,done=false]")
+    p.b(-3, 2, -2, "frostcity:relic[kind=cache,facing=south,n=0,done=false]")
+    p.b(1, 2, -7, "frostcity:relic[kind=cache,facing=north,n=0,done=false]")
     return p
 
 
@@ -1071,6 +1075,8 @@ def site_airship():
     p.b(0, 2, 6, "chest[facing=north]")
     p.b(-2, 2, 6, "lantern[hanging=false]")
     signal(p, 10, 8, 7)
+    p.b(2, 2, 6, "frostcity:relic[kind=journal,facing=north,n=0,done=false]")
+    p.b(-5, 1, 9, "frostcity:relic[kind=beacon,facing=south,n=0,done=false]")
     return p
 
 
@@ -1089,6 +1095,9 @@ def site_settlement():
     p.b(5, 1, 6, "chest[facing=west]")
     p.b(5, 1, 4, "campfire[lit=false]")
     signal(p, 0, 0, 7)
+    p.b(-2, 1, -2, "frostcity:relic[kind=bell,facing=south,n=0,done=false]")
+    p.b(6, 1, 5, "frostcity:relic[kind=cache,facing=west,n=0,done=false]")
+    p.b(3, 1, 1, "frostcity:relic[kind=beacon,facing=south,n=0,done=false]")
     return p
 
 
@@ -1107,6 +1116,12 @@ def site_mine():
     p.b(1, 1, 5, "chest[facing=west]")
     heap(p, -6, 6, 3.5, 3)
     signal(p, 6, 4, 6)
+    p.b(6, 1, -2, "frostcity:relic[kind=engine,facing=west,n=0,done=false]")
+    for x in range(6, 2, -1):
+        p.b(x, 1, 0, "iron_bars")
+    p.b(-5, 1, 1, "frostcity:relic[kind=valve,facing=east,n=0,done=false]")
+    p.b(5, 1, 2, "frostcity:relic[kind=valve,facing=west,n=1,done=false]")
+    p.b(1, 1, -3, "frostcity:relic[kind=sample,facing=south,n=0,done=false]")
     return p
 
 
@@ -1121,6 +1136,12 @@ def site_oil():
     tank(p, 6, 5, 3, 5)
     p.b(3, 1, -5, "chest[facing=south]")
     signal(p, -7, -6, 6)
+    # три вентиля на трубе — номера на них вперемешку, порядок узнаёт разведчик
+    for x in range(-4, 5):
+        p.b(x, 1, -8, "iron_bars")
+    for x, n in ((-3, 2), (0, 0), (3, 1)):
+        p.b(x, 1, -7, "frostcity:relic[kind=valve,facing=south,n=0,done=false]".replace("n=0", "n=%d" % n))
+    p.b(-6, 1, 5, "frostcity:relic[kind=sample,facing=north,n=0,done=false]")
     return p
 
 
@@ -1142,6 +1163,9 @@ def site_ruins():
     p.b(-1, 1, 1, "chest[facing=east]")
     heap(p, 0, -3, 3, 3, ("bricks", "cobblestone", "snow_block", "gravel"))
     signal(p, 13, 6, 8)
+    for x, z, f in ((-8, -8, "east"), (7, -5, "west"), (-1, 8, "north")):
+        p.b(x, 1, z, "frostcity:relic[kind=journal,facing=south,n=0,done=false]".replace("facing=south", "facing=" + f))
+    p.b(-12, 1, -11, "frostcity:relic[kind=cache,facing=east,n=0,done=false]")
     return p
 
 
@@ -1157,6 +1181,8 @@ def site_depot():
     for x in range(-5, 6):
         p.b(x, 6, 0, SNOW2)
     signal(p, 6, 5, 6)
+    p.b(-6, 1, 1, "frostcity:relic[kind=engine,facing=east,n=0,done=false]")
+    p.b(1, 1, 0, "frostcity:relic[kind=journal,facing=west,n=0,done=false]")
     return p
 
 

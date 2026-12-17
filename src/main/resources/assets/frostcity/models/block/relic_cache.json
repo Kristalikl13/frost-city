@@ -1,0 +1,76 @@
+{
+ "parent": "minecraft:block/block",
+ "textures": {
+  "crate": "frostcity:block/relic_crate",
+  "top": "frostcity:block/relic_crate_top",
+  "ice": "frostcity:block/relic_ice",
+  "particle": "frostcity:block/relic_crate"
+ },
+ "elements": [
+  {
+   "from": [
+    2,
+    0,
+    2
+   ],
+   "to": [
+    14,
+    12,
+    14
+   ],
+   "faces": {
+    "north": {
+     "texture": "#crate"
+    },
+    "south": {
+     "texture": "#crate"
+    },
+    "east": {
+     "texture": "#crate"
+    },
+    "west": {
+     "texture": "#crate"
+    },
+    "up": {
+     "texture": "#top"
+    },
+    "down": {
+     "texture": "#crate"
+    }
+   }
+  },
+  {
+   "from": [
+    0.5,
+    0,
+    0.5
+   ],
+   "to": [
+    15.5,
+    15,
+    15.5
+   ],
+   "faces": {
+    "north": {
+     "texture": "#ice"
+    },
+    "south": {
+     "texture": "#ice"
+    },
+    "east": {
+     "texture": "#ice"
+    },
+    "west": {
+     "texture": "#ice"
+    },
+    "up": {
+     "texture": "#ice"
+    },
+    "down": {
+     "texture": "#ice"
+    }
+   }
+  }
+ ],
+ "render_type": "minecraft:translucent"
+}

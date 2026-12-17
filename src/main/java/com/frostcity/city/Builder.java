@@ -281,16 +281,27 @@ public final class Builder {
 
     // ------------------------------------------------------------------ места Пустоши
     /** Поставить постройку места в мире (на уровне земли) и наполнить ящики добычей. */
-    static void placeSite(ServerLevel l, City c, Wastes.Site s) {
+    static void placeSite(ServerLevel l, City c, Wastes.Site s, boolean relicsOnly) {
         Tiles.Template tp = Tiles.get(l.getServer(), s.kind.tile);
         int[] i = {0};
         int[] base = {Integer.MIN_VALUE};
         QUEUE.add((lv, b) -> {
-            if (base[0] == Integer.MIN_VALUE) base[0] = lv.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, s.x, s.z) - 1;
+            if (base[0] == Integer.MIN_VALUE) {
+                if (s.y != 0) base[0] = s.y;
+                else if (relicsOnly) {   // место уже стоит: земля — самая низкая точка по краю
+                    int m = Integer.MAX_VALUE;
+                    for (int a = 0; a < 8; a++) m = Math.min(m, lv.getHeight(Heightmap.Types.WORLD_SURFACE, s.x + (int) (Math.cos(a * 0.785) * 8), s.z + (int) (Math.sin(a * 0.785) * 8)));
+                    base[0] = m - 1;
+                } else base[0] = lv.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, s.x, s.z) - 1;
+                s.y = base[0];
+            }
             int y0 = base[0];
             while (i[0] < tp.size() && b[0] > 0) {
                 int k = i[0]++;
                 BlockPos p = new BlockPos(s.x + tp.x[k], y0 + tp.y[k], s.z + tp.z[k]);
+                boolean relic = tp.st[k].getBlock() instanceof com.frostcity.block.RelicBlock;
+                if (relic) { s.relics.add(p.asLong()); s.relicKind.add(tp.st[k].getValue(com.frostcity.block.RelicBlock.KIND)); c.setDirty(); }
+                else if (relicsOnly) continue;
                 lv.setBlock(p, tp.st[k], FLAGS);
                 if (tp.y[k] == 0) for (int d = 1; d < 8; d++) {
                     BlockPos q = p.below(d);

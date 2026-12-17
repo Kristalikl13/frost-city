@@ -45,9 +45,15 @@ public final class Events {
         if (ticks % 20 == 0) {
             c.tick(l);
             com.frostcity.weather.Weather.tick(l, c);
+            Scouts.tick(e.getServer(), c);
             for (ServerPlayer p : e.getServer().getPlayerList().getPlayers()) {
                 float feel = Body.update(p, c);
-                if (ticks % 40 == 0) Net.CH.send(PacketDistributor.PLAYER.with(() -> p), Net.Hud.of(c, feel, Body.body(p)));
+                if (ticks % 40 == 0) {
+                    Net.Hud h = Net.Hud.of(c, feel, Body.body(p));
+                    h.scout = Scouts.line(c, p);
+                    h.targets = Scouts.targets(c, p).stream().mapToLong(net.minecraft.core.BlockPos::asLong).toArray();
+                    Net.CH.send(PacketDistributor.PLAYER.with(() -> p), h);
+                }
             }
         }
     }

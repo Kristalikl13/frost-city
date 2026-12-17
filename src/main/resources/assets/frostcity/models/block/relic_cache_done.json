@@ -1,0 +1,181 @@
+{
+ "parent": "minecraft:block/block",
+ "textures": {
+  "crate": "frostcity:block/relic_crate",
+  "top": "frostcity:block/relic_crate_top",
+  "ice": "frostcity:block/relic_ice",
+  "particle": "frostcity:block/relic_crate"
+ },
+ "elements": [
+  {
+   "from": [
+    2,
+    0,
+    2
+   ],
+   "to": [
+    14,
+    10,
+    14
+   ],
+   "faces": {
+    "north": {
+     "texture": "#crate"
+    },
+    "south": {
+     "texture": "#crate"
+    },
+    "east": {
+     "texture": "#crate"
+    },
+    "west": {
+     "texture": "#crate"
+    },
+    "up": {
+     "texture": "#top"
+    },
+    "down": {
+     "texture": "#crate"
+    }
+   }
+  },
+  {
+   "from": [
+    2,
+    10,
+    2
+   ],
+   "to": [
+    14,
+    11.5,
+    14
+   ],
+   "faces": {
+    "north": {
+     "texture": "#crate"
+    },
+    "south": {
+     "texture": "#crate"
+    },
+    "east": {
+     "texture": "#crate"
+    },
+    "west": {
+     "texture": "#crate"
+    },
+    "up": {
+     "texture": "#top"
+    },
+    "down": {
+     "texture": "#top"
+    }
+   },
+   "rotation": {
+    "origin": [
+     8,
+     10,
+     14
+    ],
+    "axis": "x",
+    "angle": 22.5
+   }
+  },
+  {
+   "from": [
+    1,
+    0,
+    1
+   ],
+   "to": [
+    4,
+    2,
+    3
+   ],
+   "faces": {
+    "north": {
+     "texture": "#ice"
+    },
+    "south": {
+     "texture": "#ice"
+    },
+    "east": {
+     "texture": "#ice"
+    },
+    "west": {
+     "texture": "#ice"
+    },
+    "up": {
+     "texture": "#ice"
+    },
+    "down": {
+     "texture": "#ice"
+    }
+   }
+  },
+  {
+   "from": [
+    12,
+    0,
+    11
+   ],
+   "to": [
+    15,
+    3,
+    14
+   ],
+   "faces": {
+    "north": {
+     "texture": "#ice"
+    },
+    "south": {
+     "texture": "#ice"
+    },
+    "east": {
+     "texture": "#ice"
+    },
+    "west": {
+     "texture": "#ice"
+    },
+    "up": {
+     "texture": "#ice"
+    },
+    "down": {
+     "texture": "#ice"
+    }
+   }
+  },
+  {
+   "from": [
+    2,
+    0,
+    12
+   ],
+   "to": [
+    4,
+    1.5,
+    15
+   ],
+   "faces": {
+    "north": {
+     "texture": "#ice"
+    },
+    "south": {
+     "texture": "#ice"
+    },
+    "east": {
+     "texture": "#ice"
+    },
+    "west": {
+     "texture": "#ice"
+    },
+    "up": {
+     "texture": "#ice"
+    },
+    "down": {
+     "texture": "#ice"
+    }
+   }
+  }
+ ],
+ "render_type": "minecraft:translucent"
+}

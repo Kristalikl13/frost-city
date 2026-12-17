@@ -79,6 +79,7 @@ public final class WeatherFx {
         BlockPos cp = BlockPos.containing(c);
         boolean cold = cold(l, cp);
         sounds(mc, cold, storm, l.canSeeSky(cp));
+        sparkle(mc, l);
         if (!cold || mc.isPaused()) return;
         snow(mc, l, c, storm);
         breath(mc, l, storm);
@@ -110,6 +111,19 @@ public final class WeatherFx {
                 if (Math.abs(top - c.y) > 8) continue;
                 mc.particleEngine.createParticle(Reg.DRIFT.get(), x, top + 0.05 + R.nextDouble() * (0.3 + storm * 0.35), z, 0, 0, 0);
             }
+        }
+    }
+
+    /** Цели разведчика светятся искрами — их видно издалека в метель. */
+    static void sparkle(Minecraft mc, ClientLevel l) {
+        var h = ClientState.hud;
+        if (h == null || h.targets.length == 0 || ticks % 3 != 0) return;
+        for (long t : h.targets) {
+            BlockPos p = BlockPos.of(t);
+            double x = p.getX() + 0.5, y = p.getY() + 1.1, z = p.getZ() + 0.5;
+            l.addParticle(net.minecraft.core.particles.ParticleTypes.END_ROD, x + (R.nextDouble() - 0.5) * 0.6, y, z + (R.nextDouble() - 0.5) * 0.6, 0, 0.05 + R.nextDouble() * 0.05, 0);
+            if (ticks % 12 == 0) for (int k = 0; k < 6; k++)
+                l.addParticle(net.minecraft.core.particles.ParticleTypes.WAX_ON, x, y + k * 1.5, z, 0, 0.02, 0);
         }
     }
 

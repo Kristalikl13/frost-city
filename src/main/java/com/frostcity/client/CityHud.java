@@ -39,7 +39,8 @@ public final class CityHud {
         if (mc.player != null && !mc.player.isCreative() && !mc.player.isSpectator()) Ui.frost(g, w, h, (60 - d.body) / 60F * 1.1F);
         if (!shown) return;
         int y = panel(g, mc.font, w, 2, d);
-        story(g, mc.font, w, y + 2, d);
+        int sy = story(g, mc.font, w, y + 2, d);
+        scout(g, mc.font, w, sy + 3, d);
         body(g, mc.font, w, h, d);
     }
 
@@ -90,14 +91,15 @@ public final class CityHud {
     }
 
     /** Глава и её задачи — справа под панелью. */
-    static void story(GuiGraphics g, Font f, int w, int y, Net.Hud d) {
-        if (d.chapter.isEmpty()) return;
+    static int story(GuiGraphics g, Font f, int w, int y, Net.Hud d) {
+        if (d.chapter.isEmpty()) return y;
         float s = 0.62F;
         int bw = 150;
         int lines = d.goals.size() + (d.dilemma.isEmpty() ? 0 : 1) + (d.steward.isEmpty() ? 0 : 1);
         int bh = 18 + (int) (lines * 9 * s / 0.62F * 0.62F) + lines * 2;
         int x = w - bw - 4;
-        Ui.panel(g, x, y, bw, Math.max(30, 20 + lines * 8));
+        int ph = Math.max(30, 20 + lines * 8);
+        Ui.panel(g, x, y, bw, ph);
         Ui.icon(g, Ui.I_IDEA, x + 6, y + 5, 10);
         Ui.small(g, f, d.chapter, x + 18, y + 7, Ui.GOLD, 0.66F);
         float yy = y + 18;
@@ -110,6 +112,31 @@ public final class CityHud {
         }
         if (!d.steward.isEmpty()) { Ui.small(g, f, "Распорядитель: " + d.steward, x + 8, yy, Ui.DIM, 0.55F); yy += 8; }
         if (!d.dilemma.isEmpty()) Ui.small(g, f, "⚑ Решение: " + d.dilemma + " (K)", x + 8, yy, 0xFFFFD060, 0.58F);
+        return y + ph;
+    }
+
+    /** Задание разведчика — под главой: куда идти, что сделать, сколько осталось. */
+    static void scout(GuiGraphics g, Font f, int w, int y, Net.Hud d) {
+        if (d.scout.isEmpty()) return;
+        String[] p = d.scout.split("\\|");
+        int bw = 150, x = w - bw - 4;
+        var lines = new java.util.ArrayList<net.minecraft.util.FormattedCharSequence>();
+        float s = 0.6F;
+        if (p.length > 1) lines.addAll(f.split(net.minecraft.network.chat.Component.literal(p[1]), (int) ((bw - 16) / s)));
+        int ph = 22 + lines.size() * 7 + (p.length > 2 ? 8 : 0);
+        Ui.panel(g, x, y, bw, ph);
+        Ui.icon(g, Ui.I_SITE, x + 6, y + 5, 10);
+        Ui.small(g, f, f.plainSubstrByWidth(p[0], (int) ((bw - 24) / 0.64F)), x + 18, y + 7, Ui.GOLD, 0.64F);
+        float yy = y + 18;
+        for (var l : lines) {
+            g.pose().pushPose();
+            g.pose().translate(x + 8, yy, 0);
+            g.pose().scale(s, s, 1);
+            g.drawString(f, l, 0, 0, Ui.CREAM, false);
+            g.pose().popPose();
+            yy += 7;
+        }
+        if (p.length > 2) Ui.small(g, f, p[2], x + 8, yy + 1, Ui.DIM, 0.55F);
     }
 
     static void body(GuiGraphics g, Font f, int w, int h, Net.Hud d) {

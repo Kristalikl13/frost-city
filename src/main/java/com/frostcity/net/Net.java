@@ -39,6 +39,9 @@ public final class Net {
         public String chapter = "", dilemma = "";
         public int storm;
         public final List<String> goals = new ArrayList<>();
+        /** Задание разведчика ("где|что|срок") и цели рядом. */
+        public String scout = "";
+        public long[] targets = new long[0];
 
         public static Hud of(City c, float feel, float body) {
             Hud h = new Hud();
@@ -78,6 +81,7 @@ public final class Net {
             b.writeUtf(steward);
             b.writeUtf(chapter); b.writeUtf(dilemma); b.writeVarInt(storm);
             b.writeVarInt(goals.size()); for (String g : goals) b.writeUtf(g);
+            b.writeUtf(scout); b.writeLongArray(targets);
         }
 
         static Hud read(FriendlyByteBuf b) {
@@ -91,6 +95,7 @@ public final class Net {
             h.steward = b.readUtf();
             h.chapter = b.readUtf(); h.dilemma = b.readUtf(); h.storm = b.readVarInt();
             int n = b.readVarInt(); for (int i = 0; i < n; i++) h.goals.add(b.readUtf());
+            h.scout = b.readUtf(); h.targets = b.readLongArray();
             return h;
         }
 

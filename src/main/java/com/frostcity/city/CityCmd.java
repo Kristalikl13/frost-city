@@ -113,6 +113,17 @@ public final class CityCmd {
                             city.setDirty();
                             return 1;
                         })))
+                .then(Commands.literal("scout")
+                        .then(Commands.literal("accept").executes(c -> { Scouts.accept(City.get(c.getSource().getServer()), c.getSource().getPlayerOrException()); return 1; }))
+                        .then(Commands.literal("decline").executes(c -> { Scouts.decline(City.get(c.getSource().getServer()), c.getSource().getPlayerOrException()); return 1; }))
+                        .then(Commands.literal("quit").executes(c -> { Scouts.quit(City.get(c.getSource().getServer()), c.getSource().getPlayerOrException()); return 1; }))
+                        .then(Commands.literal("force").requires(s -> s.hasPermission(2))
+                                .then(Commands.argument("site", IntegerArgumentType.integer(0, 13)).executes(c -> {
+                                    City city = City.get(c.getSource().getServer());
+                                    Wastes.Site st = city.wastes.site(IntegerArgumentType.getInteger(c, "site"));
+                                    if (st != null) { st.known = true; Scouts.force(city, c.getSource().getPlayerOrException(), st); }
+                                    return 1;
+                                }))))
                 .then(Commands.literal("opsbypass").requires(s -> s.hasPermission(2))
                         .then(Commands.argument("on", com.mojang.brigadier.arguments.BoolArgumentType.bool()).executes(c -> { Quarters.OPS_BYPASS = com.mojang.brigadier.arguments.BoolArgumentType.getBool(c, "on"); return 1; })))
                 .then(Commands.literal("snowrate").requires(s -> s.hasPermission(2))

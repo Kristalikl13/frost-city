@@ -37,6 +37,12 @@ public final class Reg {
     public static final RegistryObject<Block> DESK = block("steward_desk",
             () -> new DeskBlock(BlockBehaviour.Properties.of().mapColor(MapColor.WOOD).strength(2.5F, 1200F).sound(SoundType.WOOD).noOcclusion()));
 
+    /** Находка задания разведчиков на местах Пустоши. */
+    public static final RegistryObject<Block> RELIC = block("relic",
+            () -> new com.frostcity.block.RelicBlock(BlockBehaviour.Properties.of().mapColor(MapColor.METAL).strength(-1F, 3600000F).sound(SoundType.METAL).noOcclusion()
+                    .lightLevel(s -> s.getValue(com.frostcity.block.RelicBlock.DONE) && (s.getValue(com.frostcity.block.RelicBlock.KIND) == com.frostcity.block.RelicBlock.Kind.ENGINE
+                            || s.getValue(com.frostcity.block.RelicBlock.KIND) == com.frostcity.block.RelicBlock.Kind.BEACON) ? 13 : 0)));
+
     public static final RegistryObject<Item> HEATSTAMP = ITEMS.register("heatstamp", () -> new Item(new Item.Properties()));
     public static final RegistryObject<Item> CITY_MAP = ITEMS.register("city_map", () -> new MapItem(new Item.Properties().stacksTo(1)));
 

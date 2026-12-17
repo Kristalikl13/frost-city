@@ -1,0 +1,634 @@
+{
+ "variants": {
+  "done=false,facing=north,kind=journal,n=0": {
+   "model": "frostcity:block/relic_journal"
+  },
+  "done=false,facing=east,kind=journal,n=0": {
+   "model": "frostcity:block/relic_journal",
+   "y": 90
+  },
+  "done=false,facing=south,kind=journal,n=0": {
+   "model": "frostcity:block/relic_journal",
+   "y": 180
+  },
+  "done=false,facing=west,kind=journal,n=0": {
+   "model": "frostcity:block/relic_journal",
+   "y": 270
+  },
+  "done=false,facing=north,kind=journal,n=1": {
+   "model": "frostcity:block/relic_journal"
+  },
+  "done=false,facing=east,kind=journal,n=1": {
+   "model": "frostcity:block/relic_journal",
+   "y": 90
+  },
+  "done=false,facing=south,kind=journal,n=1": {
+   "model": "frostcity:block/relic_journal",
+   "y": 180
+  },
+  "done=false,facing=west,kind=journal,n=1": {
+   "model": "frostcity:block/relic_journal",
+   "y": 270
+  },
+  "done=false,facing=north,kind=journal,n=2": {
+   "model": "frostcity:block/relic_journal"
+  },
+  "done=false,facing=east,kind=journal,n=2": {
+   "model": "frostcity:block/relic_journal",
+   "y": 90
+  },
+  "done=false,facing=south,kind=journal,n=2": {
+   "model": "frostcity:block/relic_journal",
+   "y": 180
+  },
+  "done=false,facing=west,kind=journal,n=2": {
+   "model": "frostcity:block/relic_journal",
+   "y": 270
+  },
+  "done=true,facing=north,kind=journal,n=0": {
+   "model": "frostcity:block/relic_journal_done"
+  },
+  "done=true,facing=east,kind=journal,n=0": {
+   "model": "frostcity:block/relic_journal_done",
+   "y": 90
+  },
+  "done=true,facing=south,kind=journal,n=0": {
+   "model": "frostcity:block/relic_journal_done",
+   "y": 180
+  },
+  "done=true,facing=west,kind=journal,n=0": {
+   "model": "frostcity:block/relic_journal_done",
+   "y": 270
+  },
+  "done=true,facing=north,kind=journal,n=1": {
+   "model": "frostcity:block/relic_journal_done"
+  },
+  "done=true,facing=east,kind=journal,n=1": {
+   "model": "frostcity:block/relic_journal_done",
+   "y": 90
+  },
+  "done=true,facing=south,kind=journal,n=1": {
+   "model": "frostcity:block/relic_journal_done",
+   "y": 180
+  },
+  "done=true,facing=west,kind=journal,n=1": {
+   "model": "frostcity:block/relic_journal_done",
+   "y": 270
+  },
+  "done=true,facing=north,kind=journal,n=2": {
+   "model": "frostcity:block/relic_journal_done"
+  },
+  "done=true,facing=east,kind=journal,n=2": {
+   "model": "frostcity:block/relic_journal_done",
+   "y": 90
+  },
+  "done=true,facing=south,kind=journal,n=2": {
+   "model": "frostcity:block/relic_journal_done",
+   "y": 180
+  },
+  "done=true,facing=west,kind=journal,n=2": {
+   "model": "frostcity:block/relic_journal_done",
+   "y": 270
+  },
+  "done=false,facing=north,kind=cache,n=0": {
+   "model": "frostcity:block/relic_cache"
+  },
+  "done=false,facing=east,kind=cache,n=0": {
+   "model": "frostcity:block/relic_cache",
+   "y": 90
+  },
+  "done=false,facing=south,kind=cache,n=0": {
+   "model": "frostcity:block/relic_cache",
+   "y": 180
+  },
+  "done=false,facing=west,kind=cache,n=0": {
+   "model": "frostcity:block/relic_cache",
+   "y": 270
+  },
+  "done=false,facing=north,kind=cache,n=1": {
+   "model": "frostcity:block/relic_cache"
+  },
+  "done=false,facing=east,kind=cache,n=1": {
+   "model": "frostcity:block/relic_cache",
+   "y": 90
+  },
+  "done=false,facing=south,kind=cache,n=1": {
+   "model": "frostcity:block/relic_cache",
+   "y": 180
+  },
+  "done=false,facing=west,kind=cache,n=1": {
+   "model": "frostcity:block/relic_cache",
+   "y": 270
+  },
+  "done=false,facing=north,kind=cache,n=2": {
+   "model": "frostcity:block/relic_cache"
+  },
+  "done=false,facing=east,kind=cache,n=2": {
+   "model": "frostcity:block/relic_cache",
+   "y": 90
+  },
+  "done=false,facing=south,kind=cache,n=2": {
+   "model": "frostcity:block/relic_cache",
+   "y": 180
+  },
+  "done=false,facing=west,kind=cache,n=2": {
+   "model": "frostcity:block/relic_cache",
+   "y": 270
+  },
+  "done=true,facing=north,kind=cache,n=0": {
+   "model": "frostcity:block/relic_cache_done"
+  },
+  "done=true,facing=east,kind=cache,n=0": {
+   "model": "frostcity:block/relic_cache_done",
+   "y": 90
+  },
+  "done=true,facing=south,kind=cache,n=0": {
+   "model": "frostcity:block/relic_cache_done",
+   "y": 180
+  },
+  "done=true,facing=west,kind=cache,n=0": {
+   "model": "frostcity:block/relic_cache_done",
+   "y": 270
+  },
+  "done=true,facing=north,kind=cache,n=1": {
+   "model": "frostcity:block/relic_cache_done"
+  },
+  "done=true,facing=east,kind=cache,n=1": {
+   "model": "frostcity:block/relic_cache_done",
+   "y": 90
+  },
+  "done=true,facing=south,kind=cache,n=1": {
+   "model": "frostcity:block/relic_cache_done",
+   "y": 180
+  },
+  "done=true,facing=west,kind=cache,n=1": {
+   "model": "frostcity:block/relic_cache_done",
+   "y": 270
+  },
+  "done=true,facing=north,kind=cache,n=2": {
+   "model": "frostcity:block/relic_cache_done"
+  },
+  "done=true,facing=east,kind=cache,n=2": {
+   "model": "frostcity:block/relic_cache_done",
+   "y": 90
+  },
+  "done=true,facing=south,kind=cache,n=2": {
+   "model": "frostcity:block/relic_cache_done",
+   "y": 180
+  },
+  "done=true,facing=west,kind=cache,n=2": {
+   "model": "frostcity:block/relic_cache_done",
+   "y": 270
+  },
+  "done=false,facing=north,kind=valve,n=0": {
+   "model": "frostcity:block/relic_valve_0"
+  },
+  "done=false,facing=east,kind=valve,n=0": {
+   "model": "frostcity:block/relic_valve_0",
+   "y": 90
+  },
+  "done=false,facing=south,kind=valve,n=0": {
+   "model": "frostcity:block/relic_valve_0",
+   "y": 180
+  },
+  "done=false,facing=west,kind=valve,n=0": {
+   "model": "frostcity:block/relic_valve_0",
+   "y": 270
+  },
+  "done=false,facing=north,kind=valve,n=1": {
+   "model": "frostcity:block/relic_valve_1"
+  },
+  "done=false,facing=east,kind=valve,n=1": {
+   "model": "frostcity:block/relic_valve_1",
+   "y": 90
+  },
+  "done=false,facing=south,kind=valve,n=1": {
+   "model": "frostcity:block/relic_valve_1",
+   "y": 180
+  },
+  "done=false,facing=west,kind=valve,n=1": {
+   "model": "frostcity:block/relic_valve_1",
+   "y": 270
+  },
+  "done=false,facing=north,kind=valve,n=2": {
+   "model": "frostcity:block/relic_valve_2"
+  },
+  "done=false,facing=east,kind=valve,n=2": {
+   "model": "frostcity:block/relic_valve_2",
+   "y": 90
+  },
+  "done=false,facing=south,kind=valve,n=2": {
+   "model": "frostcity:block/relic_valve_2",
+   "y": 180
+  },
+  "done=false,facing=west,kind=valve,n=2": {
+   "model": "frostcity:block/relic_valve_2",
+   "y": 270
+  },
+  "done=true,facing=north,kind=valve,n=0": {
+   "model": "frostcity:block/relic_valve_0_done"
+  },
+  "done=true,facing=east,kind=valve,n=0": {
+   "model": "frostcity:block/relic_valve_0_done",
+   "y": 90
+  },
+  "done=true,facing=south,kind=valve,n=0": {
+   "model": "frostcity:block/relic_valve_0_done",
+   "y": 180
+  },
+  "done=true,facing=west,kind=valve,n=0": {
+   "model": "frostcity:block/relic_valve_0_done",
+   "y": 270
+  },
+  "done=true,facing=north,kind=valve,n=1": {
+   "model": "frostcity:block/relic_valve_1_done"
+  },
+  "done=true,facing=east,kind=valve,n=1": {
+   "model": "frostcity:block/relic_valve_1_done",
+   "y": 90
+  },
+  "done=true,facing=south,kind=valve,n=1": {
+   "model": "frostcity:block/relic_valve_1_done",
+   "y": 180
+  },
+  "done=true,facing=west,kind=valve,n=1": {
+   "model": "frostcity:block/relic_valve_1_done",
+   "y": 270
+  },
+  "done=true,facing=north,kind=valve,n=2": {
+   "model": "frostcity:block/relic_valve_2_done"
+  },
+  "done=true,facing=east,kind=valve,n=2": {
+   "model": "frostcity:block/relic_valve_2_done",
+   "y": 90
+  },
+  "done=true,facing=south,kind=valve,n=2": {
+   "model": "frostcity:block/relic_valve_2_done",
+   "y": 180
+  },
+  "done=true,facing=west,kind=valve,n=2": {
+   "model": "frostcity:block/relic_valve_2_done",
+   "y": 270
+  },
+  "done=false,facing=north,kind=engine,n=0": {
+   "model": "frostcity:block/relic_engine"
+  },
+  "done=false,facing=east,kind=engine,n=0": {
+   "model": "frostcity:block/relic_engine",
+   "y": 90
+  },
+  "done=false,facing=south,kind=engine,n=0": {
+   "model": "frostcity:block/relic_engine",
+   "y": 180
+  },
+  "done=false,facing=west,kind=engine,n=0": {
+   "model": "frostcity:block/relic_engine",
+   "y": 270
+  },
+  "done=false,facing=north,kind=engine,n=1": {
+   "model": "frostcity:block/relic_engine"
+  },
+  "done=false,facing=east,kind=engine,n=1": {
+   "model": "frostcity:block/relic_engine",
+   "y": 90
+  },
+  "done=false,facing=south,kind=engine,n=1": {
+   "model": "frostcity:block/relic_engine",
+   "y": 180
+  },
+  "done=false,facing=west,kind=engine,n=1": {
+   "model": "frostcity:block/relic_engine",
+   "y": 270
+  },
+  "done=false,facing=north,kind=engine,n=2": {
+   "model": "frostcity:block/relic_engine"
+  },
+  "done=false,facing=east,kind=engine,n=2": {
+   "model": "frostcity:block/relic_engine",
+   "y": 90
+  },
+  "done=false,facing=south,kind=engine,n=2": {
+   "model": "frostcity:block/relic_engine",
+   "y": 180
+  },
+  "done=false,facing=west,kind=engine,n=2": {
+   "model": "frostcity:block/relic_engine",
+   "y": 270
+  },
+  "done=true,facing=north,kind=engine,n=0": {
+   "model": "frostcity:block/relic_engine_done"
+  },
+  "done=true,facing=east,kind=engine,n=0": {
+   "model": "frostcity:block/relic_engine_done",
+   "y": 90
+  },
+  "done=true,facing=south,kind=engine,n=0": {
+   "model": "frostcity:block/relic_engine_done",
+   "y": 180
+  },
+  "done=true,facing=west,kind=engine,n=0": {
+   "model": "frostcity:block/relic_engine_done",
+   "y": 270
+  },
+  "done=true,facing=north,kind=engine,n=1": {
+   "model": "frostcity:block/relic_engine_done"
+  },
+  "done=true,facing=east,kind=engine,n=1": {
+   "model": "frostcity:block/relic_engine_done",
+   "y": 90
+  },
+  "done=true,facing=south,kind=engine,n=1": {
+   "model": "frostcity:block/relic_engine_done",
+   "y": 180
+  },
+  "done=true,facing=west,kind=engine,n=1": {
+   "model": "frostcity:block/relic_engine_done",
+   "y": 270
+  },
+  "done=true,facing=north,kind=engine,n=2": {
+   "model": "frostcity:block/relic_engine_done"
+  },
+  "done=true,facing=east,kind=engine,n=2": {
+   "model": "frostcity:block/relic_engine_done",
+   "y": 90
+  },
+  "done=true,facing=south,kind=engine,n=2": {
+   "model": "frostcity:block/relic_engine_done",
+   "y": 180
+  },
+  "done=true,facing=west,kind=engine,n=2": {
+   "model": "frostcity:block/relic_engine_done",
+   "y": 270
+  },
+  "done=false,facing=north,kind=beacon,n=0": {
+   "model": "frostcity:block/relic_beacon"
+  },
+  "done=false,facing=east,kind=beacon,n=0": {
+   "model": "frostcity:block/relic_beacon",
+   "y": 90
+  },
+  "done=false,facing=south,kind=beacon,n=0": {
+   "model": "frostcity:block/relic_beacon",
+   "y": 180
+  },
+  "done=false,facing=west,kind=beacon,n=0": {
+   "model": "frostcity:block/relic_beacon",
+   "y": 270
+  },
+  "done=false,facing=north,kind=beacon,n=1": {
+   "model": "frostcity:block/relic_beacon"
+  },
+  "done=false,facing=east,kind=beacon,n=1": {
+   "model": "frostcity:block/relic_beacon",
+   "y": 90
+  },
+  "done=false,facing=south,kind=beacon,n=1": {
+   "model": "frostcity:block/relic_beacon",
+   "y": 180
+  },
+  "done=false,facing=west,kind=beacon,n=1": {
+   "model": "frostcity:block/relic_beacon",
+   "y": 270
+  },
+  "done=false,facing=north,kind=beacon,n=2": {
+   "model": "frostcity:block/relic_beacon"
+  },
+  "done=false,facing=east,kind=beacon,n=2": {
+   "model": "frostcity:block/relic_beacon",
+   "y": 90
+  },
+  "done=false,facing=south,kind=beacon,n=2": {
+   "model": "frostcity:block/relic_beacon",
+   "y": 180
+  },
+  "done=false,facing=west,kind=beacon,n=2": {
+   "model": "frostcity:block/relic_beacon",
+   "y": 270
+  },
+  "done=true,facing=north,kind=beacon,n=0": {
+   "model": "frostcity:block/relic_beacon_done"
+  },
+  "done=true,facing=east,kind=beacon,n=0": {
+   "model": "frostcity:block/relic_beacon_done",
+   "y": 90
+  },
+  "done=true,facing=south,kind=beacon,n=0": {
+   "model": "frostcity:block/relic_beacon_done",
+   "y": 180
+  },
+  "done=true,facing=west,kind=beacon,n=0": {
+   "model": "frostcity:block/relic_beacon_done",
+   "y": 270
+  },
+  "done=true,facing=north,kind=beacon,n=1": {
+   "model": "frostcity:block/relic_beacon_done"
+  },
+  "done=true,facing=east,kind=beacon,n=1": {
+   "model": "frostcity:block/relic_beacon_done",
+   "y": 90
+  },
+  "done=true,facing=south,kind=beacon,n=1": {
+   "model": "frostcity:block/relic_beacon_done",
+   "y": 180
+  },
+  "done=true,facing=west,kind=beacon,n=1": {
+   "model": "frostcity:block/relic_beacon_done",
+   "y": 270
+  },
+  "done=true,facing=north,kind=beacon,n=2": {
+   "model": "frostcity:block/relic_beacon_done"
+  },
+  "done=true,facing=east,kind=beacon,n=2": {
+   "model": "frostcity:block/relic_beacon_done",
+   "y": 90
+  },
+  "done=true,facing=south,kind=beacon,n=2": {
+   "model": "frostcity:block/relic_beacon_done",
+   "y": 180
+  },
+  "done=true,facing=west,kind=beacon,n=2": {
+   "model": "frostcity:block/relic_beacon_done",
+   "y": 270
+  },
+  "done=false,facing=north,kind=bell,n=0": {
+   "model": "frostcity:block/relic_bell"
+  },
+  "done=false,facing=east,kind=bell,n=0": {
+   "model": "frostcity:block/relic_bell",
+   "y": 90
+  },
+  "done=false,facing=south,kind=bell,n=0": {
+   "model": "frostcity:block/relic_bell",
+   "y": 180
+  },
+  "done=false,facing=west,kind=bell,n=0": {
+   "model": "frostcity:block/relic_bell",
+   "y": 270
+  },
+  "done=false,facing=north,kind=bell,n=1": {
+   "model": "frostcity:block/relic_bell"
+  },
+  "done=false,facing=east,kind=bell,n=1": {
+   "model": "frostcity:block/relic_bell",
+   "y": 90
+  },
+  "done=false,facing=south,kind=bell,n=1": {
+   "model": "frostcity:block/relic_bell",
+   "y": 180
+  },
+  "done=false,facing=west,kind=bell,n=1": {
+   "model": "frostcity:block/relic_bell",
+   "y": 270
+  },
+  "done=false,facing=north,kind=bell,n=2": {
+   "model": "frostcity:block/relic_bell"
+  },
+  "done=false,facing=east,kind=bell,n=2": {
+   "model": "frostcity:block/relic_bell",
+   "y": 90
+  },
+  "done=false,facing=south,kind=bell,n=2": {
+   "model": "frostcity:block/relic_bell",
+   "y": 180
+  },
+  "done=false,facing=west,kind=bell,n=2": {
+   "model": "frostcity:block/relic_bell",
+   "y": 270
+  },
+  "done=true,facing=north,kind=bell,n=0": {
+   "model": "frostcity:block/relic_bell_done"
+  },
+  "done=true,facing=east,kind=bell,n=0": {
+   "model": "frostcity:block/relic_bell_done",
+   "y": 90
+  },
+  "done=true,facing=south,kind=bell,n=0": {
+   "model": "frostcity:block/relic_bell_done",
+   "y": 180
+  },
+  "done=true,facing=west,kind=bell,n=0": {
+   "model": "frostcity:block/relic_bell_done",
+   "y": 270
+  },
+  "done=true,facing=north,kind=bell,n=1": {
+   "model": "frostcity:block/relic_bell_done"
+  },
+  "done=true,facing=east,kind=bell,n=1": {
+   "model": "frostcity:block/relic_bell_done",
+   "y": 90
+  },
+  "done=true,facing=south,kind=bell,n=1": {
+   "model": "frostcity:block/relic_bell_done",
+   "y": 180
+  },
+  "done=true,facing=west,kind=bell,n=1": {
+   "model": "frostcity:block/relic_bell_done",
+   "y": 270
+  },
+  "done=true,facing=north,kind=bell,n=2": {
+   "model": "frostcity:block/relic_bell_done"
+  },
+  "done=true,facing=east,kind=bell,n=2": {
+   "model": "frostcity:block/relic_bell_done",
+   "y": 90
+  },
+  "done=true,facing=south,kind=bell,n=2": {
+   "model": "frostcity:block/relic_bell_done",
+   "y": 180
+  },
+  "done=true,facing=west,kind=bell,n=2": {
+   "model": "frostcity:block/relic_bell_done",
+   "y": 270
+  },
+  "done=false,facing=north,kind=sample,n=0": {
+   "model": "frostcity:block/relic_sample"
+  },
+  "done=false,facing=east,kind=sample,n=0": {
+   "model": "frostcity:block/relic_sample",
+   "y": 90
+  },
+  "done=false,facing=south,kind=sample,n=0": {
+   "model": "frostcity:block/relic_sample",
+   "y": 180
+  },
+  "done=false,facing=west,kind=sample,n=0": {
+   "model": "frostcity:block/relic_sample",
+   "y": 270
+  },
+  "done=false,facing=north,kind=sample,n=1": {
+   "model": "frostcity:block/relic_sample"
+  },
+  "done=false,facing=east,kind=sample,n=1": {
+   "model": "frostcity:block/relic_sample",
+   "y": 90
+  },
+  "done=false,facing=south,kind=sample,n=1": {
+   "model": "frostcity:block/relic_sample",
+   "y": 180
+  },
+  "done=false,facing=west,kind=sample,n=1": {
+   "model": "frostcity:block/relic_sample",
+   "y": 270
+  },
+  "done=false,facing=north,kind=sample,n=2": {
+   "model": "frostcity:block/relic_sample"
+  },
+  "done=false,facing=east,kind=sample,n=2": {
+   "model": "frostcity:block/relic_sample",
+   "y": 90
+  },
+  "done=false,facing=south,kind=sample,n=2": {
+   "model": "frostcity:block/relic_sample",
+   "y": 180
+  },
+  "done=false,facing=west,kind=sample,n=2": {
+   "model": "frostcity:block/relic_sample",
+   "y": 270
+  },
+  "done=true,facing=north,kind=sample,n=0": {
+   "model": "frostcity:block/relic_sample_done"
+  },
+  "done=true,facing=east,kind=sample,n=0": {
+   "model": "frostcity:block/relic_sample_done",
+   "y": 90
+  },
+  "done=true,facing=south,kind=sample,n=0": {
+   "model": "frostcity:block/relic_sample_done",
+   "y": 180
+  },
+  "done=true,facing=west,kind=sample,n=0": {
+   "model": "frostcity:block/relic_sample_done",
+   "y": 270
+  },
+  "done=true,facing=north,kind=sample,n=1": {
+   "model": "frostcity:block/relic_sample_done"
+  },
+  "done=true,facing=east,kind=sample,n=1": {
+   "model": "frostcity:block/relic_sample_done",
+   "y": 90
+  },
+  "done=true,facing=south,kind=sample,n=1": {
+   "model": "frostcity:block/relic_sample_done",
+   "y": 180
+  },
+  "done=true,facing=west,kind=sample,n=1": {
+   "model": "frostcity:block/relic_sample_done",
+   "y": 270
+  },
+  "done=true,facing=north,kind=sample,n=2": {
+   "model": "frostcity:block/relic_sample_done"
+  },
+  "done=true,facing=east,kind=sample,n=2": {
+   "model": "frostcity:block/relic_sample_done",
+   "y": 90
+  },
+  "done=true,facing=south,kind=sample,n=2": {
+   "model": "frostcity:block/relic_sample_done",
+   "y": 180
+  },
+  "done=true,facing=west,kind=sample,n=2": {
+   "model": "frostcity:block/relic_sample_done",
+   "y": 270
+  }
+ }
+}

@@ -38,10 +38,14 @@ public final class Wastes {
     }
 
     public static final class Site {
-        public int id, x, z;
+        public int id, x, y, z;
         public Kind kind;
         public boolean known, explored, outpost, placed;
         public int route;                // 0 — нет, 1 — тропа, 2 — небесный путь
+        /** Находки задания разведчиков: позиции и виды. */
+        public final List<Long> relics = new ArrayList<>();
+        public boolean relicsTried;
+        public final List<com.frostcity.block.RelicBlock.Kind> relicKind = new ArrayList<>();
 
         public int dist(City c) { return (int) Math.hypot(x - c.center.getX(), z - c.center.getZ()); }
 
@@ -49,6 +53,12 @@ public final class Wastes {
             CompoundTag t = new CompoundTag();
             t.putInt("id", id); t.putInt("x", x); t.putInt("z", z); t.putString("k", kind.name());
             t.putBoolean("kn", known); t.putBoolean("ex", explored); t.putBoolean("op", outpost); t.putBoolean("pl", placed); t.putInt("rt", route);
+            long[] rp = new long[relics.size()];
+            int[] rk = new int[relics.size()];
+            for (int i = 0; i < rp.length; i++) { rp[i] = relics.get(i); rk[i] = relicKind.get(i).ordinal(); }
+            t.putLongArray("rp", rp);
+            t.putInt("y", y);
+            t.putIntArray("rk", rk);
             return t;
         }
 
@@ -56,6 +66,10 @@ public final class Wastes {
             Site s = new Site();
             s.id = t.getInt("id"); s.x = t.getInt("x"); s.z = t.getInt("z"); s.kind = Kind.valueOf(t.getString("k"));
             s.known = t.getBoolean("kn"); s.explored = t.getBoolean("ex"); s.outpost = t.getBoolean("op"); s.placed = t.getBoolean("pl"); s.route = t.getInt("rt");
+            s.y = t.getInt("y");
+            long[] rp = t.getLongArray("rp");
+            int[] rk = t.getIntArray("rk");
+            for (int i = 0; i < rp.length && i < rk.length; i++) { s.relics.add(rp[i]); s.relicKind.add(com.frostcity.block.RelicBlock.Kind.values()[rk[i]]); }
             return s;
         }
     }
@@ -63,10 +77,44 @@ public final class Wastes {
     public static final class Trip {
         public int site, teams;
         public double progress, days;
+        // разведчики
+        public int want, stage, seq;
+        public long deadline;
+        public boolean questDone, failed;
+        public final List<java.util.UUID> scouts = new ArrayList<>();
+        public final java.util.Map<java.util.UUID, Long> invites = new java.util.HashMap<>();
+        public final java.util.Set<java.util.UUID> declined = new java.util.HashSet<>(), arrived = new java.util.HashSet<>();
+        public final java.util.Set<Long> done = new java.util.HashSet<>();
 
-        CompoundTag save() { CompoundTag t = new CompoundTag(); t.putInt("s", site); t.putInt("t", teams); t.putDouble("p", progress); t.putDouble("d", days); return t; }
+        CompoundTag save() {
+            CompoundTag t = new CompoundTag();
+            t.putInt("s", site); t.putInt("t", teams); t.putDouble("p", progress); t.putDouble("d", days);
+            t.putInt("w", want); t.putInt("st", stage); t.putInt("sq", seq); t.putLong("dl", deadline); t.putBoolean("qd", questDone); t.putBoolean("f", failed);
+            ListTag sc = new ListTag();
+            for (var u : scouts) sc.add(net.minecraft.nbt.NbtUtils.createUUID(u));
+            t.put("sc", sc);
+            ListTag de = new ListTag();
+            for (var u : declined) de.add(net.minecraft.nbt.NbtUtils.createUUID(u));
+            t.put("de", de);
+            ListTag ar = new ListTag();
+            for (var u : arrived) ar.add(net.minecraft.nbt.NbtUtils.createUUID(u));
+            t.put("ar", ar);
+            long[] dn = new long[done.size()];
+            int i = 0;
+            for (long x : done) dn[i++] = x;
+            t.putLongArray("dn", dn);
+            return t;
+        }
 
-        static Trip load(CompoundTag t) { Trip x = new Trip(); x.site = t.getInt("s"); x.teams = t.getInt("t"); x.progress = t.getDouble("p"); x.days = t.getDouble("d"); return x; }
+        static Trip load(CompoundTag t) {
+            Trip x = new Trip(); x.site = t.getInt("s"); x.teams = t.getInt("t"); x.progress = t.getDouble("p"); x.days = t.getDouble("d");
+            x.want = t.getInt("w"); x.stage = t.getInt("st"); x.seq = t.getInt("sq"); x.deadline = t.getLong("dl"); x.questDone = t.getBoolean("qd"); x.failed = t.getBoolean("f");
+            for (Tag u : t.getList("sc", Tag.TAG_INT_ARRAY)) x.scouts.add(net.minecraft.nbt.NbtUtils.loadUUID(u));
+            for (Tag u : t.getList("de", Tag.TAG_INT_ARRAY)) x.declined.add(net.minecraft.nbt.NbtUtils.loadUUID(u));
+            for (Tag u : t.getList("ar", Tag.TAG_INT_ARRAY)) x.arrived.add(net.minecraft.nbt.NbtUtils.loadUUID(u));
+            for (long l : t.getLongArray("dn")) x.done.add(l);
+            return x;
+        }
     }
 
     public final List<Site> sites = new ArrayList<>();
@@ -119,7 +167,9 @@ public final class Wastes {
         t.days = days(c, s) * 2;
         trips.add(t);
         c.setDirty();
-        c.broadcast("Экспедиция: " + n + " отрядов ушли к месту «" + s.kind.ru + "» (" + s.dist(c) + " м). Вернутся через " + String.format(java.util.Locale.ROOT, "%.1f", t.days) + " дн.", ChatFormatting.AQUA);
+        boolean scouts = !s.relics.isEmpty() && Scouts.recruit(p.server, c, t);
+        if (scouts) c.broadcast("Экспедиция: " + n + " отрядов ждут у места «" + s.kind.ru + "» (" + s.dist(c) + " м). Город выбирает разведчиков — они пойдут первыми.", ChatFormatting.AQUA);
+        else c.broadcast("Экспедиция: " + n + " отрядов ушли к месту «" + s.kind.ru + "» (" + s.dist(c) + " м). Вернутся через " + String.format(java.util.Locale.ROOT, "%.1f", t.days) + " дн.", ChatFormatting.AQUA);
     }
 
     public void outpost(City c, ServerPlayer p, Site s) {
@@ -155,10 +205,12 @@ public final class Wastes {
     public void tick(ServerLevel l, City c, double dw) {
         for (var it = trips.iterator(); it.hasNext(); ) {
             Trip t = it.next();
-            t.progress += dw * 7 / t.days;
+            t.progress = Math.min(Scouts.hold(c, t) ? 0.97 : 1.5, t.progress + dw * 7 / t.days);
             if (t.progress >= 1) { it.remove(); finish(l, c, t); }
         }
-        for (Site s : sites) if (s.known && !s.placed && !Builder.busy()) { Builder.placeSite(l, c, s); s.placed = true; c.setDirty(); }
+        for (Site s : sites) if (s.known && !s.placed && !Builder.busy()) { Builder.placeSite(l, c, s, false); s.placed = true; c.setDirty(); }
+        // места, поставленные до разведчиков: доставить находки
+        for (Site s : sites) if (s.placed && s.relics.isEmpty() && !s.relicsTried && !Builder.busy()) { s.relicsTried = true; Builder.placeSite(l, c, s, true); }
     }
 
     void finish(ServerLevel l, City c, Trip t) {
@@ -168,6 +220,9 @@ public final class Wastes {
         boolean wasExplored = s.explored;
         s.explored = true;
         StringBuilder msg = new StringBuilder("Экспедиция вернулась из места «" + s.kind.ru + "»: ");
+        if (t.failed) msg.append("разведчики не справились к сроку — отряды обшарили место наспех, добыча вдвое меньше; ");
+        if (t.questDone) msg.append("разведчики всё нашли — добыча полная и с прибавкой; ");
+        mul = t.failed ? 0.5 : t.questDone ? 1.3 : 1;
         // потери: опасность и мороз
         double risk = s.kind.danger * 0.06 + Math.max(0, -c.temperature() - 30) * 0.004 - (c.way(Idea.TEAMS2) == 1 ? 0.05 : 0);
         if (rnd.nextDouble() < risk) {
@@ -195,11 +250,15 @@ public final class Wastes {
             if (opened > 0) msg.append("на карте Пустоши открыто мест: ").append(opened).append("; ");
             if (s.kind.yield != null) msg.append("здесь можно поставить аванпост.");
         } else msg.append("место уже разведано, добыча скромная; ").append(Math.round(add(c, null, Res.MATERIALS, 100))).append(" материалов.");
+        mul = 1;
         c.setDirty();
         c.broadcast(msg.toString(), ChatFormatting.AQUA);
     }
 
+    static double mul = 1;
+
     static double add(City c, StringBuilder m, Res r, double n) {
+        n = Math.round(n * mul);
         c.stock[r.ordinal()] += n;
         if (m != null) m.append(r.ru.toLowerCase()).append(" +").append(Math.round(n)).append("; ");
         return n;
