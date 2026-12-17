@@ -51,6 +51,9 @@ public final class Generator {
         if (!broken && strain >= 100) accident(l, c);
         if (!broken && strain >= 80 && strain - perWeek * dw < 80)
             c.broadcast("Генератор стонет: износ " + Math.round(strain) + "%. Ещё немного перегрузки — и авария.", ChatFormatting.RED);
+        // сирена бури: в бурю и мглу гудит каждые 3 минуты — к огню!
+        if (c.story.stormLevel >= 2 && System.currentTimeMillis() - lastHorn > 180_000)
+            horn(l, c, c.story.stormLevel, c.story.stormLevel >= 3 ? "Сирена: Белая мгла! Все в укрытия, к огню!" : "Сирена бури: держитесь ближе к теплу.");
         // гудок на смену: рассвет (6:00) и закат (18:00)
         long t = l.getDayTime() % 24000;
         if (lastDayTime >= 0) {

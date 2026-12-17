@@ -44,5 +44,7 @@
  "block.frostcity.stoker": "Топочный люк",
  "block.frostcity.steam_whistle": "Паровой гудок",
  "block.frostcity.conveyor": "Угольный транспортёр",
- "subtitles.frostcity.horn": "Гудит генератор"
+ "subtitles.frostcity.horn": "Гудит генератор",
+ "subtitles.frostcity.murmur": "Гул толпы",
+ "subtitles.frostcity.cough": "Кто-то кашляет"
 }

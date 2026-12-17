@@ -44,5 +44,7 @@
  "block.frostcity.stoker": "Firebox hatch",
  "block.frostcity.steam_whistle": "Steam whistle",
  "block.frostcity.conveyor": "Coal conveyor",
- "subtitles.frostcity.horn": "Generator horn"
+ "subtitles.frostcity.horn": "Generator horn",
+ "subtitles.frostcity.murmur": "Crowd murmurs",
+ "subtitles.frostcity.cough": "Someone coughs"
 }

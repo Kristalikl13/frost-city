@@ -39,5 +39,24 @@
     "attenuation_distance": 256
    }
   ]
+ },
+ "murmur": {
+  "category": "ambient",
+  "subtitle": "subtitles.frostcity.murmur",
+  "sounds": [
+   {
+    "name": "frostcity:murmur",
+    "stream": true
+   }
+  ]
+ },
+ "cough": {
+  "category": "neutral",
+  "subtitle": "subtitles.frostcity.cough",
+  "sounds": [
+   {
+    "name": "frostcity:cough"
+   }
+  ]
  }
 }

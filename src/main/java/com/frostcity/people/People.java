@@ -22,6 +22,7 @@ import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 
 import java.util.EnumMap;
+import java.util.UUID;
 import java.util.List;
 import java.util.Map;
 
@@ -59,12 +60,22 @@ public final class People {
         double cityR = cityRadius(c);
         // лишних — убрать: далеко от игроков, буря, ночь
         for (Citizen e : all) {
-            if (e.role() != Citizen.WALKER) continue;
+            if (e.role() == Citizen.MOURNER && e.gather == null) { e.discard(); continue; }
+            if ((e.role() == Citizen.HUDDLE || e.role() == Citizen.MOURNER) && l.getNearestPlayer(e, 90) == null) { e.discard(); continue; }
+            if (e.role() != Citizen.WALKER && e.role() != Citizen.SICK && e.role() != Citizen.WORKER) continue;
             boolean far = l.getNearestPlayer(e, 80) == null;
             if (far || (storm >= 3) || (storm == 2 && R.nextFloat() < 0.05F)) e.discard();
         }
         // протестующие и митингующие
         for (Faction f : Faction.values()) crowd(l, c, all, f);
+        // жизнь улиц: смены, очередь за пайком, костры, карманники, жители с поручениями
+        if (c.season.live() || c.season.state == com.frostcity.city.Season.LOBBY) {
+            shifts(l, c, all, tod);
+            queue(l, c, all, tod);
+            huddles(l, c, all, night || storm >= 1);
+            thieves(l, c, all);
+            Named.tick(l, c, all);
+        }
         // новые прохожие возле игроков в городе
         int base = (int) Math.max(3, Math.min(16, c.pop / 350));
         double k = (night ? 0.4 : 1) * (storm == 0 ? 1 : storm == 1 ? 0.6 : storm == 2 ? 0.25 : 0);
@@ -111,9 +122,252 @@ public final class People {
         Citizen e = com.frostcity.Reg.CITIZEN.get().create(l);
         if (e == null) return;
         e.moveTo(at.getX() + 0.5, at.getY(), at.getZ() + 0.5, R.nextFloat() * 360, 0);
-        e.setup(R.nextInt(SKINS), Citizen.WALKER, -1);
+        double sick = Math.min(0.4, c.trouble[3] / 150);
+        e.setup(R.nextInt(SKINS), R.nextDouble() < sick ? Citizen.SICK : Citizen.WALKER, -1);
+        float a = R.nextFloat();
+        e.setAge(a < 0.14F ? Citizen.CHILD : a < 0.26F ? Citizen.ELDER : Citizen.ADULT);
         e.restrictTo(at, 28);
         l.addFreshEntity(e);
+    }
+
+    // ================================================================== смены (утро — на работу, вечер — домой)
+    static final DType[] WORK = {DType.FOOD, DType.EXTRACTION, DType.INDUSTRIAL, DType.LOGISTICS};
+
+    static void shifts(ServerLevel l, City c, List<Citizen> all, long tod) {
+        boolean morning = tod >= 23300 || tod < 1300, evening = tod >= 11400 && tod < 13200;
+        if (!morning && !evening) return;
+        List<City.Tile> to = new java.util.ArrayList<>();
+        for (City.Tile t : c.tiles.values()) {
+            City.District d = c.districtOf(t);
+            if (t.state != City.TState.BUILT || d == null || t.hub != null) continue;
+            boolean work = java.util.Arrays.asList(WORK).contains(d.type);
+            if (morning ? work : d.type == DType.HOUSING) to.add(t);
+        }
+        if (to.isEmpty()) return;
+        for (ServerPlayer p : l.players()) {
+            if (p.distanceToSqr(c.center.getX(), p.getY(), c.center.getZ()) > Math.pow(cityRadius(c) + 20, 2)) continue;
+            long near = all.stream().filter(e -> e.role() == Citizen.WORKER && e.distanceToSqr(p) < 56 * 56 && !e.isRemoved()).count();
+            for (int i = 0; i < Math.min(3, 10 - near); i++) {
+                BlockPos at = street(l, c, p.position(), 10, 36);
+                if (at == null) continue;
+                City.Tile t = to.get(R.nextInt(to.size()));
+                Vec3 tc = new Vec3(c.center.getX() + Hex.cx(t.q, t.r) + 0.5, at.getY(), c.center.getZ() + Hex.cz(t.q, t.r) + 0.5);
+                if (tc.distanceTo(Vec3.atCenterOf(at)) > 90) continue;
+                BlockPos goal = street(l, c, tc, 4, 16);
+                if (goal == null) continue;
+                Citizen e = com.frostcity.Reg.CITIZEN.get().create(l);
+                if (e == null) return;
+                e.moveTo(at.getX() + 0.5, at.getY(), at.getZ() + 0.5, R.nextFloat() * 360, 0);
+                e.setup(R.nextInt(SKINS), Citizen.WORKER, -1);
+                e.setAge(R.nextFloat() < 0.15F ? Citizen.ELDER : Citizen.ADULT);
+                e.gather = Vec3.atBottomCenterOf(goal);
+                ItemStack tool = new ItemStack(switch (R.nextInt(5)) { case 0 -> Items.IRON_PICKAXE; case 1 -> Items.IRON_SHOVEL; case 2 -> Items.IRON_AXE; case 3 -> Items.BUCKET; default -> Items.LANTERN; });
+                e.setItemSlot(EquipmentSlot.MAINHAND, tool);
+                e.setDropChance(EquipmentSlot.MAINHAND, 0);
+                l.addFreshEntity(e);
+            }
+        }
+    }
+
+    // ================================================================== очередь за пайком у площади
+    static long queueTick;
+
+    static void queue(ServerLevel l, City c, List<Citizen> all, long tod) {
+        boolean meal = (tod >= 4500 && tod < 7000) || (tod >= 10500 && tod < 12500) || c.trouble[1] > 30;
+        double a = 3.6;
+        Vec3 head = new Vec3(c.center.getX() + 0.5 + Math.cos(a) * 20, 0, c.center.getZ() + 0.5 + Math.sin(a) * 20);
+        boolean near = l.getNearestPlayer(head.x, c.center.getY(), head.z, 72, false) != null;
+        List<Citizen> q = new java.util.ArrayList<>(all.stream().filter(e -> e.role() == Citizen.QUEUE && !e.isRemoved()).toList());
+        if (!meal || !near) { for (Citizen e : q) e.discard(); return; }
+        q.sort(java.util.Comparator.comparingInt(e -> e.named));
+        Vec3 dir = new Vec3(Math.cos(a), 0, Math.sin(a));
+        Vec3 side = new Vec3(-dir.z, 0, dir.x);
+        java.util.function.IntFunction<Vec3> slot = i -> {
+            Vec3 p = i < 0 ? head.subtract(dir.scale(1.6)) : head.add(dir.scale(1.0 + i * 0.95)).add(side.scale(Math.sin(i * 0.9) * 0.35));
+            BlockPos b = BlockPos.containing(p.x, 0, p.z);
+            return new Vec3(p.x, l.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, b.getX(), b.getZ()), p.z);
+        };
+        // раздатчик
+        if (q.stream().noneMatch(e -> e.named < 0)) {
+            Citizen g = spawnAt(l, slot.apply(-1), 11, Citizen.QUEUE);
+            if (g != null) {
+                g.named = -1;
+                g.look = head.add(dir.scale(3));
+                g.setItemSlot(EquipmentSlot.MAINHAND, new ItemStack(Items.BREAD));
+                g.setCustomName(Component.literal("Раздача пайков").withStyle(ChatFormatting.GOLD));
+                g.setCustomNameVisible(true);
+            }
+        }
+        List<Citizen> line = q.stream().filter(e -> e.named >= 0).toList();
+        int want = (int) Math.min(14, 5 + c.trouble[1] / 8);
+        // каждые ~12 с первый получает паёк и уходит, остальные шагают вперёд
+        if (++queueTick % 6 == 0 && !line.isEmpty()) {
+            Citizen first = line.get(0);
+            first.setup(first.skin(), Citizen.WALKER, -1);
+            first.setItemSlot(EquipmentSlot.MAINHAND, new ItemStack(Items.BREAD));
+            first.gather = null;
+            for (int i = 1; i < line.size(); i++) { Citizen e = line.get(i); e.named = i - 1; e.gather = slot.apply(i - 1); }
+            line = line.subList(1, line.size());
+        }
+        for (int i = line.size(); i < Math.min(want, line.size() + 2); i++) {
+            Vec3 s = slot.apply(i);
+            Citizen e = spawnAt(l, s.add(dir.scale(6)), R.nextInt(SKINS), Citizen.QUEUE);
+            if (e == null) break;
+            e.named = i;
+            e.gather = s;
+            e.look = head;
+            float ag = R.nextFloat();
+            e.setAge(ag < 0.2F ? Citizen.CHILD : ag < 0.4F ? Citizen.ELDER : Citizen.ADULT);
+        }
+    }
+
+    static Citizen spawnAt(ServerLevel l, Vec3 at, int skin, int role) {
+        Citizen e = com.frostcity.Reg.CITIZEN.get().create(l);
+        if (e == null) return null;
+        BlockPos b = BlockPos.containing(at.x, 0, at.z);
+        if (!l.hasChunk(b.getX() >> 4, b.getZ() >> 4)) return null;
+        int y = l.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, b.getX(), b.getZ());
+        e.moveTo(at.x, y, at.z, R.nextFloat() * 360, 0);
+        e.setup(skin, role, -1);
+        e.gather = new Vec3(at.x, y, at.z);
+        l.addFreshEntity(e);
+        return e;
+    }
+
+    // ================================================================== греются у огня (ночью и в бурю)
+    static final Map<UUID, Long> SCANNED = new java.util.HashMap<>();
+    static final java.util.Set<Long> FIRES = new java.util.HashSet<>();
+
+    static void huddles(ServerLevel l, City c, List<Citizen> all, boolean cold) {
+        List<Citizen> h = all.stream().filter(e -> e.role() == Citizen.HUDDLE && !e.isRemoved()).toList();
+        if (!cold) { for (Citizen e : h) { e.setup(e.skin(), Citizen.WALKER, -1); e.gather = null; } return; }
+        long now = System.currentTimeMillis();
+        for (ServerPlayer p : l.players()) {
+            if (p.distanceToSqr(c.center.getX(), p.getY(), c.center.getZ()) > Math.pow(cityRadius(c) + 20, 2)) continue;
+            if (now - SCANNED.getOrDefault(p.getUUID(), 0L) < 20_000) continue;
+            SCANNED.put(p.getUUID(), now);
+            BlockPos o = p.blockPosition();
+            for (BlockPos b : BlockPos.betweenClosed(o.offset(-18, -4, -18), o.offset(18, 4, 18))) {
+                var s = l.getBlockState(b);
+                if (s.is(net.minecraft.world.level.block.Blocks.CAMPFIRE) && s.getValue(net.minecraft.world.level.block.CampfireBlock.LIT)) FIRES.add(b.asLong());
+            }
+        }
+        int made = 0;
+        for (long k : FIRES) {
+            BlockPos f = BlockPos.of(k);
+            if (l.getNearestPlayer(f.getX(), f.getY(), f.getZ(), 40, false) == null) continue;
+            Vec3 fc = Vec3.atBottomCenterOf(f);
+            long around = h.stream().filter(e -> e.look != null && e.look.distanceToSqr(fc) < 1).count();
+            if (around >= 3 || made >= 2) continue;
+            int n = 3 + R.nextInt(3);
+            for (int i = 0; i < n; i++) {
+                double a = i * Math.PI * 2 / n + R.nextDouble() * 0.4;
+                double r = 1.7 + R.nextDouble() * 0.5;
+                Citizen e = spawnAt(l, fc.add(Math.cos(a) * r, 0, Math.sin(a) * r), R.nextInt(SKINS), Citizen.HUDDLE);
+                if (e == null) continue;
+                e.look = fc;
+                float ag = R.nextFloat();
+                e.setAge(ag < 0.2F ? Citizen.CHILD : ag < 0.35F ? Citizen.ELDER : Citizen.ADULT);
+            }
+            made++;
+        }
+        if (FIRES.size() > 400) FIRES.clear();
+    }
+
+    // ================================================================== карманники
+    static void thieves(ServerLevel l, City c, List<Citizen> all) {
+        double crime = c.trouble[4];
+        if (crime < 30 || !c.season.live()) return;
+        for (ServerPlayer p : l.players()) {
+            if (p.isCreative() || p.isSpectator()) continue;
+            if (p.distanceToSqr(c.center.getX(), p.getY(), c.center.getZ()) > Math.pow(cityRadius(c), 2)) continue;
+            if (all.stream().anyMatch(e -> e.role() == Citizen.THIEF && p.getUUID().equals(e.victim))) continue;
+            if (R.nextDouble() > crime / 2500) continue;
+            if (p.getInventory().countItem(com.frostcity.Reg.HEATSTAMP.get()) == 0) continue;
+            Vec3 back = p.position().subtract(p.getLookAngle().multiply(1, 0, 1).normalize().scale(10));
+            BlockPos at = street(l, c, back, 0, 6);
+            if (at == null) continue;
+            Citizen e = spawnAt(l, Vec3.atBottomCenterOf(at), R.nextInt(SKINS), Citizen.THIEF);
+            if (e == null) continue;
+            e.victim = p.getUUID();
+            e.until = System.currentTimeMillis() + 45_000;
+            e.gather = null;
+        }
+    }
+
+    public static void steal(Citizen e, ServerPlayer p) {
+        // заметил, если смотрит прямо на вора
+        Vec3 to = e.position().subtract(p.position()).normalize();
+        if (p.getLookAngle().dot(to) > 0.6) { e.until = System.currentTimeMillis() + 3000; return; }
+        int have = p.getInventory().countItem(com.frostcity.Reg.HEATSTAMP.get());
+        int n = Math.min(have, 1 + R.nextInt(3));
+        e.stolen = Math.max(1, n);
+        e.until = System.currentTimeMillis() + 20_000;
+        if (n > 0) {
+            int left = n;
+            for (int i = 0; i < p.getInventory().getContainerSize() && left > 0; i++) {
+                ItemStack s = p.getInventory().getItem(i);
+                if (s.is(com.frostcity.Reg.HEATSTAMP.get())) { int t = Math.min(left, s.getCount()); s.shrink(t); left -= t; }
+            }
+            e.stolen = n;
+        }
+        p.playNotifySound(net.minecraft.sounds.SoundEvents.BUNDLE_REMOVE_ONE, net.minecraft.sounds.SoundSource.PLAYERS, 1F, 1.2F);
+        p.displayClientMessage(Component.literal("Карманник стащил " + n + " теплоталон(а)! Догони и ударь его.").withStyle(ChatFormatting.RED), true);
+        var sp = e.getAttribute(net.minecraft.world.entity.ai.attributes.Attributes.MOVEMENT_SPEED);
+        if (sp != null) sp.setBaseValue(0.3);
+    }
+
+    public static void caught(Citizen e, ServerPlayer p) {
+        City c = City.get(p.server);
+        if (e.stolen > 0) {
+            ServerPlayer v = e.victim == null ? null : p.server.getPlayerList().getPlayer(e.victim);
+            ServerPlayer to = v != null ? v : p;
+            ItemStack back = new ItemStack(com.frostcity.Reg.HEATSTAMP.get(), e.stolen);
+            if (!to.getInventory().add(back)) to.drop(back, false);
+            if (to != p) City.say(to, p.getGameProfile().getName() + " поймал карманника и вернул тебе " + e.stolen + " теплоталон(а).", ChatFormatting.GREEN);
+        }
+        c.merit.merge(p.getUUID(), 15.0, Double::sum);
+        c.trouble[4] = Math.max(0, c.trouble[4] - 0.5);
+        p.displayClientMessage(Component.literal("Карманник пойман и сдан страже." + (e.stolen > 0 ? " Украденное возвращено." : "")).withStyle(ChatFormatting.GREEN), true);
+        ((ServerLevel) e.level()).sendParticles(net.minecraft.core.particles.ParticleTypes.CRIT, e.getX(), e.getY() + 1, e.getZ(), 12, 0.3, 0.4, 0.3, 0.1);
+        e.discard();
+    }
+
+    public static void helpSick(City c, Citizen e, ServerPlayer p) {
+        ItemStack h = p.getMainHandItem();
+        if (h.isEdible() || h.is(Items.HONEY_BOTTLE) || h.is(Items.MILK_BUCKET) || h.is(Items.WHITE_WOOL)) {
+            if (!p.isCreative()) h.shrink(1);
+            c.merit.merge(p.getUUID(), 6.0, Double::sum);
+            c.trouble[3] = Math.max(0, c.trouble[3] - 0.15);
+            p.displayClientMessage(Component.literal("Больной: «Спасибо... дойду до лазарета.»").withStyle(ChatFormatting.GREEN), true);
+            ((ServerLevel) e.level()).sendParticles(net.minecraft.core.particles.ParticleTypes.HEART, e.getX(), e.getY() + 2, e.getZ(), 3, 0.3, 0.2, 0.3, 0);
+            e.discard();
+        } else p.displayClientMessage(Component.literal("Больной кашляет: «Лихорадка... Еды бы или одеяло...»").withStyle(ChatFormatting.GRAY), true);
+    }
+
+    // ================================================================== похороны
+    public static void funeral(ServerLevel l, City c, int dead) {
+        if (l.getNearestPlayer(c.center.getX(), c.center.getY(), c.center.getZ(), 160, false) == null) {
+            c.broadcast("За неделю умерло " + dead + " человек. Их похоронили за стеной, у края льда.", ChatFormatting.GRAY);
+            return;
+        }
+        double a = R.nextDouble() * Math.PI * 2, rr = cityRadius(c);
+        Vec3 start = new Vec3(c.center.getX() + 0.5 + Math.cos(a) * 15, c.center.getY(), c.center.getZ() + 0.5 + Math.sin(a) * 15);
+        BlockPos mid = street(l, c, start.add(Math.cos(a) * rr * 0.45, 0, Math.sin(a) * rr * 0.45), 0, 8);
+        BlockPos end = street(l, c, start.add(Math.cos(a) * (rr - 22), 0, Math.sin(a) * (rr - 22)), 0, 10);
+        for (int i = 0; i < 8; i++) {
+            Vec3 at = start.subtract(Math.cos(a) * i * 1.4, 0, Math.sin(a) * i * 1.4).add(i % 2 == 0 ? 0.7 : -0.7, 0, 0);
+            Citizen e = spawnAt(l, at, R.nextInt(SKINS), Citizen.MOURNER);
+            if (e == null) continue;
+            e.setAge(i == 3 ? Citizen.CHILD : R.nextFloat() < 0.3F ? Citizen.ELDER : Citizen.ADULT);
+            Vec3 off = new Vec3(-Math.cos(a) * i * 1.2, 0, -Math.sin(a) * i * 1.2);
+            e.gather = mid == null ? null : Vec3.atBottomCenterOf(mid).add(off);
+            e.next = end == null ? null : Vec3.atBottomCenterOf(end).add(off);
+            e.setItemSlot(EquipmentSlot.MAINHAND, new ItemStack(i < 2 ? Items.LANTERN : Items.CANDLE));
+            e.setDropChance(EquipmentSlot.MAINHAND, 0);
+        }
+        c.gen.horn(l, c, 1, null);
+        c.broadcast("Похороны: город прощается с " + dead + " умершими за неделю. Процессия идёт от генератора к краю льда.", ChatFormatting.GRAY);
     }
 
     // ================================================================== протесты и митинги

@@ -75,6 +75,7 @@ public final class ClientSetup {
             while (WASTES_KEY.consumeClick()) if (mc.screen == null) ClientState.openWastes();
             while (HUD_KEY.consumeClick()) CityHud.shown = !CityHud.shown;
             while (TABLET_KEY.consumeClick()) if (mc.screen == null) Tablet.open();
+            Crowd.tick(mc);
             while (ADMIN_KEY.consumeClick()) if (mc.screen == null && mc.player.hasPermissions(2)) AdminScreen.open();
             if (++t % 20 == 0) {
                 if (mc.screen instanceof MapScreen || mc.screen instanceof IdeasScreen) com.frostcity.net.Net.CH.sendToServer(new com.frostcity.net.Net.MapReq());

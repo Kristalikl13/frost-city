@@ -303,6 +303,8 @@ def data():
         for n, t in NAMES.items():
             d["block.frostcity." + n] = t[k]
         d["subtitles.frostcity.horn"] = ("Гудит генератор", "Generator horn")[k]
+        d["subtitles.frostcity.murmur"] = ("Гул толпы", "Crowd murmurs")[k]
+        d["subtitles.frostcity.cough"] = ("Кто-то кашляет", "Someone coughs")[k]
         wjson(p, d)
 
 

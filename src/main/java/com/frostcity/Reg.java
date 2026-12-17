@@ -89,6 +89,8 @@ public final class Reg {
     public static final RegistryObject<Block> STEAM_WHISTLE = block("steam_whistle", () -> new com.frostcity.block.GenBlocks.Whistle(machine()));
     public static final RegistryObject<Block> CONVEYOR = block("conveyor", () -> new com.frostcity.block.GenBlocks.Conveyor(metal().noOcclusion()));
     public static final RegistryObject<net.minecraft.sounds.SoundEvent> HORN = sound("horn");
+    public static final RegistryObject<net.minecraft.sounds.SoundEvent> COUGH = sound("cough");
+    public static final RegistryObject<net.minecraft.sounds.SoundEvent> MURMUR = sound("murmur");
     public static final RegistryObject<net.minecraft.sounds.SoundEvent> WIND_LIGHT = sound("wind_light");
     public static final RegistryObject<net.minecraft.sounds.SoundEvent> WIND_STRONG = sound("wind_strong");
     public static final RegistryObject<net.minecraft.sounds.SoundEvent> WIND_BLIZZARD = sound("wind_blizzard");

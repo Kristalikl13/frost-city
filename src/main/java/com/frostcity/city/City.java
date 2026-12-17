@@ -654,6 +654,7 @@ public final class City extends SavedData {
         if (trouble[3] > 50) die += (trouble[3] - 50) / 50 * 0.02;
         double grow = (trouble[0] < 25 && trouble[1] < 20 && homeless < 0.05) ? 0.012 : 0;
         soc.deaths(pop * die * dw);
+        deadWeek += pop * die * dw;
         pop = Math.max(0, pop * (1 + (grow - die) * dw));
     }
 
@@ -681,8 +682,15 @@ public final class City extends SavedData {
 
     private static double clamp(double v) { return Math.max(0, Math.min(100, v)); }
 
+    /** Сколько умерло за текущую неделю (для похорон). */
+    public double deadWeek;
+
     private void weekly() {
         compute();
+        int dead = (int) Math.round(deadWeek);
+        deadWeek = 0;
+        MinecraftServer srv = net.minecraftforge.server.ServerLifecycleHooks.getCurrentServer();
+        if (dead >= 3 && srv != null) com.frostcity.people.People.funeral(srv.overworld(), this, dead);
         StringBuilder s = new StringBuilder("Неделя " + week + ". На улице " + Math.round(temperature()) + "°. Жителей " + Math.round(pop) + ". ");
         for (Res r : Res.values()) s.append(r.ru).append(' ').append(Math.round(stock[r.ordinal()])).append("; ");
         broadcast(s.toString(), ChatFormatting.WHITE);
@@ -727,6 +735,8 @@ public final class City extends SavedData {
         t.put("story", story.save());
         t.put("season", season.save());
         t.put("gen", gen.save());
+        t.put("named", com.frostcity.people.Named.save());
+        t.putDouble("deadW", deadWeek);
         t.put("quarters", quarters.save());
         CompoundTag id = new CompoundTag();
         ideas.forEach((k, v) -> id.putInt(k.name(), v));
@@ -770,6 +780,8 @@ public final class City extends SavedData {
         c.story.load(t.getCompound("story"));
         c.season.load(t.getCompound("season"), c);
         c.gen.load(t.getCompound("gen"));
+        com.frostcity.people.Named.load(t.getCompound("named"));
+        c.deadWeek = t.getDouble("deadW");
         c.quarters.load(t.getCompound("quarters"));
         CompoundTag id = t.getCompound("ideas");
         for (String k : id.getAllKeys()) try { c.ideas.put(Idea.valueOf(k), id.getInt(k)); } catch (Exception ignored) {}
