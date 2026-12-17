@@ -27,6 +27,7 @@ final class Scenes {
             case "pack9" -> pack9();
             case "pack10" -> pack10();
             case "pack11" -> pack11();
+            case "pack12" -> pack12();
             default -> pack1();
         }
     }
@@ -986,6 +987,61 @@ final class Scenes {
     static Vec3 G(double x, double y, double z) { return v(C.getX() + x + 0.5, C.getY() + y, C.getZ() + z + 0.5); }
 
     static BlockPos GB(int x, int y, int z) { return new BlockPos(C.getX() + x, C.getY() + y, C.getZ() + z); }
+
+    /** Пакет 12: большой город в кратере при создании мира, рельеф пустоши, погода. */
+    static void pack12() {
+        mode("spectator");
+        tough();
+        cmd("time set 12600", "weather clear", "gamerule doDaylightCycle false", "city weather 0");
+        until("prep", () -> Boolean.TRUE.equals(onServer(() -> City.get(sp().server).founded && !Builder.busy())), 240);
+        run("no screen", () -> { if (mc().screen != null) mc().setScreen(null); });
+        run("center", () -> { City c = city(); if (c != null) C = c.center; mark("CENTER " + C); });
+        run("main", () -> { slow(); mark("MAIN_START|" + Film.SLOW); });
+        hud(false);
+        cap("Город", "Кратер", "Старый город стоит сразу при создании мира: генератор в центре, два кольца районов, дальше лёд.");
+        tpR(() -> G(150, 95, 150), 135, 30);
+        pause(4);
+        move(() -> G(150, 95, 150), () -> G(-60, 80, 190), () -> G(0, 30, 0), 10);
+        cap("Город", "Генератор", "Корона генератора со светящимся ядром видна из любой точки кратера.");
+        move(() -> G(40, 70, 40), () -> G(28, 52, -30), () -> G(0, 55, 0), 8);
+        cap("Город", "Улицы", "Плотные кварталы: доходные дома, каре со двором, высотки с переходами, теплицы, цеха.");
+        run("street1", () -> pose(G(14, 1, 32), G(40, 10, 20)));
+        pause(6);
+        run("street2", () -> pose(G(-15, 1, -30), G(-40, 12, -20)));
+        pause(6);
+        run("street3", () -> pose(G(45, 1, 0), G(60, 14, 40)));
+        pause(6);
+        cap("Город", "Сумерки", "Вечером окна загораются, улицы — в цепочках фонарей.");
+        cmd("time set 13800");
+        move(() -> G(-90, 40, 90), () -> G(90, 40, 90), () -> G(0, 10, 0), 10);
+        cap("Погода", "Снегопад", "Густой снег: видимость падает, цвета глохнут.");
+        cmd("city weather 3", "weather rain");
+        run("snow pose", () -> pose(G(10, 2, 60), G(0, 30, 0)));
+        pause(7);
+        cap("Погода", "Туман", "Туман: видно на пару кварталов.");
+        cmd("city weather 2", "weather clear");
+        pause(7);
+        cap("Погода", "Пасмурно", "Пасмурный день — серо и холодно, но далеко видно.");
+        cmd("city weather 1", "time set 6000");
+        run("over pose", () -> pose(G(-40, 30, 70), G(0, 20, 0)));
+        pause(6);
+        cmd("city weather 0");
+        cap("Пустошь", "Край кратера", "Террасная стена кратера и съезды вдоль главных проспектов.");
+        tpR(() -> G(200, 112, 140), 230, 20);
+        run("rim pose", () -> pose(G(200, 112, 140), G(0, 40, 0)));
+        pause(7);
+        cap("Пустошь", "Снежная пустыня", "За кратером — застругии, низины, хребты и трещины.");
+        tpR(() -> G(420, 140, 300), 45, 15);
+        run("waste1", () -> pose(G(420, 140, 300), G(700, 90, 500)));
+        pause(9);
+        tpR(() -> G(-380, 150, -260), 225, 15);
+        run("waste2", () -> pose(G(-380, 150, -260), G(-650, 90, -480)));
+        pause(9);
+        tpR(() -> G(300, 160, -400), 135, 20);
+        run("waste3", () -> pose(G(300, 160, -400), G(520, 80, -650)));
+        pause(9);
+        free();
+    }
 
     static void pack10() {
         mode("creative");
