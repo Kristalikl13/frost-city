@@ -19,7 +19,7 @@ import java.util.List;
 public class AdminScreen extends Screen {
     static Net.AdminData data;
     static long dataAt;
-    static int countdownSec = 30, faction;
+    static int countdownSec = 30, faction, event = 1;
     static final int[] CD = {0, 10, 30, 60};
     static final int[] SPEEDS = {1, 2, 5, 20, 100};
     static final int[] WEEKLEN = {1440, 60, 20, 5};
@@ -48,7 +48,7 @@ public class AdminScreen extends Screen {
     @Override
     protected void init() {
         w = Math.min(width - 16, 440);
-        h = Math.min(height - 16, 286);
+        h = Math.min(height - 16, 328);
         x = (width - w) / 2;
         y = (height - h) / 2;
     }
@@ -132,6 +132,14 @@ public class AdminScreen extends Screen {
         chip(g, lx + 6, sy + 24, 92, "Всех к генератору", false, mx, my, -83);
         chip(g, lx + 100, sy + 24, 70, "Пролог всем", false, mx, my, -84);
         chip(g, lx + 172, sy + 24, 92, (d.opsBypass ? "☑" : "☐") + " проход админам", d.opsBypass, mx, my, -85);
+        // события
+        sy += 42;
+        section(g, lx, sy, lw, "СОБЫТИЯ" + (d.event.isEmpty() ? "" : " · идёт: " + d.event));
+        var ek = com.frostcity.city.Happen.Kind.values();
+        chip(g, lx + 6, sy + 11, 110, "◂ " + ek[event].ru + " ▸", false, mx, my, -90);
+        chip(g, lx + 118, sy + 11, 60, "Начать", false, mx, my, -91);
+        chip(g, lx + 180, sy + 11, 60, "Остановить", false, mx, my, -92);
+        Ui.small(g, font, "Событие дня само выпадает раз в игровой день; бунт и праздник — по напряжению и доверию.", lx + 6, sy + 27, Ui.DIM, 0.5F);
         // ---------------------------------------------------------- игроки
         int px = lx + lw + 8, pw = x + w - 10 - px, py = ly;
         Ui.inset(g, px, py, pw, h - 32);
@@ -222,6 +230,9 @@ public class AdminScreen extends Screen {
             case -83 -> send(Net.AD_TPALL, 0);
             case -84 -> send(Net.AD_INTRO, 0);
             case -85 -> send(Net.AD_OPSBYPASS, 0);
+            case -90 -> event = event % (com.frostcity.city.Happen.Kind.values().length - 1) + 1;
+            case -91 -> send(Net.AD_EVENT, event);
+            case -92 -> send(Net.AD_EVENT_STOP, 0);
             default -> {}
         }
     }

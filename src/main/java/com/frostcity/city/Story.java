@@ -226,6 +226,7 @@ public final class Story {
         if (chapter == 5) storm(l, c, 3, MIN_WEEKS[5]);
         if (chapter == 6) ending = ending(c);
         announce(l.getServer(), c);
+        if (chapter == 6) Happen.ending(l, c);
         c.setDirty();
     }
 

@@ -144,6 +144,7 @@ public final class City extends SavedData {
     public final Generator gen = new Generator();
     public final Wilds.State wilds = new Wilds.State();
     public final Life life = new Life();
+    public final Happen happen = new Happen();
     /** Метеостанции в городе (позиции): с ними виден прогноз бурь. */
     public final java.util.Set<Long> stations = new java.util.HashSet<>();
     /** Канатная дорога: пары опор (позиции). */
@@ -746,6 +747,7 @@ public final class City extends SavedData {
         t.putDouble("deadW", deadWeek);
         t.put("wilds", wilds.save());
         t.put("life", life.save());
+        t.put("happen", happen.save());
         t.putLongArray("stations", stations.stream().mapToLong(Long::longValue).toArray());
         long[] rp = new long[ropes.size() * 2];
         for (int i = 0; i < ropes.size(); i++) { rp[2 * i] = ropes.get(i)[0]; rp[2 * i + 1] = ropes.get(i)[1]; }
@@ -797,6 +799,7 @@ public final class City extends SavedData {
         c.deadWeek = t.getDouble("deadW");
         c.wilds.load(t.getCompound("wilds"));
         c.life.load(t.getCompound("life"));
+        c.happen.load(t.getCompound("happen"));
         for (long v : t.getLongArray("stations")) c.stations.add(v);
         long[] rp = t.getLongArray("ropes");
         for (int i = 0; i + 1 < rp.length; i += 2) c.ropes.add(new long[]{rp[i], rp[i + 1]});

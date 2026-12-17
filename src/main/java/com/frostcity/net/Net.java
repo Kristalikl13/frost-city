@@ -53,6 +53,9 @@ public final class Net {
         public int cores, valvesLeft;
         /** Прогноз метеостанции (пусто — станции нет). */
         public String forecast = "";
+        /** Событие дня и северное сияние. */
+        public String event = "";
+        public boolean aurora;
 
         public static Hud of(City c, float feel, float body) {
             Hud h = new Hud();
@@ -62,6 +65,8 @@ public final class Net {
             h.strain = (float) c.gen.strain; h.broken = c.gen.broken; h.boilerOn = c.gen.boilerOn; h.cores = c.gen.cores;
             h.valvesLeft = c.gen.valves.size() - c.gen.fixed.size();
             h.forecast = c.stations.isEmpty() ? "" : com.frostcity.wild.WildBlocks.forecast(c);
+            h.event = c.happen.kind == com.frostcity.city.Happen.Kind.NONE ? "" : c.happen.kind.ru + (c.happen.need > 0 && c.happen.kind != com.frostcity.city.Happen.Kind.CRACK && c.happen.kind != com.frostcity.city.Happen.Kind.FIRE ? " " + c.happen.progress + "/" + c.happen.need : c.happen.kind == com.frostcity.city.Happen.Kind.FIRE || c.happen.kind == com.frostcity.city.Happen.Kind.CRACK ? " · осталось " + c.happen.points.size() : "");
+            h.aurora = c.happen.kind == com.frostcity.city.Happen.Kind.AURORA || c.happen.kind == com.frostcity.city.Happen.Kind.FESTIVAL;
             h.week = c.week;
             h.weekFrac = (float) c.weekFrac;
             h.msLeft = (long) ((1 - c.weekFrac) * c.weekMs / Math.max(0.0001, c.speed));
@@ -110,7 +115,7 @@ public final class Net {
             b.writeVarInt(cityX); b.writeVarInt(cityZ); b.writeVarInt(cityR);
             b.writeVarInt(season); b.writeVarInt(online); b.writeLong(countdown);
             b.writeFloat(strain); b.writeBoolean(broken); b.writeBoolean(boilerOn); b.writeVarInt(cores); b.writeVarInt(valvesLeft);
-            b.writeUtf(forecast);
+            b.writeUtf(forecast); b.writeUtf(event); b.writeBoolean(aurora);
         }
 
         static Hud read(FriendlyByteBuf b) {
@@ -128,7 +133,7 @@ public final class Net {
             h.cityX = b.readVarInt(); h.cityZ = b.readVarInt(); h.cityR = b.readVarInt();
             h.season = b.readVarInt(); h.online = b.readVarInt(); h.countdown = b.readLong();
             h.strain = b.readFloat(); h.broken = b.readBoolean(); h.boilerOn = b.readBoolean(); h.cores = b.readVarInt(); h.valvesLeft = b.readVarInt();
-            h.forecast = b.readUtf();
+            h.forecast = b.readUtf(); h.event = b.readUtf(); h.aurora = b.readBoolean();
             return h;
         }
 
@@ -563,8 +568,13 @@ public final class Net {
 
     public static final class Intro {
         public final List<Shot> shots = new ArrayList<>();
+        /** Свои слайды (концовка сезона); пусто — пролог. */
+        public final List<String[]> slides = new ArrayList<>();
+        public String endTitle = "", endText = "";
 
         void write(FriendlyByteBuf b) {
+            b.writeVarInt(slides.size()); for (String[] s : slides) { b.writeUtf(s[0]); b.writeUtf(s[1], 2000); }
+            b.writeUtf(endTitle); b.writeUtf(endText, 4000);
             b.writeVarInt(shots.size());
             for (Shot s : shots) {
                 for (double v : new double[]{s.ax, s.ay, s.az, s.bx, s.by, s.bz, s.lx, s.ly, s.lz}) b.writeDouble(v);
@@ -574,6 +584,8 @@ public final class Net {
 
         static Intro read(FriendlyByteBuf b) {
             Intro in = new Intro();
+            int ns = b.readVarInt(); for (int i = 0; i < ns; i++) in.slides.add(new String[]{b.readUtf(), b.readUtf(2000)});
+            in.endTitle = b.readUtf(); in.endText = b.readUtf(4000);
             int n = b.readVarInt();
             for (int i = 0; i < n; i++) {
                 Shot s = new Shot();
@@ -590,6 +602,8 @@ public final class Net {
             c.get().setPacketHandled(true);
         }
     }
+
+    public static Shot shotOf(double[] a, double[] b, double[] l, int icon, String title, String text) { return shot(a, b, l, icon, title, text); }
 
     static Shot shot(double[] a, double[] b, double[] l, int icon, String title, String text) {
         Shot s = new Shot();
@@ -798,7 +812,7 @@ public final class Net {
     // ------------------------------------------------------------------ админ-панель сезона
     public static final int AD_OPEN = 0, AD_START = 1, AD_CANCEL = 2, AD_PAUSE = 3, AD_RESUME = 4, AD_END = 5, AD_LOBBY = 6,
             AD_SPEED = 7, AD_NEXTWEEK = 8, AD_CHAPTER = 9, AD_STORM = 10, AD_TEMP = 11, AD_PROTEST = 12, AD_RALLY = 13,
-            AD_GATHER = 14, AD_TPALL = 15, AD_INTRO = 16, AD_OPSBYPASS = 17, AD_REFRESH = 18, AD_WEEKLEN = 19;
+            AD_GATHER = 14, AD_TPALL = 15, AD_INTRO = 16, AD_OPSBYPASS = 17, AD_REFRESH = 18, AD_WEEKLEN = 19, AD_EVENT = 20, AD_EVENT_STOP = 21;
 
     public record AdminAct(int act, int arg) {
         void write(FriendlyByteBuf b) { b.writeVarInt(act); b.writeVarInt(arg); }
@@ -823,7 +837,7 @@ public final class Net {
         public int state, week, chapter, storm, temp, pop;
         public long countdown, startedAt, weekMs;
         public double speed;
-        public String chapterName = "", steward = "";
+        public String chapterName = "", steward = "", event = "";
         public List<String> players = new ArrayList<>();
 
         public static AdminData of(com.frostcity.city.City c, net.minecraft.server.MinecraftServer s) {
@@ -836,6 +850,7 @@ public final class Net {
             String[] ch = com.frostcity.city.Story.CHAPTERS[Math.min(c.story.chapter, com.frostcity.city.Story.CHAPTERS.length - 1)];
             d.chapterName = ch[0] + ": " + ch[1];
             d.steward = c.stewardName == null ? "" : c.stewardName;
+            d.event = c.happen.kind == com.frostcity.city.Happen.Kind.NONE ? "" : c.happen.kind.ru;
             for (ServerPlayer pl : s.getPlayerList().getPlayers()) {
                 var f = c.soc.member.get(pl.getUUID());
                 String role = c.steward != null && c.steward.equals(pl.getUUID()) ? "распорядитель" : pl.hasPermissions(2) ? "админ" : "";
@@ -848,7 +863,7 @@ public final class Net {
             b.writeBoolean(open); b.writeBoolean(gather); b.writeBoolean(opsBypass); b.writeBoolean(founded);
             b.writeVarInt(state); b.writeVarInt(week); b.writeVarInt(chapter); b.writeVarInt(storm); b.writeVarInt(temp); b.writeVarInt(pop);
             b.writeLong(countdown); b.writeLong(startedAt); b.writeLong(weekMs); b.writeDouble(speed);
-            b.writeUtf(chapterName); b.writeUtf(steward);
+            b.writeUtf(chapterName); b.writeUtf(steward); b.writeUtf(event);
             b.writeVarInt(players.size()); for (String s : players) b.writeUtf(s);
         }
 
@@ -857,7 +872,7 @@ public final class Net {
             d.open = b.readBoolean(); d.gather = b.readBoolean(); d.opsBypass = b.readBoolean(); d.founded = b.readBoolean();
             d.state = b.readVarInt(); d.week = b.readVarInt(); d.chapter = b.readVarInt(); d.storm = b.readVarInt(); d.temp = b.readVarInt(); d.pop = b.readVarInt();
             d.countdown = b.readLong(); d.startedAt = b.readLong(); d.weekMs = b.readLong(); d.speed = b.readDouble();
-            d.chapterName = b.readUtf(); d.steward = b.readUtf();
+            d.chapterName = b.readUtf(); d.steward = b.readUtf(); d.event = b.readUtf();
             int n = b.readVarInt(); for (int i = 0; i < n; i++) d.players.add(b.readUtf());
             return d;
         }

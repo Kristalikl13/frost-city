@@ -48,7 +48,7 @@ public final class Events {
             com.frostcity.weather.Weather.tick(l, c);
             if (c.season.live()) Scouts.tick(e.getServer(), c);
             if (ticks % 40 == 0) com.frostcity.people.People.tick(l, c);
-            if (ticks % 40 == 20 && c.founded && c.season.live()) Wilds.tick(l, c);
+            if (ticks % 40 == 20 && c.founded && c.season.live()) { Wilds.tick(l, c); c.happen.tick(l, c); }
             if (ticks % 1200 == 0) { for (ServerPlayer pl : e.getServer().getPlayerList().getPlayers()) c.stat(pl.getUUID(), City.ST_MIN, 1); c.life.check(e.getServer(), c); }
             for (ServerPlayer p : e.getServer().getPlayerList().getPlayers()) {
                 float feel = Body.update(p, c);
@@ -109,6 +109,14 @@ public final class Events {
 
     @SubscribeEvent
     public static void commands(RegisterCommandsEvent e) { CityCmd.register(e.getDispatcher()); }
+
+    /** Снежок в огонь — тушим пожар. */
+    @SubscribeEvent
+    public static void impact(net.minecraftforge.event.entity.ProjectileImpactEvent e) {
+        if (!(e.getProjectile() instanceof net.minecraft.world.entity.projectile.Snowball sb) || !(sb.level() instanceof ServerLevel l)) return;
+        City c = City.get(l.getServer());
+        c.happen.snowball(l, c, e.getRayTraceResult().getLocation(), sb.getOwner() instanceof ServerPlayer p ? p : null);
+    }
 
     /** Звери и мародёры Пустоши: счёт охотника. */
     @SubscribeEvent

@@ -172,7 +172,7 @@ public final class Wilds {
             return;
         }
         if (now > st.lostUntil) { st.lostAt = null; c.broadcast("Пропавшего разведчика так и не нашли. Мороз его забрал.", ChatFormatting.GRAY); c.setDirty(); return; }
-        var all = l.getEntitiesOfClass(Citizen.class, new AABB(st.lostAt).inflate(400, 256, 400), e -> e.role() == Citizen.LOST);
+        var all = l.getEntitiesOfClass(Citizen.class, new AABB(st.lostAt).inflate(400, 256, 400), e -> e.role() == Citizen.LOST && !e.getTags().contains("frostcity_event"));
         if (all.isEmpty()) {
             if (l.getNearestPlayer(st.lostAt.getX(), 80, st.lostAt.getZ(), 64, false) == null || !l.hasChunk(st.lostAt.getX() >> 4, st.lostAt.getZ() >> 4)) return;
             int y = l.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, st.lostAt.getX(), st.lostAt.getZ());

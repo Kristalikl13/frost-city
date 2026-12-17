@@ -47,6 +47,8 @@ public final class Admin {
             }
             case Net.AD_INTRO -> { for (ServerPlayer pl : s.getPlayerList().getPlayers()) Net.intro(pl); }
             case Net.AD_OPSBYPASS -> Quarters.OPS_BYPASS = !Quarters.OPS_BYPASS;
+            case Net.AD_EVENT -> { var k = Happen.Kind.values(); if (arg > 0 && arg < k.length) c.happen.start(l, c, k[arg]); }
+            case Net.AD_EVENT_STOP -> c.happen.end(l, c, false);
             default -> {}
         }
     }

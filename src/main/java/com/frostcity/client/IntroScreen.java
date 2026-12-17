@@ -32,6 +32,8 @@ public class IntroScreen extends Screen {
 
     public IntroScreen(Net.Intro data) { super(Component.literal("Пролог")); this.data = data; }
 
+    String[][] slides() { return data.slides.isEmpty() ? SLIDES : data.slides.toArray(new String[0][]); }
+
     @Override
     public boolean isPauseScreen() { return false; }
 
@@ -44,7 +46,7 @@ public class IntroScreen extends Screen {
             addRenderableWidget(new Ui.FButton(width - 96, height - 24, 88, 16, "Пропустить", b -> finish()));
             if (phase == 0) addRenderableWidget(new Ui.FButton(width - 190, height - 24, 88, 16, "Дальше ▶", b -> nextSlide()));
         } else {
-            addRenderableWidget(new Ui.FButton(width / 2 - 60, height - 40, 120, 20, "В город", b -> onClose()).icon(Ui.I_GEN));
+            addRenderableWidget(new Ui.FButton(width / 2 - 60, height - 40, 120, 20, data.endTitle.isEmpty() ? "В город" : "Закрыть", b -> onClose()).icon(Ui.I_GEN));
         }
     }
 
@@ -52,7 +54,7 @@ public class IntroScreen extends Screen {
 
     void nextSlide() {
         t0 = System.currentTimeMillis();
-        if (++slide >= SLIDES.length) startTour();
+        if (++slide >= slides().length) startTour();
     }
 
     void startTour() {
@@ -139,7 +141,7 @@ public class IntroScreen extends Screen {
         Ui.frost(g, width, height, 0.45F);
         float fade = Math.min(1, a / 0.8F);
         g.fillGradient(0, height / 2, width, height, 0x00000000, ((int) (fade * 200) << 24));
-        String[] s = SLIDES[slide];
+        String[] s = slides()[slide];
         Ui.title(g, font, s[0].toUpperCase(), width / 2, height - 108, 1.6F);
         String full = s[1];
         int n = Math.min(full.length(), (int) (a * 38));
@@ -147,7 +149,7 @@ public class IntroScreen extends Screen {
         var lines = font.split(Component.literal(shown), Math.min(360, width - 60));
         int y = height - 82;
         for (var l : lines) { g.drawString(font, l, (width - font.width(l)) / 2, y, Ui.CREAM, true); y += 11; }
-        for (int i = 0; i < SLIDES.length; i++) g.fill(width / 2 - 20 + i * 14, height - 14, width / 2 - 12 + i * 14, height - 12, i == slide ? 0xFFF2C46B : 0x60FFFFFF);
+        for (int i = 0; i < slides().length; i++) g.fill(width / 2 - 20 + i * 14, height - 14, width / 2 - 12 + i * 14, height - 12, i == slide ? 0xFFF2C46B : 0x60FFFFFF);
     }
 
     void renderTour(GuiGraphics g) {
@@ -181,6 +183,18 @@ public class IntroScreen extends Screen {
         Ui.backdrop(g, width, height);
         int pw = Math.min(380, width - 30), ph = Math.min(230, height - 20), px = (width - pw) / 2, py = (height - ph) / 2 - 8;
         Ui.panel(g, px, py, pw, ph);
+        if (!data.endTitle.isEmpty()) {     // концовка сезона: итог вместо подсказок
+            Ui.title(g, font, data.endTitle.toUpperCase(), width / 2, py + 10, 1.2F);
+            int yy = py + 30;
+            for (String para : data.endText.split("\n")) {
+                for (var l : font.split(Component.literal(para), (int) ((pw - 28) / 0.72F))) {
+                    g.pose().pushPose(); g.pose().translate(px + 14, yy, 0); g.pose().scale(0.72F, 0.72F, 1); g.drawString(font, l, 0, 0, Ui.CREAM, true); g.pose().popPose();
+                    yy += 8;
+                }
+                yy += 4;
+            }
+            return;
+        }
         Ui.title(g, font, "ЧТО ДЕЛАТЬ СЕЙЧАС", width / 2, py + 10, 1.2F);
         Net.Hud h = ClientState.hud;
         int y = py + 28, x = px + 14;

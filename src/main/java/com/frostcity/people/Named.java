@@ -107,6 +107,7 @@ public final class Named {
         int[] a = prog(c, p.getUUID());
         int n = ALL.size(), have = a[1 + e.named], done = a[1 + n + e.named];
         if (done > 0) { p.displayClientMessage(Component.literal(d.name() + ": «Ты уже помог мне на этой неделе. Спасибо!»").withStyle(ChatFormatting.GOLD), true); return; }
+        if (e.named == 3 && c.happen.medicine(c, p, p.getMainHandItem())) return;
         Item it = item(d);
         ItemStack hand = p.getMainHandItem();
         if (it != null && hand.is(it)) {

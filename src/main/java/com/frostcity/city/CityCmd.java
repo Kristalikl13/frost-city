@@ -150,6 +150,17 @@ public final class CityCmd {
                 .then(Commands.literal("tg").requires(s -> s.hasPermission(2))
                         .then(Commands.literal("reload").executes(c -> { Telegram.load(); c.getSource().sendSuccess(() -> Component.literal("Телеграм: " + (Telegram.on() ? "включён" : "выключен")), false); return 1; }))
                         .then(Commands.literal("test").executes(c -> { Telegram.send("Проверка связи из Города Стужи."); c.getSource().sendSuccess(() -> Component.literal(Telegram.on() ? "Отправлено" : "Телеграм выключен: config/frostcity-telegram.properties"), false); return 1; })))
+                .then(Commands.literal("happen")
+                        .then(Commands.literal("clash").then(Commands.argument("i", IntegerArgumentType.integer(0, 1)).executes(c -> { City city = City.get(c.getSource().getServer()); city.happen.clash(city, c.getSource().getPlayerOrException(), IntegerArgumentType.getInteger(c, "i")); return 1; })))
+                        .then(Commands.literal("riot").then(Commands.argument("i", IntegerArgumentType.integer(0, 1)).executes(c -> { City city = City.get(c.getSource().getServer()); city.happen.riotAnswer(city, c.getSource().getPlayerOrException(), IntegerArgumentType.getInteger(c, "i")); return 1; })))
+                        .then(Commands.literal("start").requires(s -> s.hasPermission(2)).then(Commands.argument("kind", StringArgumentType.word()).executes(c -> {
+                            City city = City.get(c.getSource().getServer());
+                            try { city.happen.start(c.getSource().getLevel(), city, Happen.Kind.valueOf(StringArgumentType.getString(c, "kind").toUpperCase(Locale.ROOT))); } catch (IllegalArgumentException ex) { c.getSource().sendFailure(Component.literal("Нет такого события")); }
+                            return 1;
+                        })))
+                        .then(Commands.literal("stop").requires(s -> s.hasPermission(2)).executes(c -> { City city = City.get(c.getSource().getServer()); city.happen.end(c.getSource().getLevel(), city, false); return 1; })))
+                .then(Commands.literal("chronicle").executes(c -> { var p = c.getSource().getPlayerOrException(); var b = Happen.chronicle(City.get(p.server)); if (!p.getInventory().add(b)) p.drop(b, false); return 1; }))
+                .then(Commands.literal("ending").requires(s -> s.hasPermission(2)).executes(c -> { City city = City.get(c.getSource().getServer()); if (city.story.ending.isEmpty()) city.story.ending = "Город выстоял."; Happen.ending(c.getSource().getLevel(), city); return 1; }))
                 .then(Commands.literal("guide").executes(c -> { Guide.give(c.getSource().getPlayerOrException()); return 1; }))
                 .then(Commands.literal("scout")
                         .then(Commands.literal("accept").executes(c -> { Scouts.accept(City.get(c.getSource().getServer()), c.getSource().getPlayerOrException()); return 1; }))

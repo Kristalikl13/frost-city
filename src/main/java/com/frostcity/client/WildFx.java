@@ -51,6 +51,43 @@ public final class WildFx {
             buf.endBatch(RenderType.leash());
         }
         glow(mc, ps, buf, cam, e.getPartialTick());
+        aurora(mc, ps, buf);
+    }
+
+    /** Северное сияние: три колышущихся занавеса, зелёный низ, фиолетовый верх. */
+    static void aurora(Minecraft mc, PoseStack ps, MultiBufferSource.BufferSource buf) {
+        var h = ClientState.hud;
+        if (h == null || !h.aurora || h.storm >= 2) return;
+        long tod = mc.level.getDayTime() % 24000;
+        float night = tod > 13000 && tod < 23000 ? Math.min(1, Math.min(tod - 13000, 23000 - tod) / 800F) : 0;
+        if (night <= 0) return;
+        float t = (System.currentTimeMillis() % 1_000_000L) / 1000F;
+        VertexConsumer vc = buf.getBuffer(RenderType.lightning());
+        Matrix4f m = ps.last().pose();
+        for (int c = 0; c < 3; c++) {
+            double R = 150 + c * 25, base = 70 + c * 8, top = base + 38 + c * 6;
+            double a0 = -0.6 + c * 0.5, a1 = a0 + 1.6;
+            int n = 48;
+            for (int i = 0; i < n; i++) {
+                double u0 = i / (double) n, u1 = (i + 1) / (double) n;
+                double[] xs = new double[2], zs = new double[2];
+                float[] al = new float[2];
+                for (int k = 0; k < 2; k++) {
+                    double u = k == 0 ? u0 : u1;
+                    double a = a0 + (a1 - a0) * u + Math.sin(u * 9 + t * 0.4 + c) * 0.05;
+                    double r = R + Math.sin(u * 13 - t * 0.7 + c * 2) * 12;
+                    xs[k] = Math.sin(a) * r;
+                    zs[k] = -Math.cos(a) * r;
+                    al[k] = (float) (0.55 * night * Math.sin(Math.PI * u) * (0.6 + 0.4 * Math.sin(u * 20 + t * 1.3 + c)));
+                }
+                float g0 = 0.95F, r0 = 0.25F, b0 = 0.55F;
+                vc.vertex(m, (float) xs[0], (float) base, (float) zs[0]).color(r0, g0, b0, al[0]).endVertex();
+                vc.vertex(m, (float) xs[1], (float) base, (float) zs[1]).color(r0, g0, b0, al[1]).endVertex();
+                vc.vertex(m, (float) xs[1], (float) top, (float) zs[1]).color(0.55F, 0.25F, 0.95F, 0F).endVertex();
+                vc.vertex(m, (float) xs[0], (float) top, (float) zs[0]).color(0.55F, 0.25F, 0.95F, 0F).endVertex();
+            }
+        }
+        buf.endBatch(RenderType.lightning());
     }
 
     static Vec3 top(BlockPos p) { return new Vec3(p.getX() + 0.5, p.getY() + 0.9, p.getZ() + 0.5); }
