@@ -1448,5 +1448,6 @@ def write(p, name):
 
 
 if __name__ == "__main__":
-    for n, fn in ALL.items():
+    import city2
+    for n, fn in {**ALL, **city2.TEMPLATES}.items():   # новые кварталы (city2) заменяют старые с тем же именем
         print(n, write(fn(), n))

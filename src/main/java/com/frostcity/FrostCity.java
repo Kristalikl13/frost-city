@@ -29,6 +29,8 @@ public final class FrostCity {
             e.put(Reg.MACHINE.get(), net.minecraft.world.entity.animal.IronGolem.createAttributes().build());
         });
         com.frostcity.world.WorldGen.BIOME_SOURCES.register(bus);
+        com.frostcity.world.CityGen.FEATURES.register(bus);
+        com.frostcity.world.CityGen.DENSITY.register(bus);
         com.frostcity.net.Net.init();
     }
 }

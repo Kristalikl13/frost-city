@@ -63,12 +63,13 @@ public final class FrozenBiomeSource extends BiomeSource {
         ResourceLocation id = k.location();
         if (!id.getNamespace().equals("minecraft")) return Biomes.SNOWY_PLAINS;
         String n = id.getPath();
+        if (n.endsWith("ocean") || n.equals("frozen_river")) return Biomes.SNOWY_PLAINS;
         if (n.startsWith("frozen") || n.startsWith("snowy") || n.equals("ice_spikes") || n.equals("grove") || n.equals("jagged_peaks")
                 || n.equals("deep_frozen_ocean")) return k;
         if (n.equals("dripstone_caves") || n.equals("lush_caves") || n.equals("deep_dark")) return k;
-        if (n.startsWith("deep_") && n.endsWith("ocean")) return Biomes.DEEP_FROZEN_OCEAN;
-        if (n.endsWith("ocean")) return Biomes.FROZEN_OCEAN;
-        if (n.equals("river")) return Biomes.FROZEN_RIVER;
+        // в пустоши нет морей: рельеф свой (world/FrostHeight), вода не нужна
+        if (n.endsWith("ocean")) return Biomes.SNOWY_PLAINS;
+        if (n.equals("river") || n.equals("frozen_river")) return Biomes.SNOWY_PLAINS;
         if (n.equals("beach") || n.equals("stony_shore")) return Biomes.SNOWY_BEACH;
         if (n.contains("taiga") || n.contains("forest") || n.equals("windswept_forest") || n.equals("mangrove_swamp")) return Biomes.SNOWY_TAIGA;
         if (n.equals("stony_peaks")) return Biomes.FROZEN_PEAKS;

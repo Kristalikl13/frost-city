@@ -27,11 +27,11 @@ public final class Events {
         // мир «Город Стужи»: город основывается сам у точки появления
         var l = e.getServer().overworld();
         if (!c.founded && l.getChunkSource().getGenerator().getBiomeSource() instanceof com.frostcity.world.FrozenBiomeSource) {
-            var sp = l.getSharedSpawnPos();
-            int y = l.getHeight(net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, sp.getX(), sp.getZ()) - 1;
-            c.found(l, new net.minecraft.core.BlockPos(sp.getX(), y, sp.getZ()), 5);
-            l.setDefaultSpawnPos(new net.minecraft.core.BlockPos(sp.getX() + 5, y + 1, sp.getZ() + 18), 0);
-            FrostCity.LOG.info("Город Стужи основан у точки появления {}", sp);
+            // старый город уже стоит в кратере (world/CityGen) — центр мира
+            int y = com.frostcity.world.FrostHeight.CITY_Y;
+            c.found(l, new net.minecraft.core.BlockPos(CityPlan.X, y, CityPlan.Z), CityPlan.RADIUS, true);
+            l.setDefaultSpawnPos(new net.minecraft.core.BlockPos(CityPlan.X + 5, y + 1, CityPlan.Z + 22), 0);
+            FrostCity.LOG.info("Город Стужи основан в кратере");
         }
     }
 

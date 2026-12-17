@@ -49,7 +49,7 @@ public final class Builder {
         return Hex.at(x - c.center.getX(), z - c.center.getZ()) == t.key();
     }
 
-    static void set(ServerLevel l, int x, int y, int z, BlockState s) {
+    static void set(net.minecraft.world.level.LevelAccessor l, int x, int y, int z, BlockState s) {
         BlockPos p = new BlockPos(x, y, z);
         if (l.getBlockState(p) != s) l.setBlock(p, s, FLAGS);
     }
@@ -59,7 +59,38 @@ public final class Builder {
         reset();
         List<City.Tile> order = new ArrayList<>(c.tiles.values());
         order.sort(Comparator.comparingInt(t -> Hex.dist(t.q, t.r)));
+        if (c.prebuilt) {
+            // мир «Город Стужи»: клетки уже поставлены генерацией мира — только знаки залежей, таблички и руда
+            for (City.Tile t : order) {
+                t.prepared = true;
+                if (t.state == City.TState.BUILT) {
+                    City.District dd = c.districtOf(t);
+                    if (dd != null) registerOres(l, c, t, dd.type);
+                }
+            }
+            QUEUE.add((lv, b) -> {
+                for (City.Tile t : order) {
+                    if (t.state == City.TState.ICE) depositMark(lv, c, t);
+                    if (t.state == City.TState.BUILT) Signs.update(lv, c, t);
+                }
+                return true;
+            });
+            return;
+        }
         for (City.Tile t : order) queuePrepare(c, t);
+    }
+
+    /** Руда в постройке (шахта): запомнить позиции для «отрастания». */
+    static void registerOres(ServerLevel l, City c, City.Tile t, DType type) {
+        if (t.hub != null || type != DType.EXTRACTION) return;
+        Tiles.Template tp = Tiles.get(l.getServer(), Tiles.nameFor(t, type));
+        Mirror[] m = mirrors(t);
+        for (int i = 0; i < tp.size(); i++) {
+            BlockState s = tp.st[i];
+            if (!(s.is(Blocks.COAL_ORE) || s.is(Blocks.IRON_ORE) || s.is(Blocks.DEEPSLATE_COAL_ORE))) continue;
+            int x = wx(c, t, m[0] == Mirror.FRONT_BACK ? -tp.x[i] : tp.x[i]), z = wz(c, t, m[1] == Mirror.LEFT_RIGHT ? -tp.z[i] : tp.z[i]);
+            if (mine(c, t, x, z)) c.eco.ores.add(new BlockPos(x, c.center.getY() + tp.y[i], z).asLong());
+        }
     }
 
     /** После перезапуска: доделать подготовку клеток, если сервер выключили посреди основания. */
@@ -111,7 +142,7 @@ public final class Builder {
     }
 
     /** Ледяной панцирь клетки: торосы у краёв, вековой лёд внизу, снег сверху. */
-    static int crust(ServerLevel l, int x, int y0, int z, int dx, int dz, Random rnd) {
+    public static int crust(net.minecraft.world.level.LevelAccessor l, int x, int y0, int z, int dx, int dz, Random rnd) {
         double e = Hex.edge(dx, dz);
         double h = 2.2 + 1.6 * (Math.sin(x * 0.23 + z * 0.07) * Math.cos(z * 0.19 - x * 0.05) + 1)
                 + (e < 2.5 ? (2.5 - e) * 0.6 : 0) + (rnd.nextFloat() < 0.04 ? 2 + rnd.nextInt(3) : 0);

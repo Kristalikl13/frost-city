@@ -1,0 +1,56 @@
+{
+ "type": "minecraft:cache_2d",
+ "argument": {
+  "type": "frostcity:frost_height",
+  "large": {
+   "type": "minecraft:mul",
+   "argument1": 1.8,
+   "argument2": {
+    "type": "minecraft:noise",
+    "noise": "frostcity:frost_large",
+    "xz_scale": 1.0,
+    "y_scale": 0.0
+   }
+  },
+  "warp": {
+   "type": "minecraft:mul",
+   "argument1": 1.8,
+   "argument2": {
+    "type": "minecraft:noise",
+    "noise": "frostcity:frost_warp",
+    "xz_scale": 1.0,
+    "y_scale": 0.0
+   }
+  },
+  "ridge": {
+   "type": "minecraft:mul",
+   "argument1": 1.8,
+   "argument2": {
+    "type": "minecraft:noise",
+    "noise": "frostcity:frost_ridge",
+    "xz_scale": 1.0,
+    "y_scale": 0.0
+   }
+  },
+  "crevasse": {
+   "type": "minecraft:mul",
+   "argument1": 1.8,
+   "argument2": {
+    "type": "minecraft:noise",
+    "noise": "frostcity:frost_crevasse",
+    "xz_scale": 1.0,
+    "y_scale": 0.0
+   }
+  },
+  "mask": {
+   "type": "minecraft:mul",
+   "argument1": 1.8,
+   "argument2": {
+    "type": "minecraft:noise",
+    "noise": "frostcity:frost_mask",
+    "xz_scale": 1.0,
+    "y_scale": 0.0
+   }
+  }
+ }
+}

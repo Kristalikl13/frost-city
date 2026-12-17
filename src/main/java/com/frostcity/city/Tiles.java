@@ -30,7 +30,7 @@ public final class Tiles {
 
     private static final Map<String, Template> CACHE = new HashMap<>();
 
-    public static Template get(MinecraftServer s, String name) {
+    public static synchronized Template get(MinecraftServer s, String name) {
         return CACHE.computeIfAbsent(name, n -> load(s, n));
     }
 
@@ -72,19 +72,24 @@ public final class Tiles {
         }
     }
 
-    public static String nameFor(City.Tile t, DType type) {
+    public static String nameFor(City.Tile t, DType type) { return nameFor(type, t.variant, t.dep); }
+
+    public static String nameFor(DType type, int variant, Dep dep) {
         return switch (type) {
             case GENERATOR -> "generator";
-            case HOUSING -> "housing_" + (t.variant % 3);
-            case FOOD -> "food_" + (t.variant % 2);
-            case EXTRACTION -> switch (t.dep) {
+            case HOUSING -> "housing_" + (variant % HOUSING_N);
+            case FOOD -> "food_" + (variant % 2);
+            case EXTRACTION -> switch (dep) {
                 case OIL -> "oil_field";
                 case MATERIALS -> "materials_yard";
                 case PREFABS, CORES -> "salvage_site";
                 default -> "coal_mine";
             };
-            case INDUSTRIAL -> "factory";
+            case INDUSTRIAL -> "factory_" + (variant % 2);
             case LOGISTICS -> "logistics";
         };
     }
+
+    /** Видов жилых кварталов (housing_0 … housing_N-1). */
+    public static final int HOUSING_N = 6;
 }

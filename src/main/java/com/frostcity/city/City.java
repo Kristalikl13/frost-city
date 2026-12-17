@@ -107,6 +107,8 @@ public final class City extends SavedData {
     }
 
     public boolean founded;
+    /** Город поставлен генерацией мира (мир «Город Стужи»): старый город уже стоит, клетки готовы. */
+    public boolean prebuilt;
     public BlockPos center = BlockPos.ZERO;
     public int radius = 4;
     public final Map<Long, Tile> tiles = new LinkedHashMap<>();
@@ -164,7 +166,11 @@ public final class City extends SavedData {
     public double temperature() { return tempBase + tempStorm; }
 
     // ================================================================== основание
-    public void found(ServerLevel l, BlockPos at, int radius) {
+    public void found(ServerLevel l, BlockPos at, int radius) { found(l, at, radius, false); }
+
+    /** prebuilt — мир «Город Стужи»: план старого города из {@link CityPlan}, постройки уже стоят. */
+    public void found(ServerLevel l, BlockPos at, int radius, boolean prebuilt) {
+        this.prebuilt = prebuilt;
         tiles.clear();
         districts.clear();
         nextDistrict = 1;
@@ -215,6 +221,15 @@ public final class City extends SavedData {
                 t.depLeft = t.dep.amount;
             }
         }
+        if (prebuilt) {
+            foundOld(rnd);
+            wastes.generate(this, rnd);
+            lastMs = System.currentTimeMillis();
+            Builder.foundWorld(l, this);
+            story.announce(l.getServer(), this);
+            setDirty();
+            return;
+        }
         // центр — генератор, первое кольцо — стартовый город
         Tile c = tiles.get(Hex.key(0, 0));
         c.state = TState.BUILT;
@@ -236,6 +251,39 @@ public final class City extends SavedData {
         Builder.foundWorld(l, this);
         story.announce(l.getServer(), this);
         setDirty();
+    }
+
+    /** Старый город по плану: генератор, два застроенных кольца; залежи — только снаружи. */
+    void foundOld(Random rnd) {
+        int housing = 0;
+        java.util.List<Tile> order = new java.util.ArrayList<>(tiles.values());
+        order.sort(java.util.Comparator.comparingInt((Tile t) -> Hex.dist(t.q, t.r)).thenComparingInt(t -> t.q * 31 + t.r));
+        for (Tile t : order) {
+            if (!CityPlan.inOld(t.q, t.r)) continue;
+            DType type = CityPlan.type(t.q, t.r);
+            t.variant = CityPlan.variant(t.q, t.r);
+            t.dep = type == DType.EXTRACTION ? Dep.COAL : Dep.NONE;
+            t.depLeft = t.dep.amount;
+            if (type == null) { t.state = TState.CLEAR; continue; }
+            t.state = TState.BUILT;
+            if (type == DType.HOUSING) housing++;
+            if (type == DType.GENERATOR) { newDistrict(t, type); continue; }
+            District near = adjacentDistrict(t, type);
+            if (near != null) { near.tiles.add(t.key()); t.district = near.id; }
+            else newDistrict(t, type);
+        }
+        // гарантированные залежи в третьем кольце
+        Dep[] must = {Dep.COAL, Dep.MATERIALS, Dep.PREFABS, Dep.COAL, Dep.OIL};
+        int k = 0;
+        for (Tile t : order) {
+            if (k >= must.length) break;
+            if (Hex.dist(t.q, t.r) == 3 && (t.q + 2 * t.r) % 3 == 0) { t.dep = must[k++]; t.depLeft = t.dep.amount; }
+        }
+        // население под жильё старого города (как в обычном начале: жилья чуть меньше, чем людей)
+        pop = (int) (housing * DType.SHELTER * 1.06);
+        double m = pop / 8000.0;
+        for (Res r : Res.values()) stock[r.ordinal()] *= m;
+        genPower = 3;
     }
 
     District newDistrict(Tile t, DType type) {
@@ -715,6 +763,7 @@ public final class City extends SavedData {
     @Override
     public CompoundTag save(CompoundTag t) {
         t.putBoolean("founded", founded);
+        t.putBoolean("prebuilt", prebuilt);
         t.putLong("center", center.asLong());
         t.putInt("radius", radius);
         ListTag tl = new ListTag();
@@ -770,6 +819,7 @@ public final class City extends SavedData {
     public static City load(CompoundTag t) {
         City c = new City();
         c.founded = t.getBoolean("founded");
+        c.prebuilt = t.getBoolean("prebuilt");
         c.center = BlockPos.of(t.getLong("center"));
         c.radius = t.getInt("radius");
         for (Tag x : t.getList("tiles", Tag.TAG_COMPOUND)) { Tile tl = Tile.load((CompoundTag) x); c.tiles.put(tl.key(), tl); }
