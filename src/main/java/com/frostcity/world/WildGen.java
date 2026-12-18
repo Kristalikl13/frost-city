@@ -27,6 +27,9 @@ public final class WildGen extends Feature<NoneFeatureConfiguration> {
 
     public WildGen(Codec<NoneFeatureConfiguration> c) { super(c); }
 
+    /** Последние поставленные находки (для съёмки и отладки): x, y, z, номер вида. */
+    public static final java.util.concurrent.ConcurrentLinkedDeque<int[]> PLACED = new java.util.concurrent.ConcurrentLinkedDeque<>();
+
     @Override
     public boolean place(FeaturePlaceContext<NoneFeatureConfiguration> ctx) {
         if (!CityGen.frozen(ctx.chunkGenerator())) return false;
@@ -64,6 +67,8 @@ public final class WildGen extends Feature<NoneFeatureConfiguration> {
             if (s.is(net.minecraft.world.level.block.Blocks.SNOW) && !was.isAir()) continue;   // сугроб только на пустое место
             l.setBlock(p, s, 2);
         }
+        PLACED.addFirst(new int[]{cx, y0, cz, i});
+        while (PLACED.size() > 64) PLACED.pollLast();
         return true;
     }
 }

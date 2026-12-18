@@ -32,6 +32,7 @@ final class Scenes {
             case "pack14" -> pack14();
             case "pack15" -> pack15();
             case "pack16" -> pack16();
+            case "pack17" -> pack17();
             default -> pack1();
         }
     }
@@ -991,6 +992,48 @@ final class Scenes {
     static Vec3 G(double x, double y, double z) { return v(C.getX() + x + 0.5, C.getY() + y, C.getZ() + z + 0.5); }
 
     static BlockPos GB(int x, int y, int z) { return new BlockPos(C.getX() + x, C.getY() + y, C.getZ() + z); }
+
+    /** Пакет 17: находки пустоши вблизи — летим над землёй вдоль съезда, потом смотрим на три разные находки. */
+    static void pack17() {
+        mode("spectator");
+        tough();
+        cmd("time set 6500", "weather clear", "gamerule doDaylightCycle false", "city weather 1");
+        until("prep", () -> Boolean.TRUE.equals(onServer(() -> City.get(sp().server).founded && !Builder.busy())), 240);
+        run("no screen", () -> { if (mc().screen != null) mc().setScreen(null); });
+        run("center", () -> { City c = city(); if (c != null) C = c.center; mark("CENTER " + C); });
+        run("main", () -> { slow(); mark("MAIN_START|" + Film.SLOW); });
+        cap("Пустошь", "Съезд из кратера", "Мощёная колея с фонарями ведёт наверх, в пустошь.");
+        for (int k = 0; k < 6; k++) {
+            final int kk = k;
+            run("road" + k, () -> {
+                double r = 190 + kk * 45, a = Math.atan2(17, 30);
+                int x = C.getX() + (int) (Math.cos(a) * r), z = C.getZ() + (int) (Math.sin(a) * r);
+                int gy = srvGround(x, z);
+                pose(v(x - Math.cos(a) * 14, gy + 7, z - Math.sin(a) * 14 + 6), v(x + Math.cos(a) * 30, gy + 2, z + Math.sin(a) * 30));
+            });
+            pause(4);
+        }
+        cap("Пустошь", "Находки", "Руины, упавшие трубы, мёртвые деревья, повозки, мачты, гондолы.");
+        for (int k = 0; k < 5; k++) {
+            final int kk = k;
+            run("find" + k, () -> {
+                var list = new java.util.ArrayList<>(com.frostcity.world.WildGen.PLACED);
+                java.util.Set<Integer> seen = new java.util.HashSet<>();
+                int n = 0;
+                for (int[] f : list) {
+                    if (!seen.add(f[3])) continue;
+                    if (n++ == kk) {
+                        mark("FIND " + f[3] + " " + f[0] + " " + f[1] + " " + f[2]);
+                        pose(v(f[0] + 11, f[1] + 7, f[2] + 11), v(f[0], f[1] + 1, f[2]));
+                        return;
+                    }
+                }
+                mark("FIND none " + kk + " of " + list.size());
+            });
+            pause(6);
+        }
+        free();
+    }
 
     /** Пакет 16: панорама главного меню — сумерки над кварталами у генератора, и ещё одна ночью в снегопад. */
     static void pack16() {
