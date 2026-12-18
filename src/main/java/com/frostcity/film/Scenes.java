@@ -33,6 +33,7 @@ final class Scenes {
             case "pack15" -> pack15();
             case "pack16" -> pack16();
             case "pack17" -> pack17();
+            case "pack18" -> pack18();
             default -> pack1();
         }
     }
@@ -992,6 +993,37 @@ final class Scenes {
     static Vec3 G(double x, double y, double z) { return v(C.getX() + x + 0.5, C.getY() + y, C.getZ() + z + 0.5); }
 
     static BlockPos GB(int x, int y, int z) { return new BlockPos(C.getX() + x, C.getY() + y, C.getZ() + z); }
+
+    /** Пакет 18: тон картинки — пасмурный день, ясный день, сумерки, ночь; улица, кратер, пустошь. */
+    static void pack18() {
+        mode("spectator");
+        tough();
+        cmd("time set 6000", "weather clear", "gamerule doDaylightCycle false", "city weather 1");
+        until("prep", () -> Boolean.TRUE.equals(onServer(() -> City.get(sp().server).founded && !Builder.busy())), 240);
+        run("no screen", () -> { if (mc().screen != null) mc().setScreen(null); });
+        run("center", () -> { City c = city(); if (c != null) C = c.center; mark("CENTER " + C); });
+        run("main", () -> { slow(); mark("MAIN_START|" + Film.SLOW); });
+        hud(false);
+        run("hide", () -> mc().options.hideGui = true);
+        String[][] looks = {{"6000", "1", "Пасмурный день"}, {"6000", "0", "Ясный день"}, {"12900", "0", "Сумерки"}, {"18000", "3", "Ночь, снегопад"}};
+        for (String[] lk : looks) {
+            cmd("time set " + lk[0], "city weather " + lk[1], lk[1].equals("3") ? "weather rain" : "weather clear");
+            cap("Тон", lk[2], "");
+            run("street", () -> pose(G(14, 2, 32), G(40, 10, 20)));
+            pause(5);
+            run("over", () -> pose(G(60, 45, 90), G(0, 20, 0)));
+            pause(5);
+            run("ramp", () -> {
+                double a = Math.atan2(17, 30), r = 250;
+                int x = C.getX() + (int) (Math.cos(a) * r), z = C.getZ() + (int) (Math.sin(a) * r);
+                int gy = srvGround(x, z);
+                pose(v(x, gy + 6, z), v(x + Math.cos(a) * 60, gy + 4, z + Math.sin(a) * 60));
+            });
+            pause(5);
+        }
+        run("show", () -> mc().options.hideGui = false);
+        free();
+    }
 
     /** Пакет 17: находки пустоши вблизи — летим над землёй вдоль съезда, потом смотрим на три разные находки. */
     static void pack17() {
