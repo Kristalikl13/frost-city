@@ -30,6 +30,7 @@ final class Scenes {
             case "pack12" -> pack12();
             case "pack13" -> pack13();
             case "pack14" -> pack14();
+            case "pack15" -> pack15();
             default -> pack1();
         }
     }
@@ -989,6 +990,56 @@ final class Scenes {
     static Vec3 G(double x, double y, double z) { return v(C.getX() + x + 0.5, C.getY() + y, C.getZ() + z + 0.5); }
 
     static BlockPos GB(int x, int y, int z) { return new BlockPos(C.getX() + x, C.getY() + y, C.getZ() + z); }
+
+    /** Пакет 15: новый интерфейс (HUD, карта, совет, генератор, планшет, панель админа, карта пустоши), находки пустоши. */
+    static void pack15() {
+        mode("survival");
+        tough();
+        cmd("time set 13200", "weather clear", "gamerule doDaylightCycle false", "city weather 0");
+        until("prep", () -> Boolean.TRUE.equals(onServer(() -> City.get(sp().server).founded && !Builder.busy())), 240);
+        run("no screen", () -> { if (mc().screen != null) mc().setScreen(null); });
+        run("center", () -> { City c = city(); if (c != null) C = c.center; mark("CENTER " + C); });
+        run("main", () -> { slow(); mark("MAIN_START|" + Film.SLOW); });
+        tpR(() -> G(4, 1, 19), 180, 5);
+        cap("Интерфейс", "Панель города", "Тёмное стекло и сталь, тонкие линии, янтарные акценты.");
+        pause(5);
+        cap("Интерфейс", "Карта города", "");
+        run("map", com.frostcity.client.ClientState::openMap);
+        pause(6);
+        closeScreen();
+        cap("Интерфейс", "Совет", "");
+        run("council", com.frostcity.client.ClientState::openCouncil);
+        pause(6);
+        closeScreen();
+        cap("Интерфейс", "Идеи", "");
+        run("ideas", () -> mc().setScreen(new com.frostcity.client.IdeasScreen()));
+        pause(5);
+        closeScreen();
+        cap("Интерфейс", "Генератор", "");
+        run("gen", com.frostcity.client.GeneratorScreen::open);
+        pause(6);
+        closeScreen();
+        cap("Интерфейс", "Планшет", "");
+        run("tablet", com.frostcity.client.Tablet::open);
+        pause(5);
+        tabletTab(2);
+        pause(4);
+        closeScreen();
+        cap("Интерфейс", "Пустошь", "");
+        run("wastes", com.frostcity.client.ClientState::openWastes);
+        pause(6);
+        closeScreen();
+        cap("Интерфейс", "Панель администратора", "");
+        run("admin", com.frostcity.client.AdminScreen::open);
+        pause(6);
+        closeScreen();
+        mode("spectator");
+        cap("Пустошь", "Находки", "Руины, упавшие трубы, мёртвые деревья, повозки, мачты, гондолы.");
+        tpR(() -> G(260, 40, 150), 60, 25);
+        move(() -> G(260, 40, 150), () -> G(420, 45, 245), () -> G(560, 20, 330), 25);
+        move(() -> G(420, 45, 245), () -> G(400, 45, 420), () -> G(380, 20, 560), 25);
+        free();
+    }
 
     /** Пакет 14: пролог-кино (ближние кадры), пустошь низко над землёй, буря в пустоши. */
     static void pack14() {
