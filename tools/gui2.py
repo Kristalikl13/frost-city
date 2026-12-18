@@ -175,6 +175,43 @@ def gauge():
     return to_pil(s)
 
 
+def tablet(W=1024, H=640):
+    """Планшет: матовая тёмная сталь, скруглённые углы, тонкий кант, экран (64,58,896,524) с лёгким бирюзовым отливом."""
+    s, c = surf(W, H)
+    rr(c, 8, 12, W - 16, H - 16, 44); c.set_source_rgba(0, 0, 0, 0.5); c.fill()
+    rr(c, 4, 4, W - 8, H - 12, 42)
+    g = cairo.LinearGradient(0, 0, 0, H)
+    g.add_color_stop_rgb(0, 0.17, 0.19, 0.215)
+    g.add_color_stop_rgb(1, 0.085, 0.095, 0.11)
+    c.set_source(g); c.fill_preserve()
+    c.set_source_rgba(*STEEL, 0.7); c.set_line_width(3); c.stroke()
+    rr(c, 16, 16, W - 32, H - 36, 32); c.set_source_rgba(1, 1, 1, 0.05); c.set_line_width(2); c.stroke()
+    # экран
+    sx, sy, sw, sh = 64, 58, 896, 524
+    rr(c, sx - 6, sy - 6, sw + 12, sh + 12, 10); c.set_source_rgba(0, 0, 0, 0.85); c.fill()
+    rr(c, sx, sy, sw, sh, 6)
+    g = cairo.LinearGradient(0, sy, 0, sy + sh)
+    g.add_color_stop_rgb(0, 0.045, 0.085, 0.10)
+    g.add_color_stop_rgb(1, 0.025, 0.045, 0.06)
+    c.set_source(g); c.fill()
+    # блик по стеклу
+    c.move_to(sx + 40, sy); c.line_to(sx + 260, sy); c.line_to(sx + 120, sy + sh); c.line_to(sx - 100 + 40, sy + sh); c.close_path()
+    c.save(); rr(c, sx, sy, sw, sh, 6); c.clip()
+    c.move_to(sx + 60, sy); c.line_to(sx + 230, sy); c.line_to(sx + 90, sy + sh); c.line_to(sx - 80, sy + sh); c.close_path()
+    c.set_source_rgba(1, 1, 1, 0.025); c.fill(); c.restore()
+    # индикатор и камера
+    c.arc(W - 30, H / 2 - 30, 5, 0, 7); c.set_source_rgba(*AMBER, 0.95); c.fill()
+    c.arc(W - 30, H / 2 - 30, 9, 0, 7); c.set_source_rgba(*AMBER, 0.18); c.fill()
+    c.arc(W / 2, 30, 4, 0, 7); c.set_source_rgba(0.02, 0.025, 0.03, 1); c.fill()
+    c.set_source_rgba(*AMBER, 0.55); c.rectangle(W / 2 - 60, H - 30, 120, 2); c.fill()
+    c.select_font_face("DejaVu Sans", cairo.FONT_SLANT_NORMAL, cairo.FONT_WEIGHT_BOLD); c.set_font_size(13)
+    t = "П Р Е Д Е Л"
+    ext = c.text_extents(t)
+    c.move_to(W / 2 - ext[4] / 2, H - 38); c.set_source_rgba(*STEEL, 0.75); c.show_text(t)
+    img = grain(to_pil(s), 2.2, 6)
+    return rime(img, 14, 8, 0.3)
+
+
 def duotone(im):
     """Единая палитра значков: кремовый по яркости, тёплые места — янтарь, холодные — лёд."""
     a = np.asarray(im.convert("RGBA")).astype(float)
@@ -240,7 +277,7 @@ def mock(P, I, B, F):
 
 if __name__ == "__main__":
     P, I, B, F = panel(), inset(), button(), frost()
-    for n, im in (("panel", P), ("inset", I), ("button", B), ("frost", F), ("gauge", gauge()), ("icons", duotone(__import__("gui").icons()))):
+    for n, im in (("panel", P), ("inset", I), ("button", B), ("frost", F), ("gauge", gauge()), ("tablet", tablet()), ("icons", duotone(__import__("gui").icons()))):
         im.save(os.path.join(OUT, n + ".png"))
     mock(P, I, B, F).save("/tmp/ui2_mock.png")
     print("ui2 ok")
