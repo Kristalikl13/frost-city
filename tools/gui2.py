@@ -237,6 +237,37 @@ def duotone(im):
     return Image.fromarray(np.clip(out, 0, 255).astype(np.uint8), "RGBA")
 
 
+def gen_gauge():
+    """Манометр генератора 0…100 по дуге 270° (от 135°): тёмный циферблат, зелёная — янтарная — красная зоны, цифры."""
+    s, c = surf(128, 128)
+    cx = cy = 64
+    c.arc(cx, cy, 61, 0, 7); c.set_source_rgba(0.05, 0.06, 0.075, 0.97); c.fill()
+    c.arc(cx, cy, 60, 0, 7); c.set_source_rgba(*STEEL, 0.85); c.set_line_width(2.6); c.stroke()
+    c.arc(cx, cy, 55, 0, 7); c.set_source_rgba(0, 0, 0, 0.6); c.set_line_width(2); c.stroke()
+
+    def ang(v):
+        return math.radians(135 + 270 * v / 100)
+    for v0, v1, col in ((0, 50, (0.45, 0.70, 0.55)), (50, 80, AMBER), (80, 100, (0.88, 0.33, 0.24))):
+        c.arc(cx, cy, 48, ang(v0), ang(v1)); c.set_source_rgba(*col, 0.9); c.set_line_width(4.5); c.stroke()
+    for v in range(0, 101, 5):
+        a = ang(v)
+        big = v % 25 == 0
+        r0 = 39 if big else 42
+        c.move_to(cx + math.cos(a) * r0, cy + math.sin(a) * r0); c.line_to(cx + math.cos(a) * 45, cy + math.sin(a) * 45)
+        c.set_source_rgba(0.93, 0.89, 0.81, 0.95 if big else 0.5); c.set_line_width(2 if big else 1.1); c.stroke()
+    c.select_font_face("DejaVu Sans", cairo.FONT_SLANT_NORMAL, cairo.FONT_WEIGHT_BOLD); c.set_font_size(10)
+    for v in (0, 25, 50, 75, 100):
+        a = ang(v)
+        t = str(v)
+        e = c.text_extents(t)
+        c.move_to(cx + math.cos(a) * 30 - e[4] / 2, cy + math.sin(a) * 30 + e[3] / 2)
+        c.set_source_rgba(0.93, 0.89, 0.81, 0.9); c.show_text(t)
+    g = cairo.RadialGradient(cx, cy - 22, 4, cx, cy, 58)
+    g.add_color_stop_rgba(0, 1, 1, 1, 0.07); g.add_color_stop_rgba(1, 1, 1, 1, 0)
+    c.arc(cx, cy, 55, 0, 7); c.set_source(g); c.fill()
+    return to_pil(s)
+
+
 def nine(img, tw, th, v0, vh, b, w, h, s=0.5):
     """Та же растяжка, что Ui.nine (для макета)."""
     e = max(1, round(b * s))
@@ -277,7 +308,7 @@ def mock(P, I, B, F):
 
 if __name__ == "__main__":
     P, I, B, F = panel(), inset(), button(), frost()
-    for n, im in (("panel", P), ("inset", I), ("button", B), ("frost", F), ("gauge", gauge()), ("tablet", tablet()), ("icons", duotone(__import__("gui").icons()))):
+    for n, im in (("panel", P), ("inset", I), ("button", B), ("frost", F), ("gauge", gauge()), ("tablet", tablet()), ("gen_gauge", gen_gauge()), ("icons", duotone(__import__("gui").icons()))):
         im.save(os.path.join(OUT, n + ".png"))
     mock(P, I, B, F).save("/tmp/ui2_mock.png")
     print("ui2 ok")

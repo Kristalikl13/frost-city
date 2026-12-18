@@ -167,7 +167,7 @@ public class TabletScreen extends Screen {
                     String lab = n.actions().get(k).split("\\|")[0];
                     int bw = (int) (f.width(lab) * 0.68F) + 12, by = yy + 10 + lines.size() * 7 + 1;
                     boolean hov = mx >= bx && mx < bx + bw && my >= by && my < by + 11;
-                    g.fill(bx, by, bx + bw, by + 11, hov ? 0xFFB8893A : 0xFF6B4A1E);
+                    g.fill(bx, by, bx + bw, by + 11, hov ? 0xFFC8903E : 0xFF4E5A66);
                     g.fill(bx, by, bx + bw, by + 1, 0x60FFFFFF);
                     Ui.small(g, f, lab, bx + 6, by + 2.5F, 0xFFFFF4DC, 0.68F);
                     hot.add(new int[]{bx, by, bw, 11, Tablet.NOTES.indexOf(n), k});
@@ -261,7 +261,7 @@ public class TabletScreen extends Screen {
         yy += 12;
         for (String gl : d.goals) {
             boolean ok = gl.startsWith("✔");
-            g.fill(cx, yy + 1, cx + 5, yy + 6, ok ? 0xFF6FCF6A : 0xFF6B4A1E);
+            g.fill(cx, yy + 1, cx + 5, yy + 6, ok ? 0xFF6FCF6A : 0xFF4E5A66);
             yy = wrap(g, f, gl.length() > 2 ? gl.substring(2) : gl, cx + 9, yy, cw - 12, ok ? 0xFF9FE08F : 0xFFE6F2F0) + 2;
         }
         if (!d.dilemma.isEmpty()) { yy += 4; yy = wrap(g, f, "⚑ Решение распорядителя: " + d.dilemma + " — в Совете (K)", cx, yy, cw, 0xFFFFD060) + 2; }

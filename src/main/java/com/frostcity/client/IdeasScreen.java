@@ -99,7 +99,7 @@ public class IdeasScreen extends Screen {
                 int st = m.ideas[i.ordinal()];
                 boolean open = i.need == null || m.ideas[i.need.ordinal()] >= 0;
                 boolean now = m.research == i.ordinal();
-                if (i.need != null && i.need == prev) g.fill(x + cw / 2 - 8, y - 4, x + cw / 2 - 6, y, 0xFFB8893A);   // связь со старшей идеей
+                if (i.need != null && i.need == prev) g.fill(x + cw / 2 - 8, y - 4, x + cw / 2 - 6, y, 0xFFC8903E);   // связь со старшей идеей
                 Ui.inset(g, x, y, cw - 14, 44);
                 if (st >= 0) g.fill(x + 2, y + 2, x + 4, y + 42, 0xFF6FCF6A);
                 else if (now) g.fill(x + 2, y + 2, x + 4, y + 42, 0xFFE0A040);

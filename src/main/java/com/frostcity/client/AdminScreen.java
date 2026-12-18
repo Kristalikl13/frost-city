@@ -48,11 +48,16 @@ public class AdminScreen extends Screen {
 
     @Override
     protected void init() {
-        w = Math.min(width - 16, 440);
-        h = Math.min(height - 16, 340);
-        x = (width - w) / 2;
-        y = (height - h) / 2;
+        // на низком экране панель целиком уменьшается, а не обрезается снизу
+        k = Math.min(1F, (height - 12) / 340F);
+        int vw = (int) (width / k), vh = (int) (height / k);
+        w = Math.min(vw - 16, 440);
+        h = 340;
+        x = (vw - w) / 2;
+        y = (vh - h) / 2;
     }
+
+    float k = 1;
 
     int t;
 
@@ -60,8 +65,14 @@ public class AdminScreen extends Screen {
     public void tick() { if (++t % 20 == 0) Net.CH.sendToServer(new Net.AdminAct(Net.AD_REFRESH, 0)); }
 
     @Override
-    public void render(GuiGraphics g, int mx, int my, float pt) {
+    public void render(GuiGraphics g, int mx0, int my0, float pt) {
         Ui.backdrop(g, width, height);
+        g.pose().pushPose();
+        g.pose().scale(k, k, 1);
+        try { draw(g, (int) (mx0 / k), (int) (my0 / k)); } finally { g.pose().popPose(); }
+    }
+
+    void draw(GuiGraphics g, int mx, int my) {
         Ui.panel(g, x, y, w, h);
         hot.clear();
         Ui.title(g, font, "АДМИН-ПАНЕЛЬ СЕЗОНА", x + w / 2, y + 8, 1F);
@@ -148,7 +159,7 @@ public class AdminScreen extends Screen {
         int px = lx + lw + 8, pw = x + w - 10 - px, py = ly;
         Ui.inset(g, px, py, pw, h - 32);
         Ui.small(g, font, "ИГРОКИ ОНЛАЙН", px + 6, py + 5, Ui.GOLD, 0.65F);
-        g.enableScissor(px + 2, py + 14, px + pw - 2, py + h - 34);
+        sc(g, px + 2, py + 14, px + pw - 2, py + h - 34);
         int yy = py + 16 - (int) scroll;
         for (String s : d.players) {
             String[] a = s.split("\\|", -1);
@@ -161,8 +172,10 @@ public class AdminScreen extends Screen {
         g.disableScissor();
         Ui.small(g, font, "✔ — видел пролог этого сезона", px + 6, py + h - 42, Ui.DIM, 0.5F);
         Ui.small(g, font, "F6 — открыть панель · Esc — закрыть", x + 12, y + h - 10, Ui.DIM, 0.55F);
-        super.render(g, mx, my, pt);
     }
+
+    /** Ножницы в координатах панели (с учётом уменьшения). */
+    void sc(GuiGraphics g, int x0, int y0, int x1, int y1) { g.enableScissor((int) (x0 * k), (int) (y0 * k), (int) Math.ceil(x1 * k), (int) Math.ceil(y1 * k)); }
 
     void section(GuiGraphics g, int sx, int sy, int sw, String s) {
         Ui.inset(g, sx, sy, sw, 38);
@@ -172,8 +185,8 @@ public class AdminScreen extends Screen {
     void big(GuiGraphics g, int bx, int by, int bw, int bh, String s, int col, int mx, int my, int act, int arg) {
         boolean hov = mx >= bx && mx < bx + bw && my >= by && my < by + bh;
         float pulse = act == Net.AD_START ? (float) (0.5 + 0.5 * Math.sin(System.currentTimeMillis() / 300.0)) : 0;
-        g.fill(bx - 1, by - 1, bx + bw + 1, by + bh + 1, 0xFF6B4A1E);
-        g.fillGradient(bx, by, bx + bw, by + bh, hov ? (col | 0x00303030) : col, 0xFF1A120A);
+        g.fill(bx - 1, by - 1, bx + bw + 1, by + bh + 1, 0xFF4E5A66);
+        g.fillGradient(bx, by, bx + bw, by + bh, hov ? (col | 0x00303030) : col, 0xFF0C1016);
         if (pulse > 0) g.fill(bx, by, bx + bw, by + 2, ((int) (pulse * 200) << 24) | 0xFFC060);
         g.fill(bx, by, bx + bw, by + 1, 0x60FFFFFF);
         g.pose().pushPose();
@@ -186,7 +199,7 @@ public class AdminScreen extends Screen {
 
     void chip(GuiGraphics g, int bx, int by, int bw, String s, boolean on, int mx, int my, int id) {
         boolean hov = mx >= bx && mx < bx + bw && my >= by && my < by + 11;
-        g.fill(bx, by, bx + bw, by + 11, on ? 0xFF8A6420 : hov ? 0xFF4A4038 : 0xFF2C2620);
+        g.fill(bx, by, bx + bw, by + 11, on ? 0xFF8C5A1E : hov ? 0xFF2E3742 : 0xFF1E242C);
         g.fill(bx, by, bx + bw, by + 1, on ? 0x80FFE0A0 : 0x40FFFFFF);
         String t = s;
         while (font.width(t) * 0.6F > bw - 4 && t.length() > 2) t = t.substring(0, t.length() - 1);
@@ -197,14 +210,15 @@ public class AdminScreen extends Screen {
     void send(int act, int arg) { Net.CH.sendToServer(new Net.AdminAct(act, arg)); }
 
     @Override
-    public boolean mouseClicked(double mx, double my, int b) {
+    public boolean mouseClicked(double mx0, double my0, int b) {
+        double mx = mx0 / k, my = my0 / k;
         for (int[] c : hot) {
             if (mx < c[0] || mx >= c[0] + c[2] || my < c[1] || my >= c[1] + c[3]) continue;
             click(c[4], c[5]);
             Minecraft.getInstance().getSoundManager().play(net.minecraft.client.resources.sounds.SimpleSoundInstance.forUI(net.minecraft.sounds.SoundEvents.UI_BUTTON_CLICK.value(), 1.2F, 0.4F));
             return true;
         }
-        return super.mouseClicked(mx, my, b);
+        return super.mouseClicked(mx0, my0, b);
     }
 
     /** Нажатие кнопки по её номеру (и для съёмки). */

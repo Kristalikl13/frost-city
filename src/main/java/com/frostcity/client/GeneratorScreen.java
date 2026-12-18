@@ -69,12 +69,12 @@ public class GeneratorScreen extends Screen {
         g.pose().pushPose();
         g.pose().translate(cx, cy, 0);
         g.pose().mulPose(com.mojang.math.Axis.ZP.rotation((float) a));
-        g.fill(-6, -1, (int) (gs * 0.38F), 1, 0xFF7A140C);
-        g.fill(-6, -2, 0, 2, 0xFF2A1A10);
+        g.fill(-6, -1, (int) (gs * 0.38F), 1, 0xFFF5A842);
+        g.fill(-6, -2, 0, 2, 0xFF151A21);
         g.pose().popPose();
-        g.fill((int) cx - 3, (int) cy - 3, (int) cx + 3, (int) cy + 3, 0xFFB8893A);
+        g.fill((int) cx - 3, (int) cy - 3, (int) cx + 3, (int) cy + 3, 0xFFC8903E);
         String sv = Math.round(d.strain) + "%";
-        Ui.small(g, font, sv, cx - font.width(sv) * 0.45F, gy + gs - 26, d.strain >= 80 ? Ui.RED : 0xFF2A1A10, 0.9F);
+        Ui.small(g, font, sv, cx - font.width(sv) * 0.45F, gy + gs - 26, d.strain >= 80 ? Ui.RED : 0xFF151A21, 0.9F);
         Ui.small(g, font, "ИЗНОС", gx + gs / 2F - font.width("ИЗНОС") * 0.3F, gy + gs + 3, Ui.DIM, 0.6F);
         String trend = d.broken ? "авария" : d.power == 4 ? "растёт быстро" : d.power == 3 ? "растёт медленно" : "спадает";
         Ui.small(g, font, trend, gx + gs / 2F - font.width(trend) * 0.3F, gy + gs + 11, d.power == 4 || d.broken ? Ui.RED : Ui.CREAM, 0.6F);
@@ -85,8 +85,8 @@ public class GeneratorScreen extends Screen {
         for (int i = 0; i < 4; i++) {
             int bx = rx + i * (lw + 3), by = ry + 10;
             boolean on = d.power == i + 1, locked = d.broken && i >= 2, hov = mx >= bx && mx < bx + lw && my >= by && my < by + 34;
-            int col = on ? (i == 3 ? 0xFF8A2A14 : 0xFF8A6420) : locked ? 0xFF241E1A : hov && d.canAct ? 0xFF4A4038 : 0xFF2C2620;
-            g.fill(bx - 1, by - 1, bx + lw + 1, by + 35, 0xFF6B4A1E);
+            int col = on ? (i == 3 ? 0xFF8A2A14 : 0xFF8C5A1E) : locked ? 0xFF241E1A : hov && d.canAct ? 0xFF2E3742 : 0xFF1E242C;
+            g.fill(bx - 1, by - 1, bx + lw + 1, by + 35, 0xFF4E5A66);
             g.fillGradient(bx, by, bx + lw, by + 34, col, 0xFF120C08);
             // рычаг
             int lx = bx + lw / 2, top = on ? by + 6 : by + 14;
@@ -112,7 +112,7 @@ public class GeneratorScreen extends Screen {
         Ui.small(g, font, "Паровые ядра", rx, cy2, Ui.GOLD, 0.62F);
         for (int i = 0; i < 3; i++) {
             int sx = rx + 58 + i * 16;
-            g.fill(sx, cy2 - 2, sx + 12, cy2 + 10, 0xFF6B4A1E);
+            g.fill(sx, cy2 - 2, sx + 12, cy2 + 10, 0xFF4E5A66);
             g.fill(sx + 1, cy2 - 1, sx + 11, cy2 + 9, 0xFF0C1014);
             if (i < d.cores) Ui.icon(g, Ui.I_CORE, sx + 1, cy2 - 1, 10);
         }
@@ -159,8 +159,8 @@ public class GeneratorScreen extends Screen {
 
     void button(GuiGraphics g, int bx, int by, int bw, String s, boolean ok, int mx, int my, int id) {
         boolean hov = ok && mx >= bx && mx < bx + bw && my >= by && my < by + 12;
-        g.fill(bx - 1, by - 1, bx + bw + 1, by + 13, 0xFF6B4A1E);
-        g.fill(bx, by, bx + bw, by + 12, !ok ? 0xFF2A2622 : hov ? 0xFFA07028 : 0xFF8A6420);
+        g.fill(bx - 1, by - 1, bx + bw + 1, by + 13, 0xFF4E5A66);
+        g.fill(bx, by, bx + bw, by + 12, !ok ? 0xFF2A2622 : hov ? 0xFFA07028 : 0xFF8C5A1E);
         g.fill(bx, by, bx + bw, by + 1, 0x50FFFFFF);
         String t2 = s;
         while (font.width(t2) * 0.6F > bw - 4 && t2.length() > 3) t2 = t2.substring(0, t2.length() - 1);

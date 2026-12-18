@@ -20,7 +20,7 @@ final class TabletPages {
 
     static void btn(TabletScreen s, GuiGraphics g, Font f, int x, int y, int w, String t, boolean on, int id, int mx, int my) {
         boolean hov = mx >= x && mx < x + w && my >= y && my < y + 11;
-        g.fill(x, y, x + w, y + 11, on ? (hov ? 0xFFB8893A : 0xFF6B4A1E) : 0xFF2A3432);
+        g.fill(x, y, x + w, y + 11, on ? (hov ? 0xFFC8903E : 0xFF4E5A66) : 0xFF2A3432);
         g.fill(x, y, x + w, y + 1, 0x50FFFFFF);
         Ui.small(g, f, t, x + w / 2F - f.width(t) * 0.33F, y + 2.5F, on ? 0xFFFFF4DC : MUTE, 0.66F);
         if (on) s.hot.add(new int[]{x, y, w, 11, id, 0});

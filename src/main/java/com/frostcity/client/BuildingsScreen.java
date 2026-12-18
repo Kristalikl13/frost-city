@@ -106,7 +106,7 @@ public class BuildingsScreen extends Screen {
                 Ui.small(g, font, String.valueOf(b.prefabs), rx + 45, cy + 5, Ui.CREAM, 0.6F);
                 Ui.small(g, font, b.days + " дн.", rx + 60, cy + 5, Ui.DIM, 0.55F);
                 boolean ok = can && t.queued.isEmpty() && have.size() < t.slots;
-                button(g, rx, cy + 15, 74, ok ? "Заложить" : have.size() >= t.slots ? "Нет слота" : !t.queued.isEmpty() ? "Идёт стройка" : "Распорядитель", mx, my, ok ? 0xFF8A6420 : 0xFF3A3630, ok ? b.ordinal() : -1000);
+                button(g, rx, cy + 15, 74, ok ? "Заложить" : have.size() >= t.slots ? "Нет слота" : !t.queued.isEmpty() ? "Идёт стройка" : "Распорядитель", mx, my, ok ? 0xFF8C5A1E : 0xFF3A3630, ok ? b.ordinal() : -1000);
             }
             cy += ch + 4;
         }

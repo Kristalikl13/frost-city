@@ -258,7 +258,7 @@ public class MapScreen extends Screen {
         // переключатель слоя тепла и легенда
         int lx = mapX0() + 36, ly = top() + 12;
         boolean lh = mx >= lx && mx < lx + 74 && my >= ly && my < ly + 13;
-        g.fill(lx - 1, ly - 1, lx + 75, ly + 14, 0xFF6B4A1E);
+        g.fill(lx - 1, ly - 1, lx + 75, ly + 14, 0xFF4E5A66);
         g.fill(lx, ly, lx + 74, ly + 13, heatLayer ? 0xFF8A4A1A : lh ? 0xFF3A3430 : 0xFF221C18);
         Ui.icon(g, Ui.I_HEAT, lx + 2, ly + 1, 11);
         Ui.small(g, font, heatLayer ? "Слой: тепло" : "Слой: районы", lx + 15, ly + 3.5F, 0xFFFFF0D8, 0.62F);

@@ -61,7 +61,7 @@ public class SettingsScreen extends Screen {
 
     void chip(GuiGraphics g, int bx, int by, int bw, String s, boolean on, int id, int mx, int my) {
         boolean hov = mx >= bx && mx < bx + bw && my >= by && my < by + 11;
-        g.fill(bx, by, bx + bw, by + 11, on ? 0xFF8A6420 : hov ? 0xFF4A4038 : 0xFF2C2620);
+        g.fill(bx, by, bx + bw, by + 11, on ? 0xFF8C5A1E : hov ? 0xFF2E3742 : 0xFF1E242C);
         g.fill(bx, by, bx + bw, by + 1, on ? 0x80FFE0A0 : 0x40FFFFFF);
         Ui.small(g, font, s, bx + bw / 2F - font.width(s) * 0.3F, by + 2.5F, on ? 0xFFFFF4DC : 0xFFD8CCB8, 0.6F);
         hot.add(new int[]{bx, by, bw, 11, id});

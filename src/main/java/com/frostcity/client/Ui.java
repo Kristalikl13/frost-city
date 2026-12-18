@@ -140,7 +140,7 @@ public final class Ui {
 
     /** Полоса-шкала в латунной оправе. */
     public static void bar(GuiGraphics g, int x, int y, int w, int h, float v, int col) {
-        g.fill(x - 1, y - 1, x + w + 1, y + h + 1, 0xFF6B4A1E);
+        g.fill(x - 1, y - 1, x + w + 1, y + h + 1, 0xFF4E5A66);
         g.fill(x, y, x + w, y + h, 0xFF0C1014);
         int fw = (int) (w * Math.max(0, Math.min(1, v)));
         if (fw > 0) {

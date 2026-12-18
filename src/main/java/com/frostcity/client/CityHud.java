@@ -154,7 +154,7 @@ public final class CityHud {
         for (String gl : d.goals) {
             boolean ok = gl.startsWith("✔");
             String t = f.plainSubstrByWidth(gl.substring(2), (int) ((bw - 22) / s));
-            g.fill(x + 8, (int) yy + 1, x + 12, (int) yy + 5, ok ? 0xFF6FCF6A : 0xFF6B4A1E);
+            g.fill(x + 8, (int) yy + 1, x + 12, (int) yy + 5, ok ? 0xFF6FCF6A : 0xFF4E5A66);
             Ui.small(g, f, t, x + 15, yy, ok ? 0xFF9FE08F : Ui.CREAM, s);
             yy += 8;
         }
