@@ -34,6 +34,7 @@ final class Scenes {
             case "pack16" -> pack16();
             case "pack17" -> pack17();
             case "pack18" -> pack18();
+            case "pack19" -> pack19();
             default -> pack1();
         }
     }
@@ -993,6 +994,49 @@ final class Scenes {
     static Vec3 G(double x, double y, double z) { return v(C.getX() + x + 0.5, C.getY() + y, C.getZ() + z + 0.5); }
 
     static BlockPos GB(int x, int y, int z) { return new BlockPos(C.getX() + x, C.getY() + y, C.getZ() + z); }
+
+    /** Пакет 19: облёт большого города (три кольца) — орбита в сумерках, проспекты с теплотрассами, ночь, вид из пустоши. */
+    static void pack19() {
+        mode("spectator");
+        tough();
+        cmd("time set 12700", "weather clear", "gamerule doDaylightCycle false", "city weather 0");
+        until("prep", () -> Boolean.TRUE.equals(onServer(() -> City.get(sp().server).founded && !Builder.busy())), 240);
+        run("no screen", () -> { if (mc().screen != null) mc().setScreen(null); });
+        run("center", () -> { City c = city(); if (c != null) C = c.center; mark("CENTER " + C); });
+        run("main", () -> { slow(); mark("MAIN_START|" + Film.SLOW); });
+        hud(false);
+        run("hide", () -> mc().options.hideGui = true);
+        tpR(() -> G(0, 60, 110), 180, 25);
+        pause(10);
+        cap("Город", "Предел", "");
+        for (int k = 0; k < 4; k++) {
+            final double a0 = Math.PI / 2 + k * Math.PI / 2, a1 = a0 + Math.PI / 2;
+            move(() -> G(Math.cos(a0) * 110, 58, Math.sin(a0) * 110), () -> G(Math.cos(a1) * 110, 58, Math.sin(a1) * 110), () -> G(0, 25, 0), 9);
+        }
+        cap("Город", "Проспекты", "");
+        move(() -> G(8, 3, 120), () -> G(4, 3, 30), () -> G(0, 30, 0), 14);
+        move(() -> G(100, 4, 57), () -> G(30, 4, 17), () -> G(0, 35, 0), 14);
+        cap("Город", "Генератор", "");
+        move(() -> G(30, 40, 30), () -> G(-30, 75, 20), () -> G(0, 60, 0), 10);
+        cap("Город", "Ночь", "");
+        cmd("time set 17500");
+        pause(2);
+        move(() -> G(-110, 50, -20), () -> G(-60, 30, 80), () -> G(0, 20, 0), 12);
+        cmd("city weather 3", "weather rain");
+        run("snow", () -> pose(G(12, 2, 50), G(0, 40, 0)));
+        pause(8);
+        cmd("city weather 0", "weather clear", "time set 13000");
+        cap("Пустошь", "Вид с гребня", "");
+        run("rim", () -> {
+            double a = Math.atan2(17, 30) + Math.PI, r = 250;
+            int x = C.getX() + (int) (Math.cos(a) * r), z = C.getZ() + (int) (Math.sin(a) * r);
+            int gy = srvGround(x, z);
+            pose(v(x, gy + 14, z), v(C.getX(), C.getY() + 20, C.getZ()));
+        });
+        pause(9);
+        run("show", () -> mc().options.hideGui = false);
+        free();
+    }
 
     /** Пакет 18: тон картинки — пасмурный день, ясный день, сумерки, ночь; улица, кратер, пустошь. */
     static void pack18() {
