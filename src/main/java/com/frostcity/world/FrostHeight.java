@@ -59,7 +59,7 @@ public record FrostHeight(DensityFunction large, DensityFunction warp, DensityFu
         for (int k = 0; k < 6; k++) {
             double ang = Math.atan2(17, 30) + Math.PI / 3 * k;
             double da = Math.abs(((a - ang + Math.PI) % (2 * Math.PI) + 2 * Math.PI) % (2 * Math.PI) - Math.PI) * r;
-            road = Math.max(road, smooth(1 - (da - 6) / 8));
+            road = Math.max(road, smooth(1 - (da - 7) / 26));   // широкая долина съезда, без отвесных стен
         }
         if (road > 0) {
             double ramp = CITY_Y + Math.max(0, Math.min(1, (r - CRATER) / (WALL + OUTER))) * (h - CITY_Y);
