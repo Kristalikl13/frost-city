@@ -112,6 +112,7 @@ public final class Events {
         Net.CH.send(PacketDistributor.PLAYER.with(() -> p), new Net.Ropes(c.ropes));
         c.life.login(c, p);
         if (!c.founded) return;
+        Net.sendSmoke(p.serverLevel(), c, p);
         if (c.season.live()) c.season.welcome(p, c);
         else if (c.season.state == Season.LOBBY) Notes.send(p, Notes.Cat.CITY, "Сезон ещё не начался. Осмотритесь в городе — когда все соберутся, администратор даст старт.", net.minecraft.ChatFormatting.AQUA);
     }

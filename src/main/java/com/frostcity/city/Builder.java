@@ -80,6 +80,32 @@ public final class Builder {
         for (City.Tile t : order) queuePrepare(c, t);
     }
 
+    /** Верхушки труб во всех постройках города (x, y, z, 1 — заводская труба / 0 — печная) — для дыма, видного издалека. */
+    public static java.util.List<long[]> stacks(ServerLevel l, City c) {
+        java.util.List<long[]> out = new ArrayList<>();
+        for (City.Tile t : c.tiles.values()) {
+            if (t.state != City.TState.BUILT) continue;
+            String name;
+            if (t.hub != null) continue;
+            City.District d = c.districtOf(t);
+            if (d == null) continue;
+            name = Tiles.nameFor(t, d.type);
+            Tiles.Template tp = Tiles.get(l.getServer(), name);
+            Mirror[] m = mirrors(t);
+            int n = 0;
+            for (int i = 0; i < tp.size(); i++) {
+                BlockState s = tp.st[i];
+                boolean big = s.is(com.frostcity.Reg.SMOKESTACK.get()), small = s.is(com.frostcity.Reg.CHIMNEY.get());
+                if (!(big || small) || !s.getValue(com.frostcity.arch.Arch.Chimney.TOP)) continue;
+                if (small && (n++ % 3) != 0) continue;           // печных труб много — дымит каждая третья
+                int x = wx(c, t, m[0] == Mirror.FRONT_BACK ? -tp.x[i] : tp.x[i]), z = wz(c, t, m[1] == Mirror.LEFT_RIGHT ? -tp.z[i] : tp.z[i]);
+                if (!mine(c, t, x, z)) continue;
+                out.add(new long[]{x, c.center.getY() + tp.y[i], z, big ? 1 : 0});
+            }
+        }
+        return out;
+    }
+
     /** Руда в постройке (шахта): запомнить позиции для «отрастания». */
     static void registerOres(ServerLevel l, City c, City.Tile t, DType type) {
         if (t.hub != null || type != DType.EXTRACTION) return;
@@ -116,7 +142,7 @@ public final class Builder {
             if (t.state == City.TState.ICE) depositMark(l, c, t);
             if (t.state == City.TState.BUILT) {
                 City.District dd = c.districtOf(t);
-                if (dd != null) { placeAll(l, c, t, dd.type); Signs.update(l, c, t); }
+                if (dd != null) { placeAll(l, c, t, dd.type); Signs.update(l, c, t); com.frostcity.net.Net.sendSmoke(l, c, null); }
             }
             t.prepared = true;
             c.setDirty();

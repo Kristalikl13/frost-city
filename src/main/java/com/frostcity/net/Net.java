@@ -1021,6 +1021,34 @@ public final class Net {
         }
     }
 
+    /** Трубы города для дыма издалека. */
+    public static final class Smoke {
+        public final List<long[]> list = new ArrayList<>();
+
+        public Smoke(List<long[]> l) { list.addAll(l); }
+
+        void write(FriendlyByteBuf b) { b.writeVarInt(list.size()); for (long[] r : list) { b.writeVarInt((int) r[0]); b.writeVarInt((int) r[1]); b.writeVarInt((int) r[2]); b.writeBoolean(r[3] != 0); } }
+
+        static Smoke read(FriendlyByteBuf b) {
+            int n = Math.min(b.readVarInt(), 20000);
+            List<long[]> l = new ArrayList<>();
+            for (int i = 0; i < n; i++) l.add(new long[]{b.readVarInt(), b.readVarInt(), b.readVarInt(), b.readBoolean() ? 1 : 0});
+            return new Smoke(l);
+        }
+
+        void handle(Supplier<NetworkEvent.Context> c) {
+            c.get().enqueueWork(() -> DistExecutor.unsafeRunWhenOn(Dist.CLIENT, () -> () -> com.frostcity.client.CitySmoke.set(list)));
+            c.get().setPacketHandled(true);
+        }
+    }
+
+    /** Разослать трубы всем (после основания и каждой новой постройки). */
+    public static void sendSmoke(net.minecraft.server.level.ServerLevel l, com.frostcity.city.City c, ServerPlayer only) {
+        Smoke m = new Smoke(com.frostcity.city.Builder.stacks(l, c));
+        if (only != null) CH.send(PacketDistributor.PLAYER.with(() -> only), m);
+        else CH.send(PacketDistributor.ALL.noArg(), m);
+    }
+
     public static void init() {
         int i = 0;
         CH.registerMessage(i++, Hud.class, Hud::write, Hud::read, Hud::handle, Optional.of(NetworkDirection.PLAY_TO_CLIENT));
@@ -1042,6 +1070,7 @@ public final class Net {
         CH.registerMessage(i++, GenData.class, GenData::write, GenData::read, GenData::handle, Optional.of(NetworkDirection.PLAY_TO_CLIENT));
         CH.registerMessage(i++, Ropes.class, Ropes::write, Ropes::read, Ropes::handle, Optional.of(NetworkDirection.PLAY_TO_CLIENT));
         CH.registerMessage(i++, AdminData.class, AdminData::write, AdminData::read, AdminData::handle, Optional.of(NetworkDirection.PLAY_TO_CLIENT));
+        CH.registerMessage(i++, Smoke.class, Smoke::write, Smoke::read, Smoke::handle, Optional.of(NetworkDirection.PLAY_TO_CLIENT));
     }
 
     static { Hex.CELL.size(); }
