@@ -109,6 +109,8 @@ public final class City extends SavedData {
     public boolean founded;
     /** Город поставлен генерацией мира (мир «Город Стужи»): старый город уже стоит, клетки готовы. */
     public boolean prebuilt;
+    /** Во сколько раз генератор старого города мощнее обычного стартового (по числу кварталов при основании). */
+    public double genScale = 1;
     public BlockPos center = BlockPos.ZERO;
     public int radius = 4;
     public final Map<Long, Tile> tiles = new LinkedHashMap<>();
@@ -255,7 +257,7 @@ public final class City extends SavedData {
 
     /** Старый город по плану: генератор, два застроенных кольца; залежи — только снаружи. */
     void foundOld(Random rnd) {
-        int housing = 0;
+        int housing = 0, built = 0;
         java.util.List<Tile> order = new java.util.ArrayList<>(tiles.values());
         order.sort(java.util.Comparator.comparingInt((Tile t) -> Hex.dist(t.q, t.r)).thenComparingInt(t -> t.q * 31 + t.r));
         for (Tile t : order) {
@@ -266,6 +268,7 @@ public final class City extends SavedData {
             t.depLeft = t.dep.amount;
             if (type == null) { t.state = TState.CLEAR; continue; }
             t.state = TState.BUILT;
+            built++;
             if (type == DType.HOUSING) housing++;
             if (type == DType.GENERATOR) { newDistrict(t, type); continue; }
             District near = adjacentDistrict(t, type);
@@ -284,6 +287,7 @@ public final class City extends SavedData {
         double m = pop / 8000.0;
         for (Res r : Res.values()) stock[r.ordinal()] *= m;
         genPower = 3;
+        genScale = Math.max(1, built / 6.0);   // обычный старт — 6 кварталов вокруг генератора
     }
 
     District newDistrict(Tile t, DType type) {
@@ -558,13 +562,13 @@ public final class City extends SavedData {
         boolean fuel = stock[Res.FUEL.ordinal()] > 0;
         int g2 = way(Idea.GEN2), g3 = way(Idea.GEN3);
         double heatK = (g2 == 0 ? 1.1 : 1) * (g3 == 0 ? 1.1 : 1), burnK = (g2 == 1 ? 0.9 : 1) * (g3 == 1 ? 0.9 : 1) * (hubCount(Hub.FUEL) > 0 ? 0.95 : 1);
-        fuelBurn = genBurn(genPower, genLevel) * burnK;
-        heatSupply = fuel ? genHeat(genPower, genLevel) * heatK * gen.heatMul() : 0;
+        fuelBurn = genBurn(genPower, genLevel) * burnK * (1 + (genScale - 1) * 0.5);
+        heatSupply = fuel ? genHeat(genPower, genLevel) * heatK * gen.heatMul() * genScale : 0;
         rate[Res.FUEL.ordinal()] -= fuel ? fuelBurn : 0;
         // резервный котёл: без топлива жжёт материалы и даёт треть тепла
         gen.boilerOn = !fuel && gen.boiler && stock[Res.MATERIALS.ordinal()] > 1;
         if (gen.boilerOn) {
-            heatSupply = genHeat(Math.min(genPower, 2), genLevel) * heatK * 0.35;
+            heatSupply = genHeat(Math.min(genPower, 2), genLevel) * heatK * 0.35 * genScale;
             rate[Res.MATERIALS.ordinal()] -= fuelBurn * 0.3;
         }
         heatRatio = heatDemand <= 0 ? 1 : Math.min(1, heatSupply / heatDemand);
@@ -764,6 +768,7 @@ public final class City extends SavedData {
     public CompoundTag save(CompoundTag t) {
         t.putBoolean("founded", founded);
         t.putBoolean("prebuilt", prebuilt);
+        t.putDouble("genScale", genScale);
         t.putLong("center", center.asLong());
         t.putInt("radius", radius);
         ListTag tl = new ListTag();
@@ -820,6 +825,7 @@ public final class City extends SavedData {
         City c = new City();
         c.founded = t.getBoolean("founded");
         c.prebuilt = t.getBoolean("prebuilt");
+        c.genScale = t.contains("genScale") ? Math.max(1, t.getDouble("genScale")) : 1;
         c.center = BlockPos.of(t.getLong("center"));
         c.radius = t.getInt("radius");
         for (Tag x : t.getList("tiles", Tag.TAG_COMPOUND)) { Tile tl = Tile.load((CompoundTag) x); c.tiles.put(tl.key(), tl); }
