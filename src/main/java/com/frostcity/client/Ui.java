@@ -111,18 +111,17 @@ public final class Ui {
         frost(g, w, h, 0.35F + storm * 0.18F);
     }
 
-    /** Заголовок: латунная надпись с тенью и чёрточками по бокам. */
+    /** Заголовок: светлая надпись с тенью, тонкая янтарная черта под ней и точки по краям. */
     public static void title(GuiGraphics g, Font f, String s, int cx, int y, float scale) {
         g.pose().pushPose();
         g.pose().translate(cx, y, 0);
         g.pose().scale(scale, scale, 1);
         int w = f.width(s);
-        g.drawString(f, s, -w / 2 + 1, 1, 0xFF201408, false);
-        g.drawString(f, s, -w / 2, 0, GOLD, false);
-        g.fill(-w / 2 - 26, 4, -w / 2 - 6, 5, 0xFFB8893A);
-        g.fill(w / 2 + 6, 4, w / 2 + 26, 5, 0xFFB8893A);
-        g.fill(-w / 2 - 30, 3, -w / 2 - 27, 6, 0xFFE0B060);
-        g.fill(w / 2 + 27, 3, w / 2 + 30, 6, 0xFFE0B060);
+        g.drawString(f, s, -w / 2 + 1, 1, 0xC0000000, false);
+        g.drawString(f, s, -w / 2, 0, CREAM, false);
+        g.fill(-w / 2, 10, w / 2, 11, 0xFFF5A842);
+        g.fill(-w / 2 - 8, 4, -w / 2 - 5, 5, 0xB0F5A842);
+        g.fill(w / 2 + 5, 4, w / 2 + 8, 5, 0xB0F5A842);
         g.pose().popPose();
     }
 
@@ -165,10 +164,10 @@ public final class Ui {
         g.pose().pushPose();
         g.pose().translate(cx, cy, 0);
         g.pose().mulPose(com.mojang.math.Axis.ZP.rotation((float) a));
-        g.fill(0, -1, (int) r, 1, 0xFF8A1A10);
-        g.fill(-2, -1, 0, 1, 0xFF8A1A10);
+        g.fill(0, -1, (int) r, 1, 0xFFF5A842);
+        g.fill(-3, -1, 0, 1, 0xFFF5A842);
         g.pose().popPose();
-        g.fill((int) cx - 2, (int) cy - 2, (int) cx + 2, (int) cy + 2, 0xFF6B4A1E);
+        g.fill((int) cx - 2, (int) cy - 2, (int) cx + 2, (int) cy + 2, 0xFF3A4450);
     }
 
     public static String num(double v) { return CityHud.num(v); }
