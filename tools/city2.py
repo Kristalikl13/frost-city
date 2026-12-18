@@ -665,6 +665,32 @@ def plaza():
     return p
 
 
+def dense(name, seed):
+    """Узел (хаб) или промысел посреди квартала: само здание — как было, а вокруг на пустом снегу — плотные
+    корпуса старого города, чтобы клетка не выглядела пустырём среди кварталов."""
+    import structures
+    p = structures.ALL[name]()
+    rnd = random.Random(seed)
+    p.rnd = rnd
+    occ = set()
+    for (x, y, z), b in p.e.items():
+        if y >= 3 and not b.endswith("air") and "snow" not in b and "lamp" not in b and "fence" not in b and "lantern" not in b:
+            for dx in range(-3, 4):
+                for dz in range(-3, 4):
+                    occ.add((x + dx, z + dz))
+    built = []
+    for l in pack(rnd, 6, 10, gap=1, alleys=(lambda x, z: (x, z) in occ,), tries=1400):
+        x0, z0, x1, z1 = l
+        top = building(p, x0, z0, x1, z1, rnd.randint(2, 4), rnd.choice(WALLS), rnd.choice(["mansard", "gable", "flat"]), rnd)
+        built.append((x0, z0, x1, z1, top))
+    snow_roofs(p, 0.6)
+    return p
+
+
+DENSE = ["hub_heating", "hub_institute", "hub_medical", "hub_watch", "hub_maintenance", "hub_fuel", "hub_comm",
+         "coal_mine", "oil_field", "materials_yard", "salvage_site"]
+
+
 TEMPLATES = {
     "plaza": plaza,
     "generator": generator2,
@@ -681,3 +707,5 @@ TEMPLATES = {
     "logistics": lambda: logistics2(0),
     "colony": colony,
 }
+for _i, _n in enumerate(DENSE):
+    TEMPLATES[_n] = (lambda n, k: (lambda: dense(n, 9800 + k)))(_n, _i)
