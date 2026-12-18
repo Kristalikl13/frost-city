@@ -36,7 +36,7 @@ jobs:
           gradle prepareRunClient --no-daemon $EXTRA
           if [ -n "$EXTRA" ]; then
             mkdir -p run/shaderpacks run/config && cp -r shaderpack run/shaderpacks/FrostCity-Shaders
-            printf "enableShaders=true\nshaderPack=FrostCity-Shaders\n" > run/config/oculus.properties
+            printf "enableShaders=true\nshaderPack=FrostCity-Shaders\n" | tee run/config/oculus.properties > run/config/iris.properties
           fi
       - name: Съёмка
         shell: bash
