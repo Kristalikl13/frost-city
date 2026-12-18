@@ -68,6 +68,7 @@ jobs:
           [ -f film.mp4 ] && cp film.mp4 out/
           [ -f chapters.txt ] && cp chapters.txt out/
           [ -d frames ] && (cd frames && zip -q -r ../out/frames.zip .) || true
+          [ -d run/screenshots ] && (cd run/screenshots && zip -q -r ../../out/shots.zip .) || true
           tail -400 client.log > out/client-tail.log || true
           gh release delete film-video --yes --cleanup-tag || true
           gh release create film-video out/* --prerelease --title "Видеообзор (автосъёмка)" --notes "Ролик снят автоматически в CI. Главы — в chapters.txt." --target ${{ github.sha }}

@@ -31,6 +31,7 @@ final class Scenes {
             case "pack13" -> pack13();
             case "pack14" -> pack14();
             case "pack15" -> pack15();
+            case "pack16" -> pack16();
             default -> pack1();
         }
     }
@@ -990,6 +991,38 @@ final class Scenes {
     static Vec3 G(double x, double y, double z) { return v(C.getX() + x + 0.5, C.getY() + y, C.getZ() + z + 0.5); }
 
     static BlockPos GB(int x, int y, int z) { return new BlockPos(C.getX() + x, C.getY() + y, C.getZ() + z); }
+
+    /** Пакет 16: панорама главного меню — сумерки над кварталами у генератора, и ещё одна ночью в снегопад. */
+    static void pack16() {
+        mode("spectator");
+        tough();
+        cmd("time set 12900", "weather clear", "gamerule doDaylightCycle false", "city weather 0");
+        until("prep", () -> Boolean.TRUE.equals(onServer(() -> City.get(sp().server).founded && !Builder.busy())), 240);
+        run("no screen", () -> { if (mc().screen != null) mc().setScreen(null); });
+        run("center", () -> { City c = city(); if (c != null) C = c.center; mark("CENTER " + C); });
+        run("main", () -> { slow(); mark("MAIN_START|" + Film.SLOW); });
+        hud(false);
+        run("hide", () -> mc().options.hideGui = true);
+        tpR(() -> G(26, 30, 44), 200, 0);
+        pause(14);
+        run("pano1", () -> mark("PANO " + mc().grabPanoramixScreenshot(mc().gameDirectory, 1024, 1024).getString()));
+        pause(3);
+        run("mv", () -> new java.io.File(mc().gameDirectory, "screenshots").renameTo(new java.io.File(mc().gameDirectory, "screenshots_dusk")));
+        cmd("time set 18000", "city weather 3", "weather rain");
+        tpR(() -> G(-22, 14, 40), 160, -4);
+        pause(14);
+        run("pano2", () -> mark("PANO " + mc().grabPanoramixScreenshot(mc().gameDirectory, 1024, 1024).getString()));
+        pause(3);
+        run("mv2", () -> {
+            java.io.File a = new java.io.File(mc().gameDirectory, "screenshots"), b = new java.io.File(mc().gameDirectory, "screenshots_dusk");
+            java.io.File n = new java.io.File(a, "night"); n.mkdirs();
+            for (java.io.File f : a.listFiles()) if (f.isFile()) f.renameTo(new java.io.File(n, f.getName()));
+            java.io.File d = new java.io.File(a, "dusk"); d.mkdirs();
+            if (b.listFiles() != null) for (java.io.File f : b.listFiles()) f.renameTo(new java.io.File(d, f.getName()));
+        });
+        run("show", () -> mc().options.hideGui = false);
+        free();
+    }
 
     /** Пакет 15: новый интерфейс (HUD, карта, совет, генератор, планшет, панель админа, карта пустоши), находки пустоши. */
     static void pack15() {
