@@ -181,6 +181,8 @@ public class IntroScreen extends Screen {
         g.fill(0, 0, width, bar, 0xF0000000);
         g.fill(0, height - bar, width, height, 0xF0000000);
         Ui.snow(g, width, height, System.currentTimeMillis() / 1000F, 50, 0.9F);
+        if (shot == 0 && a < 2.5F)   // начало — из темноты
+            g.fill(0, 0, width, height, ((int) (Math.max(0, 1 - a / 2.5F) * 255) << 24));
         if (s.icon < 0) {   // сюжетный титр: крупно, по центру, плавно
             float ta = Math.min(1, Math.max(0, (local - 0.8F) / 1.2F)) * Math.min(1, (D - local) / 1.0F);
             if (ta > 0.03F) {

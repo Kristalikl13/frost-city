@@ -1434,7 +1434,7 @@ def write(p, name):
     os.makedirs(OUT, exist_ok=True)
     pal, idx, rows = [], {}, []
     for (x, y, z), s in sorted(p.e.items(), key=lambda q: (q[0][1], q[0][0], q[0][2])):
-        if not name.startswith("site_") and not inside(x, z):
+        if not name.startswith(("site_", "wild_")) and not inside(x, z):
             continue
         if s not in idx:
             idx[s] = len(pal)

@@ -35,6 +35,7 @@ import java.util.Set;
 public final class CityGen extends Feature<NoneFeatureConfiguration> {
     public static final DeferredRegister<Feature<?>> FEATURES = DeferredRegister.create(Registries.FEATURE, FrostCity.MODID);
     public static final RegistryObject<Feature<NoneFeatureConfiguration>> CITY = FEATURES.register("city", () -> new CityGen(NoneFeatureConfiguration.CODEC));
+    public static final RegistryObject<Feature<NoneFeatureConfiguration>> WILD = FEATURES.register("wild", () -> new WildGen(NoneFeatureConfiguration.CODEC));
 
     public static final DeferredRegister<Codec<? extends DensityFunction>> DENSITY = DeferredRegister.create(Registries.DENSITY_FUNCTION_TYPE, FrostCity.MODID);
     public static final RegistryObject<Codec<? extends DensityFunction>> HEIGHT = DENSITY.register("frost_height", () -> FrostHeight.CODEC.codec());
