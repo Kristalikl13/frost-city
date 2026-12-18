@@ -30,7 +30,14 @@ jobs:
           sudo apt-get update -q
           sudo apt-get install -y -q xvfb libgl1-mesa-dri mesa-utils pulseaudio ffmpeg
       - name: Подготовка клиента
-        run: gradle prepareRunClient --no-daemon
+        run: |
+          EXTRA=""; case "${{ github.ref_name }}" in *shader*) EXTRA="-Pshaders";; esac
+          echo "EXTRA=$EXTRA" >> $GITHUB_ENV
+          gradle prepareRunClient --no-daemon $EXTRA
+          if [ -n "$EXTRA" ]; then
+            mkdir -p run/shaderpacks run/config && cp -r shaderpack run/shaderpacks/FrostCity-Shaders
+            printf "enableShaders=true\nshaderPack=FrostCity-Shaders\n" > run/config/oculus.properties
+          fi
       - name: Съёмка
         shell: bash
         env:
@@ -47,7 +54,7 @@ jobs:
           ffmpeg -y -loglevel warning -f x11grab -video_size 960x540 -framerate 24 -draw_mouse 0 -i :99 \
             -c:v libx264 -preset ultrafast -crf 17 -pix_fmt yuv420p raw.mkv > ffmpeg.log 2>&1 &
           FF=$!
-          timeout 110m gradle runClient --no-daemon > client.log 2>&1 || echo "client exit $?"
+          timeout 110m gradle runClient --no-daemon $EXTRA > client.log 2>&1 || echo "client exit $?"
           kill -INT $FF || true
           wait $FF || true
           tail -5 ffmpeg.log || true
