@@ -391,6 +391,7 @@ public final class Film {
     // ================================================================== сценарии
     private static void buildScript() {
         String m = MODE.startsWith("film-") ? MODE.substring(5) : MODE;
+        if (m.startsWith("shader-")) m = m.substring(7);
         Scenes.build(m);
     }
 
