@@ -120,7 +120,11 @@ public final class Society {
             else if (st <= -12) no = n;
             else {
                 double py = 0, pn = 0;
-                for (var v : votes.entrySet()) if (member.get(v.getKey()) == f) { if (v.getValue()) py++; else pn++; }
+                City cc = City.current();
+                for (var v : votes.entrySet()) if (member.get(v.getKey()) == f) {
+                    double w = cc == null ? 1 : cc.civ.weight(v.getKey(), f);   // уважаемых во фракции слушают больше
+                    if (v.getValue()) py += w; else pn += w;
+                }
                 if (py + pn > 0) { y = (int) Math.round(n * py / (py + pn)); no = n - y; }
                 else {
                     // без игроков сомневающиеся решают по доверию к распорядителю и по тому, насколько закон им близок
@@ -146,6 +150,10 @@ public final class Society {
     // ================================================================== действия
     public boolean propose(City c, ServerPlayer p, Law l, Faction by) {
         long now = System.currentTimeMillis();
+        if (c.civ.captain && by != Faction.WARDENS && (p == null || !p.hasPermissions(2))) {
+            if (p != null) City.say(p, "Совет распущен: законы вносит только Капитан стражи.", ChatFormatting.RED);
+            return false;
+        }
         if (session != null) { City.say(p, "Совет уже заседает.", ChatFormatting.RED); return false; }
         if (laws.get(l.group) == l) { City.say(p, "Этот закон уже действует.", ChatFormatting.RED); return false; }
         if (by == null && now < nextSession) { City.say(p, "Совет соберётся снова через " + CityCmd.fmtMs(nextSession - now) + ".", ChatFormatting.RED); return false; }
@@ -164,6 +172,7 @@ public final class Society {
         if (!votes.containsKey(p.getUUID())) c.stat(p.getUUID(), City.ST_VOTE, 1);
         votes.put(p.getUUID(), yes);
         names.put(p.getUUID(), p.getGameProfile().getName());
+        c.civ.voted(p, session, yes);
         City.say(p, "Ваш голос: " + (yes ? "за" : "против") + " «" + session.ru + "».", ChatFormatting.LIGHT_PURPLE);
     }
 
@@ -214,12 +223,14 @@ public final class Society {
     }
 
     public void startElection(City c, String why) {
-        if (election) return;
+        if (election || c.civ.captain) return;
         election = true;
         electionEnd = System.currentTimeMillis() + electionMs;
         ballots.clear();
         lastElectionWeek = c.week;
-        c.broadcast("Выборы распорядителя: " + why + " Выдвинуться — /city run, голосовать — /city elect <ник> или в зале Совета (K). Итог через " + CityCmd.fmtMs(electionMs) + ".", ChatFormatting.GOLD);
+        c.broadcast("Выборы распорядителя: " + why + " Выдвинуться — /city run, голосовать — /city elect <ник>, в зале Совета (K) или у урны на площади. Кандидаты говорят с трибуны — их слышит весь город. Итог через " + CityCmd.fmtMs(electionMs) + ".", ChatFormatting.GOLD);
+        var srv = net.minecraftforge.server.ServerLifecycleHooks.getCurrentServer();
+        if (srv != null) Civic.stage(srv.overworld(), c, true);
     }
 
     // ================================================================== время
@@ -285,6 +296,7 @@ public final class Society {
 
     void finishElection(City c, MinecraftServer s) {
         election = false;
+        Civic.stage(s.overworld(), c, false);
         Map<UUID, Integer> count = new HashMap<>();
         for (UUID who : ballots.values()) count.merge(who, 1, Integer::sum);
         UUID best = null;

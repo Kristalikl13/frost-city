@@ -58,13 +58,16 @@ public final class People {
         long tod = l.getDayTime() % 24000;
         boolean night = tod > 13000 && tod < 23000;
         double cityR = cityRadius(c);
-        // лишних — убрать: далеко от игроков, буря, ночь
+        com.frostcity.city.Law.Effects le = c.soc.effects();
+        boolean curfew = le.curfew && night;
+        // лишних — убрать: далеко от игроков, буря, ночь, комендантский час
         for (Citizen e : all) {
             if (e.role() == Citizen.MOURNER && e.gather == null) { e.discard(); continue; }
             if ((e.role() == Citizen.HUDDLE || e.role() == Citizen.MOURNER) && l.getNearestPlayer(e, 90) == null) { e.discard(); continue; }
+            if (e.role() == Citizen.GUARD) { if (l.getNearestPlayer(e, 90) == null || (e.until > 0 && System.currentTimeMillis() > e.until)) e.discard(); continue; }
             if (e.role() != Citizen.WALKER && e.role() != Citizen.SICK && e.role() != Citizen.WORKER) continue;
             boolean far = l.getNearestPlayer(e, 80) == null;
-            if (far || (storm >= 3) || (storm == 2 && R.nextFloat() < 0.05F)) e.discard();
+            if (far || (storm >= 3) || (storm == 2 && R.nextFloat() < 0.05F) || (curfew && e.role() == Citizen.WALKER && R.nextFloat() < 0.08F)) e.discard();
         }
         // протестующие и митингующие
         for (Faction f : Faction.values()) crowd(l, c, all, f);
@@ -74,11 +77,12 @@ public final class People {
             queue(l, c, all, tod);
             huddles(l, c, all, night || storm >= 1);
             thieves(l, c, all);
+            guards(l, c, all);
             Named.tick(l, c, all);
         }
         // новые прохожие возле игроков в городе
         int base = (int) Math.max(3, Math.min(16, c.pop / 350));
-        double k = (night ? 0.4 : 1) * (storm == 0 ? 1 : storm == 1 ? 0.6 : storm == 2 ? 0.25 : 0);
+        double k = (curfew ? 0 : night ? 0.4 : 1) * (storm == 0 ? 1 : storm == 1 ? 0.6 : storm == 2 ? 0.25 : 0);
         int want = (int) Math.round(base * k);
         for (ServerPlayer p : l.players()) {
             if (p.distanceToSqr(c.center.getX(), p.getY(), c.center.getZ()) > (cityR + 20) * (cityR + 20)) continue;
@@ -298,6 +302,57 @@ public final class People {
         }
     }
 
+    // ================================================================== стража (законы «Городская стража» и «Народные дружины»)
+    static void guards(ServerLevel l, City c, List<Citizen> all) {
+        com.frostcity.city.Law order = c.soc.laws.get("Порядок");
+        if (order == null) return;
+        boolean watch = order == com.frostcity.city.Law.WATCH;
+        int want = watch ? 3 : 2;
+        for (ServerPlayer p : l.players()) {
+            if (p.distanceToSqr(c.center.getX(), p.getY(), c.center.getZ()) > Math.pow(cityRadius(c) + 10, 2)) continue;
+            long near = all.stream().filter(e -> e.role() == Citizen.GUARD && !e.isRemoved() && e.distanceToSqr(p) < 50 * 50).count();
+            if (near >= want || R.nextFloat() > 0.3F) continue;
+            BlockPos at = street(l, c, p.position(), 16, 40);
+            if (at == null) continue;
+            Citizen g = spawnAt(l, Vec3.atBottomCenterOf(at), watch ? Citizen.GUARD_SKIN : R.nextInt(SKINS), Citizen.GUARD);
+            if (g != null) { g.gather = null; g.restrictTo(at, 40); }
+        }
+        // стража ловит карманников, которых видит
+        for (Citizen t : all) {
+            if (t.role() != Citizen.THIEF || t.isRemoved()) continue;
+            Citizen g = null;
+            double best = 14 * 14;
+            for (Citizen e : all) if (e.role() == Citizen.GUARD && !e.isRemoved() && e.distanceToSqr(t) < best) { best = e.distanceToSqr(t); g = e; }
+            if (g == null) continue;
+            if (best < 2.5 * 2.5) {
+                ServerPlayer v = t.victim == null ? null : l.getServer().getPlayerList().getPlayer(t.victim);
+                if (v != null && t.stolen > 0) {
+                    ItemStack back = new ItemStack(com.frostcity.Reg.HEATSTAMP.get(), t.stolen);
+                    if (!v.getInventory().add(back)) v.drop(back, false);
+                    City.say(v, "Стража поймала карманника и вернула тебе " + t.stolen + " теплоталон(а).", ChatFormatting.GREEN);
+                }
+                c.trouble[4] = Math.max(0, c.trouble[4] - 0.5);
+                l.sendParticles(net.minecraft.core.particles.ParticleTypes.CRIT, t.getX(), t.getY() + 1, t.getZ(), 10, 0.3, 0.4, 0.3, 0.1);
+                t.discard();
+            } else if (g.tickCount % 10 == 0) g.getNavigation().moveTo(t, 1.0);
+        }
+    }
+
+    /** Стража идёт разгонять протест на площадь. */
+    static void disperse(ServerLevel l, City c, Faction f) {
+        if (c.soc.laws.get("Порядок") == null) return;
+        double a = f.ordinal() * Math.PI / 4;
+        Vec3 spot = new Vec3(c.center.getX() + 0.5 + Math.cos(a) * 17, c.center.getY() + 1, c.center.getZ() + 0.5 + Math.sin(a) * 17);
+        for (int i = 0; i < 6; i++) {
+            BlockPos at = street(l, c, spot, 8, 24);
+            if (at == null) continue;
+            Citizen g = spawnAt(l, Vec3.atBottomCenterOf(at), Citizen.GUARD_SKIN, Citizen.GUARD);
+            if (g == null) continue;
+            g.gather = spot.add(R.nextDouble() * 6 - 3, 0, R.nextDouble() * 6 - 3);
+            g.until = System.currentTimeMillis() + 60_000;
+        }
+    }
+
     /** Карманник за спиной у игрока (и для съёмки). */
     public static Citizen thief(ServerLevel l, City c, ServerPlayer p) {
         Vec3 back = p.position().subtract(p.getLookAngle().multiply(1, 0, 1).normalize().scale(8));
@@ -444,6 +499,7 @@ public final class People {
         } else {
             c.soc.trust.merge(f, -12.0, (a, b) -> Math.max(0, a + b));
             c.soc.tension = Math.min(100, c.soc.tension + 8);
+            disperse(l, c, f);
             end(l, c, f, "Стража разогнала протест фракции «" + f.ru + "». Город запомнит.");
         }
     }

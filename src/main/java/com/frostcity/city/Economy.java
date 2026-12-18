@@ -178,6 +178,7 @@ public final class Economy {
             give(p, k.reward());
             c.soc.trust.merge(k.f(), 2.0, (a, b) -> Math.min(100, a + b));
             c.merit.merge(p.getUUID(), k.reward() * 3.0, Double::sum);
+            c.civ.addRep(p.getUUID(), k.f(), 6);
             taken.put(p.getUUID(), new int[]{-1, 0, c.week});
             Notes.send(p, Notes.Cat.PERSONAL, "Контракт фракции «" + k.f().ru + "» выполнен: +" + k.reward() + " теплоталонов, фракция довольна.", ChatFormatting.GREEN);
             c.setDirty();

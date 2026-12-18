@@ -287,9 +287,59 @@ final class TabletPages {
     // ------------------------------------------------------------------ летопись
     static void journal(TabletScreen s, GuiGraphics g, Font f, int cx, int cy, int cw, int ch) {
         var d = Tablet.data;
-        Ui.small(g, f, "ЛЕТОПИСЬ СЕЗОНА · главное, что случилось с городом", cx, cy, ACC, 0.62F);
-        if (d == null) return;
-        int yy = cy + 12 - (int) s.scroll, last = -1;
+        if (d == null) { Ui.small(g, f, "ЛЕТОПИСЬ СЕЗОНА", cx, cy, ACC, 0.62F); return; }
+        int yy = cy - (int) s.scroll, last = -1;
+        // газета «Вести Предела» — последний номер
+        boolean first = true;
+        for (String row : d.civic) {
+            if (!row.startsWith("G|")) continue;
+            String t = row.substring(2);
+            if (first) {
+                first = false;
+                g.fill(cx, yy, cx + cw - 4, yy + 1, 0x80F5A842);
+                Ui.small(g, f, "ВЕСТИ ПРЕДЕЛА · №" + t, cx, yy + 4, Ui.GOLD, 0.66F);
+                yy += 15;
+                continue;
+            }
+            boolean head = !t.startsWith("•") && !t.startsWith("Жителей") && !t.startsWith("Слово") && !t.startsWith("Требуют") && !t.startsWith("Слухи") && !t.startsWith("Приказ");
+            yy = s.wrap(g, f, t, cx + 2, yy, cw - 6, head ? Ui.CREAM : TEXT) + (head ? 3 : 1);
+        }
+        if (!first) yy += 4;
+        // требования фракций
+        boolean anyD = false;
+        for (String row : d.civic) {
+            if (!row.startsWith("D|")) continue;
+            String[] p = row.split("\\|", -1);
+            if (!anyD) { anyD = true; Ui.small(g, f, "ТРЕБОВАНИЯ ФРАКЦИЙ", cx, yy, ACC, 0.6F); yy += 10; }
+            var fc = com.frostcity.city.Faction.values()[Integer.parseInt(p[1])];
+            boolean ok = "1".equals(p[4]);
+            g.fill(cx, yy + 1, cx + 3, yy + 7, 0xFF000000 | fc.color);
+            yy = s.wrap(g, f, fc.ru + ": " + p[2] + " · до " + p[3] + "-й нед." + (ok ? " ✔ выполнено" : ""), cx + 6, yy, cw - 10, ok ? 0xFF8FD08F : TEXT) + 2;
+        }
+        if (anyD) yy += 3;
+        // моя репутация
+        boolean anyR = false;
+        int rx = cx;
+        for (String row : d.civic) {
+            if (!row.startsWith("R|")) continue;
+            String[] p = row.split("\\|", -1);
+            if (!anyR) { anyR = true; Ui.small(g, f, "МОЯ РЕПУТАЦИЯ У ФРАКЦИЙ", cx, yy, ACC, 0.6F); yy += 10; }
+            var fc = com.frostcity.city.Faction.values()[Integer.parseInt(p[1])];
+            int v = Integer.parseInt(p[2]);
+            String t = fc.ru + " " + (v > 0 ? "+" : "") + v;
+            int w = (int) (f.width(t) * 0.58F) + 10;
+            if (rx + w > cx + cw - 4) { rx = cx; yy += 9; }
+            g.fill(rx, yy + 1, rx + 3, yy + 6, 0xFF000000 | fc.color);
+            Ui.small(g, f, t, rx + 5, yy, v > 10 ? 0xFF8FD08F : v < -10 ? 0xFFE08070 : TEXT, 0.58F);
+            rx += w;
+        }
+        if (anyR) yy += 13;
+        for (String row : d.civic) {
+            if (row.startsWith("J|")) { String[] p = row.split("\\|", -1); Ui.small(g, f, "Вы в камере ещё " + (Long.parseLong(p[1]) / 60 + 1) + " мин" + (p[2].isEmpty() ? "" : " — " + p[2]), cx, yy, Ui.RED, 0.62F); yy += 11; }
+            if (row.startsWith("C|")) { Ui.small(g, f, "Власть Капитана стражи — до " + row.substring(2) + "-й недели", cx, yy, 0xFF8FC8E0, 0.6F); yy += 11; }
+        }
+        Ui.small(g, f, "ЛЕТОПИСЬ СЕЗОНА · главное, что случилось с городом", cx, yy, ACC, 0.62F);
+        yy += 12;
         for (String row : d.journal) {
             int i = row.indexOf('|');
             int w = Integer.parseInt(row.substring(0, i));

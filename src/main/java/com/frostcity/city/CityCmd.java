@@ -105,6 +105,16 @@ public final class CityCmd {
                                     return 1;
                                 })))
                 .then(Commands.literal("council").executes(CityCmd::council))
+                .then(Commands.literal("jail").then(Commands.argument("player", EntityArgument.player()).then(Commands.argument("minutes", IntegerArgumentType.integer(1, 120))
+                        .executes(c -> { City city = City.get(c.getSource().getServer()); city.civ.imprison(city, c.getSource().getPlayerOrException(), EntityArgument.getPlayer(c, "player"), IntegerArgumentType.getInteger(c, "minutes"), ""); return 1; })
+                        .then(Commands.argument("why", com.mojang.brigadier.arguments.StringArgumentType.greedyString())
+                                .executes(c -> { City city = City.get(c.getSource().getServer()); city.civ.imprison(city, c.getSource().getPlayerOrException(), EntityArgument.getPlayer(c, "player"), IntegerArgumentType.getInteger(c, "minutes"), com.mojang.brigadier.arguments.StringArgumentType.getString(c, "why")); return 1; })))))
+                .then(Commands.literal("release").then(Commands.argument("player", EntityArgument.player()).executes(c -> {
+                    City city = City.get(c.getSource().getServer());
+                    if (Civic.maxJail(city, c.getSource().getPlayerOrException()) <= 0) return 0;
+                    city.civ.release(city, c.getSource().getServer(), EntityArgument.getPlayer(c, "player").getUUID());
+                    return 1;
+                })))
                 .then(Commands.literal("sessionminutes").requires(s -> s.hasPermission(2))
                         .then(Commands.argument("m", DoubleArgumentType.doubleArg(0.2, 600)).executes(c -> {
                             City city = City.get(c.getSource().getServer());

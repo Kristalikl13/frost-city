@@ -37,7 +37,9 @@ public class Citizen extends PathfinderMob {
     static final EntityDataAccessor<Integer> AGE = SynchedEntityData.defineId(Citizen.class, EntityDataSerializers.INT);
     /** WALKER — прохожий; WORKER — идёт на смену/со смены; QUEUE — очередь за пайком; SICK — больной; MOURNER — похоронная процессия;
      *  HUDDLE — греется у огня; THIEF — карманник; NAMED — житель с поручением. */
-    public static final int WALKER = 0, PROTEST = 1, RALLY = 2, WORKER = 3, QUEUE = 4, SICK = 5, MOURNER = 6, HUDDLE = 7, THIEF = 8, NAMED = 9, LOST = 10, TRADER = 11;
+    public static final int WALKER = 0, PROTEST = 1, RALLY = 2, WORKER = 3, QUEUE = 4, SICK = 5, MOURNER = 6, HUDDLE = 7, THIEF = 8, NAMED = 9, LOST = 10, TRADER = 11, GUARD = 12;
+    /** Облик стражника — особая шинель (citizen_12). */
+    public static final int GUARD_SKIN = 12;
     public static final int ADULT = 0, CHILD = 1, ELDER = 2;
     /** Для карманника: у кого и сколько украл; для поручений — номер жителя. */
     public java.util.UUID victim;
@@ -84,7 +86,7 @@ public class Citizen extends PathfinderMob {
         goalSelector.addGoal(1, new Thief());
         goalSelector.addGoal(1, new Follow());
         goalSelector.addGoal(2, new WaterAvoidingRandomStrollGoal(this, 0.55) {
-            @Override public boolean canUse() { return (role() == WALKER || role() == SICK) && super.canUse(); }
+            @Override public boolean canUse() { return (role() == WALKER || role() == SICK || (role() == GUARD && gather == null)) && super.canUse(); }
         });
         goalSelector.addGoal(3, new LookAtPlayerGoal(this, Player.class, 6F));
         goalSelector.addGoal(4, new RandomLookAroundGoal(this));

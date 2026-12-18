@@ -204,4 +204,21 @@ public final class Events {
 
     @SubscribeEvent
     public static void stopping(net.minecraftforge.event.server.ServerStoppingEvent e) { com.frostcity.tech.WebMap.stop(); }
+
+    /** Речь кандидата у трибуны слышит весь город. */
+    @SubscribeEvent
+    public static void chat(net.minecraftforge.event.ServerChatEvent e) {
+        City c = City.get(e.getPlayer().server);
+        if (c.civ.speech(c, e.getPlayer(), e.getRawText())) e.setCanceled(true);
+    }
+
+    /** Урна на площади во время выборов. */
+    @SubscribeEvent
+    public static void urn(net.minecraftforge.event.entity.player.PlayerInteractEvent.RightClickBlock e) {
+        if (!(e.getEntity() instanceof net.minecraft.server.level.ServerPlayer p)) return;
+        City c = City.get(p.server);
+        if (!c.soc.election || !e.getPos().equals(Civic.tribune(c).offset(0, 0, 3))) return;
+        c.civ.ballot(c, p);
+        e.setCanceled(true);
+    }
 }

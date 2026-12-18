@@ -17,7 +17,7 @@ import net.minecraft.util.Mth;
  * больные кутаются, у огня тянут руки к теплу, на похоронах опускают головы.
  */
 public class CitizenRenderer extends HumanoidMobRenderer<Citizen, PlayerModel<Citizen>> {
-    static final ResourceLocation[] SKINS = new ResourceLocation[People.SKINS];
+    static final ResourceLocation[] SKINS = new ResourceLocation[People.SKINS + 1];   // последний — шинель стражи
 
     static {
         for (int i = 0; i < SKINS.length; i++) SKINS[i] = FrostCity.id("textures/entity/citizen/citizen_" + i + ".png");

@@ -35,6 +35,16 @@ public enum Law {
             e -> { e.crimeMul *= 0.6; e.matAdd -= 20; }),
     MILITIA("Порядок", "Народные дружины", "Преступность −25%, рабочих рук −3%.", 0, 1, -1,
             e -> { e.crimeMul *= 0.75; e.workMul *= 0.97; }),
+    // улицы (видимые законы)
+    CURFEW("Улицы", "Комендантский час", "Ночью на улицах ни души: преступность −30%, напряжение +5.", -1, -1, 1,
+            e -> { e.crimeMul *= 0.7; e.tension += 5; e.curfew = true; }),
+    EVENING_LIGHTS("Улицы", "Вечерние огни", "Площади открыты до ночи, у жаровен людно: напряжение −5, преступность +10%.", 1, 1, -1,
+            e -> { e.tension -= 5; e.crimeMul *= 1.1; }),
+    // суд
+    COURT("Суд", "Народный суд", "Нарушителей судят по закону: распорядитель может посадить в камеру до 10 минут. Преступность −10%.", 0, 1, 1,
+            e -> { e.crimeMul *= 0.9; }),
+    TRIBUNAL("Суд", "Трибунал", "Судит распорядитель единолично — до 30 минут камеры. Преступность −20%, но каждый приговор злит город.", 1, -1, 1,
+            e -> { e.crimeMul *= 0.8; e.tension += 3; }),
     // тепло
     FUEL_NORMS("Тепло", "Нормы на топливо", "Тепла районам нужно на 10% меньше, но людям холоднее.", 1, 0, 1,
             e -> { e.heatMul *= 0.9; e.coldAdd += 8; }),
@@ -67,5 +77,6 @@ public enum Law {
         public double workMul = 1, foodMul = 1, diseaseMul = 1, diseaseAdd, stampsMul = 1, stampsAdd, crimeMul = 1, crimeAdd,
                 heatMul = 1, coldMul = 1, coldAdd, shelterMul = 1, squalorAdd, matAdd, fuelAdd, tension, deathTension = 1,
                 trustLossMul = 1, playerWeight = 1;
+        public boolean curfew;
     }
 }

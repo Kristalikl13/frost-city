@@ -727,6 +727,8 @@ public final class Net {
         public List<String> journal = new ArrayList<>();
         /** Игроки онлайн: имя|x|z. */
         public List<String> players = new ArrayList<>();
+        /** Гражданская жизнь: «G|строка газеты», «D|фракция|текст|срок|выполнено», «R|фракция|репутация», «J|сек|за что», «C|до недели». */
+        public List<String> civic = new ArrayList<>();
         public List<Integer> offerId = new ArrayList<>(), offerPrice = new ArrayList<>();
         public List<String> offerSeller = new ArrayList<>();
         public List<Boolean> offerMine = new ArrayList<>();
@@ -785,6 +787,13 @@ public final class Net {
             var j = c.life.journal;
             for (int i = j.size() - 1; i >= Math.max(0, j.size() - 120); i--) d.journal.add(j.get(i).week() + "|" + j.get(i).text());
             for (ServerPlayer o : p.server.getPlayerList().getPlayers()) d.players.add(o.getGameProfile().getName() + "|" + o.getBlockX() + "|" + o.getBlockZ());
+            var cv = c.civ;
+            if (!cv.issues.isEmpty()) for (String ln : cv.issues.get(cv.issues.size() - 1)) d.civic.add("G|" + ln);
+            for (var dm : cv.demands) d.civic.add("D|" + dm.f.ordinal() + "|" + dm.text + "|" + dm.until + "|" + (cv.met(c, dm) ? 1 : 0));
+            for (var fc : com.frostcity.city.Faction.values()) if (c.soc.active.getOrDefault(fc, false)) d.civic.add("R|" + fc.ordinal() + "|" + Math.round(cv.rep(p.getUUID(), fc)));
+            long[] jl = cv.jail.get(p.getUUID());
+            if (jl != null) d.civic.add("J|" + Math.max(0, (jl[0] - System.currentTimeMillis()) / 1000) + "|" + cv.jailWhy.getOrDefault(p.getUUID(), ""));
+            if (cv.captain) d.civic.add("C|" + cv.captainUntil);
             for (var o : c.life.market) {
                 d.offerId.add(o.id); d.offerPrice.add(o.price); d.offerSeller.add(o.name); d.offerMine.add(o.seller.equals(u)); d.offerItem.add(o.item);
             }
@@ -813,7 +822,7 @@ public final class Net {
             b.writeVarIntArray(stats); b.writeDouble(merit); b.writeUtf(faction); b.writeUtf(leader); b.writeUtf(role);
             b.writeVarInt(passes); b.writeVarInt(online); b.writeVarInt(members);
             b.writeVarInt(top.size()); for (String t : top) b.writeUtf(t);
-            for (List<String> l : List.of(daily, ach, boards, journal, players)) { b.writeVarInt(l.size()); for (String t : l) b.writeUtf(t, 1024); }
+            for (List<String> l : List.of(daily, ach, boards, journal, players, civic)) { b.writeVarInt(l.size()); for (String t : l) b.writeUtf(t, 1024); }
             b.writeVarInt(offerId.size());
             for (int i = 0; i < offerId.size(); i++) { b.writeVarInt(offerId.get(i)); b.writeVarInt(offerPrice.get(i)); b.writeUtf(offerSeller.get(i)); b.writeBoolean(offerMine.get(i)); b.writeItem(offerItem.get(i)); }
             b.writeUtf(law); b.writeLong(lawLeft); b.writeVarInt(myVote); b.writeInt(cityX); b.writeInt(cityZ);
@@ -826,7 +835,7 @@ public final class Net {
             d.stats = b.readVarIntArray(); d.merit = b.readDouble(); d.faction = b.readUtf(); d.leader = b.readUtf(); d.role = b.readUtf();
             d.passes = b.readVarInt(); d.online = b.readVarInt(); d.members = b.readVarInt();
             int n = b.readVarInt(); for (int i = 0; i < n; i++) d.top.add(b.readUtf());
-            for (List<String> l : List.of(d.daily, d.ach, d.boards, d.journal, d.players)) { int k = b.readVarInt(); for (int i = 0; i < k; i++) l.add(b.readUtf(1024)); }
+            for (List<String> l : List.of(d.daily, d.ach, d.boards, d.journal, d.players, d.civic)) { int k = b.readVarInt(); for (int i = 0; i < k; i++) l.add(b.readUtf(1024)); }
             int m = b.readVarInt();
             for (int i = 0; i < m; i++) { d.offerId.add(b.readVarInt()); d.offerPrice.add(b.readVarInt()); d.offerSeller.add(b.readUtf()); d.offerMine.add(b.readBoolean()); d.offerItem.add(b.readItem()); }
             d.law = b.readUtf(); d.lawLeft = b.readLong(); d.myVote = b.readVarInt(); d.cityX = b.readInt(); d.cityZ = b.readInt();

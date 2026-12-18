@@ -45,7 +45,7 @@ SCARVES = [(170, 40, 36), (60, 90, 150), (200, 170, 60), (90, 130, 80), (220, 22
 HATS = ["ushanka", "knit", "hood", "cap"]
 
 
-def make(seed):
+def make(seed, guard=False):
     r = random.Random(seed)
     skin = r.choice(SKINS)
     hair = r.choice(HAIR)
@@ -53,6 +53,8 @@ def make(seed):
     scarf = r.choice(SCARVES)
     hat = HATS[seed % len(HATS)]
     hatc = r.choice([(96, 76, 58), (60, 50, 44), (140, 40, 40), (50, 60, 90), (120, 120, 110)])
+    if guard:   # стража: тёмно-синяя шинель, чёрный ремень, фуражка, красный шарф
+        coat, trim, belt, scarf, hat, hatc = (50, 58, 76), (34, 38, 50), (18, 18, 22), (150, 36, 32), "cap", (38, 42, 56)
     pants = r.choice([(46, 44, 50), (60, 54, 44), (40, 44, 56)])
     boots = r.choice([(110, 106, 100), (50, 46, 44), (80, 60, 44)])
     im = Image.new("RGBA", (64, 64), (0, 0, 0, 0))
@@ -212,4 +214,5 @@ if __name__ == "__main__":
     os.makedirs(OUT, exist_ok=True)
     for i in range(12):
         make(i * 7 + 3).save(os.path.join(OUT, f"citizen_{i}.png"))
+    make(97, guard=True).save(os.path.join(OUT, "citizen_12.png"))
     print("citizens ok")

@@ -29,6 +29,12 @@ public final class City extends SavedData {
 
     public static City get(MinecraftServer s) { return s.overworld().getDataStorage().computeIfAbsent(City::load, City::new, NAME); }
 
+    /** Город текущего сервера (или null вне сервера). */
+    public static City current() {
+        var s = net.minecraftforge.server.ServerLifecycleHooks.getCurrentServer();
+        return s == null ? null : get(s);
+    }
+
     // ------------------------------------------------------------------ клетки и районы
     public enum TState { ICE, BREAKING, CLEAR, BUILDING, BUILT, DEMOLISH }
 
@@ -160,6 +166,8 @@ public final class City extends SavedData {
     public final Quarters quarters = new Quarters();
     /** Общество: фракции, законы, Совет, выборы. */
     public final Society soc = new Society();
+    /** Гражданская жизнь: требования, подполье, суд, газета, трибуна, Капитан, репутация. */
+    public final Civic civ = new Civic();
 
     /** Мгновенные расчёты (не хранятся): потоки в неделю и показатели. */
     public final double[] rate = new double[Res.values().length];
@@ -352,6 +360,7 @@ public final class City extends SavedData {
     }
 
     public boolean canAct(ServerPlayer p) {
+        if (civ.captain) return p.hasPermissions(2);   // при Капитане решает только он (и администрация)
         return p.hasPermissions(2) || (steward != null && steward.equals(p.getUUID()));
     }
 
@@ -613,6 +622,7 @@ public final class City extends SavedData {
 
     // ================================================================== ход времени
     public void tick(ServerLevel l) {
+        if (l.getGameTime() % 20 == 0) civ.tick(this, l.getServer());
         long now = System.currentTimeMillis();
         if (lastMs == 0) lastMs = now;
         long dms = Math.min(60_000L, Math.max(0, now - lastMs));
@@ -689,6 +699,7 @@ public final class City extends SavedData {
             week++;
             weekly();
             soc.weekly(this, l.getServer());
+            civ.weekly(this, l.getServer());
         }
         setDirty();
     }
@@ -807,6 +818,7 @@ public final class City extends SavedData {
         t.put("wilds", wilds.save());
         t.put("life", life.save());
         t.put("happen", happen.save());
+        t.put("civ", civ.save());
         t.put("eco", eco.save());
         t.putInt("auto", automatons);
         t.putLongArray("stations", stations.stream().mapToLong(Long::longValue).toArray());
@@ -863,6 +875,7 @@ public final class City extends SavedData {
         c.wilds.load(t.getCompound("wilds"));
         c.life.load(t.getCompound("life"));
         c.happen.load(t.getCompound("happen"));
+        c.civ.load(t.getCompound("civ"));
         c.eco.load(c, t.getCompound("eco"));
         c.automatons = t.getInt("auto");
         for (long v : t.getLongArray("stations")) c.stations.add(v);
