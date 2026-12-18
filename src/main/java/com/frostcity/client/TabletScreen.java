@@ -247,7 +247,7 @@ public class TabletScreen extends Screen {
             yy += 11;
         }
         int tx = cx + half + 10;
-        TabletPages.achievements(this, g, f, tx, cy + 30, cw - half - 10);
+        TabletPages.achievements(this, g, f, tx, cy + 42, cw - half - 10);
         TabletPages.work(this, g, f, cx, yy + 4, half);
     }
 
