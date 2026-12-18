@@ -90,9 +90,10 @@ public final class Atmos {
         e.setBlue(Mth.lerp(0.85F, e.getBlue(), b * k));
     }
 
-    /** Цветокоррекция кадра — до интерфейса. */
+    /** Цветокоррекция мира — сразу после погоды (до руки и интерфейса; работает и со скрытым интерфейсом F1). */
     @SubscribeEvent
-    public static void grade(RenderGuiEvent.Pre e) {
+    public static void grade(net.minecraftforge.client.event.RenderLevelStageEvent e) {
+        if (e.getStage() != net.minecraftforge.client.event.RenderLevelStageEvent.Stage.AFTER_WEATHER) return;
         if (!Cfg.grade || failed) return;
         if (oculus == null) oculus = ModList.get().isLoaded("oculus") || ModList.get().isLoaded("iris");
         if (oculus) return;
@@ -106,7 +107,8 @@ public final class Atmos {
             RenderSystem.disableDepthTest();
             RenderSystem.resetTextureMatrix();
             chain.process(e.getPartialTick());
-            t.bindWrite(true);
+            t.bindWrite(false);
+            RenderSystem.enableDepthTest();
             RenderSystem.enableBlend();
             RenderSystem.defaultBlendFunc();
         } catch (Exception ex) {
