@@ -40,6 +40,10 @@ void main() {
     float haze = (1.0 - exp(-d * (0.004 + 0.01 * rainStrength))) * HAZE;
     vec3 hazeCol = mix(vec3(0.62, 0.70, 0.80), fogColor, 0.5);
     if (isEyeInWater == 0 && texture(depthtex0, uv).r < 1.0) c = mix(c, hazeCol, haze);
+    // сжатие светов: снег не слепит
+    float l0 = luma(c);
+    float lc = l0 < 0.42 ? l0 : 0.42 + (l0 - 0.42) * mix(1.0, 0.45, GRADE);
+    c *= lc / max(l0, 1e-4);
     // цветокоррекция: приглушить насыщенность, холодные тени, тёплые света остаются тёплыми
     float l = luma(c);
     vec3 desat = mix(vec3(l), c, 0.72);
@@ -52,5 +56,5 @@ void main() {
     c *= 1.0 - dot(q, q) * VIGNETTE * 1.6;
     float n = fract(sin(dot(uv * vec2(viewWidth, viewHeight) + frameTimeCounter * 61.0, vec2(12.9898, 78.233))) * 43758.5453);
     c += (n - 0.5) * GRAIN;
-    gl_FragColor = vec4(clamp(c, 0.0, 1.0), 1.0);
+    gl_FragData[0] = vec4(clamp(c, 0.0, 1.0), 1.0);
 }
