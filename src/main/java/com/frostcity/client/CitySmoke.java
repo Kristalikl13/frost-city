@@ -32,7 +32,7 @@ public final class CitySmoke {
         Minecraft mc = Minecraft.getInstance();
         if (mc.level == null || mc.player == null || mc.isPaused() || STACKS.isEmpty()) return;
         double px = mc.player.getX(), pz = mc.player.getZ();
-        float wind = HeatState.broken ? 0.02F : 0.0F;
+        float wind = com.frostcity.arch.HeatState.broken ? 0.02F : 0.0F;
         int budget = 60;
         for (int k = 0; k < budget; k++) {
             long[] s = STACKS.get(R.nextInt(STACKS.size()));
