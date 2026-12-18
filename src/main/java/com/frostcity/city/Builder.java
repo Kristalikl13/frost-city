@@ -378,8 +378,43 @@ public final class Builder {
                     int m = Integer.MAX_VALUE;
                     for (int a = 0; a < 8; a++) m = Math.min(m, lv.getHeight(Heightmap.Types.WORLD_SURFACE, s.x + (int) (Math.cos(a * 0.785) * 8), s.z + (int) (Math.sin(a * 0.785) * 8)));
                     base[0] = m - 1;
-                } else base[0] = lv.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, s.x, s.z) - 1;
+                } else {
+                    // на склоне место выглядит плохо: ищем рядом самую ровную площадку
+                    int bx = s.x, bz = s.z, best = Integer.MAX_VALUE;
+                    for (int k = 0; k < 24; k++) {
+                        double a = k * 2.39996, r = k == 0 ? 0 : 10 + k * 3;
+                        int x = s.x + (int) (Math.cos(a) * r), z = s.z + (int) (Math.sin(a) * r);
+                        int lo = Integer.MAX_VALUE, hi = Integer.MIN_VALUE;
+                        for (int q = 0; q < 8; q++) {
+                            int h = lv.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x + (int) (Math.cos(q * 0.785) * 18), z + (int) (Math.sin(q * 0.785) * 18));
+                            lo = Math.min(lo, h); hi = Math.max(hi, h);
+                        }
+                        int score = (hi - lo) * 10 + (int) r / 4;
+                        if (score < best) { best = score; bx = x; bz = z; }
+                    }
+                    s.x = bx; s.z = bz;
+                    for (int cx = (s.x - 27) >> 4; cx <= (s.x + 27) >> 4; cx++)
+                        for (int cz = (s.z - 27) >> 4; cz <= (s.z + 27) >> 4; cz++) lv.getChunk(cx, cz);
+                    base[0] = lv.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, s.x, s.z) - 1;
+                    c.setDirty();
+                }
                 s.y = base[0];
+                if (!relicsOnly) {
+                    // площадка: над землёй места — пусто (сугробы, деревья, склон срезаем), под ней — плотный снег
+                    int y00 = base[0];
+                    java.util.Set<Long> cols = new java.util.HashSet<>();
+                    for (int k = 0; k < tp.size(); k++) if (tp.y[k] == 0) cols.add(BlockPos.asLong(s.x + tp.x[k], 0, s.z + tp.z[k]));
+                    BlockPos.MutableBlockPos m = new BlockPos.MutableBlockPos();
+                    for (long col : cols) {
+                        int x = BlockPos.getX(col), z = BlockPos.getZ(col);
+                        for (int y = y00 + 1; y < y00 + 34; y++) if (!lv.getBlockState(m.set(x, y, z)).isAir()) lv.setBlock(m, Blocks.AIR.defaultBlockState(), FLAGS);
+                        for (int y = y00 - 1; y > y00 - 30; y--) {
+                            BlockState under = lv.getBlockState(m.set(x, y, z));
+                            if (under.isAir() || under.canBeReplaced()) lv.setBlock(m, (y00 - y) < 3 ? Blocks.SNOW_BLOCK.defaultBlockState() : Blocks.PACKED_ICE.defaultBlockState(), FLAGS);
+                            else break;
+                        }
+                    }
+                }
             }
             int y0 = base[0];
             while (i[0] < tp.size() && b[0] > 0) {
