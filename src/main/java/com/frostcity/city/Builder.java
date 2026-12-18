@@ -38,6 +38,27 @@ public final class Builder {
 
     public static boolean busy() { return !QUEUE.isEmpty(); }
 
+    static void enqueue(Task t) { QUEUE.add(t); }
+
+    /** Перестроить готовую клетку другим шаблоном (район вырос ввысь): расчистить и поставить заново. */
+    static void rebuild(ServerLevel l, City c, City.Tile t, DType type) {
+        DONE.remove(t.key());
+        int[] phase = {0};
+        QUEUE.add((lv, b) -> {
+            if (phase[0] == 0) {
+                if (!clearTo(lv, c, t, 1, b)) return false;
+                DONE.remove(t.key());
+                phase[0] = 1;
+            }
+            if (!buildTo(lv, c, t, type, 1, b)) return false;
+            DONE.remove(t.key());
+            Signs.update(lv, c, t);
+            com.frostcity.net.Net.sendSmoke(lv, c, null);
+            Urban.forget(t);
+            return true;
+        });
+    }
+
     public static void reset() { QUEUE.clear(); DONE.clear(); }
 
     // ------------------------------------------------------------------ координаты
@@ -299,6 +320,7 @@ public final class Builder {
 
     static boolean buildDone(ServerLevel l, City c, City.Tile t) {
         int[] b = {BUDGET * 4};
+        if (!DONE.containsKey(t.key())) Urban.unscaffold(c, l, t);   // леса и кран убрать перед последним этапом
         DType type = t.pending == null ? DType.HOUSING : t.pending;
         boolean ok = buildTo(l, c, t, type, 1, b);
         if (ok) DONE.remove(t.key());

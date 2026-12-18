@@ -78,6 +78,7 @@ public final class People {
             huddles(l, c, all, night || storm >= 1);
             thieves(l, c, all);
             guards(l, c, all);
+            builders(l, c, all);
             Named.tick(l, c, all);
         }
         // новые прохожие возле игроков в городе
@@ -335,6 +336,23 @@ public final class People {
                 l.sendParticles(net.minecraft.core.particles.ParticleTypes.CRIT, t.getX(), t.getY() + 1, t.getZ(), 10, 0.3, 0.4, 0.3, 0.1);
                 t.discard();
             } else if (g.tickCount % 10 == 0) g.getNavigation().moveTo(t, 1.0);
+        }
+    }
+
+    /** Живые стройки: у клетки в стройке работают трое строителей (стучат молотками у лесов). */
+    static void builders(ServerLevel l, City c, List<Citizen> all) {
+        for (City.Tile t : c.tiles.values()) {
+            if (t.state != City.TState.BUILDING) continue;
+            Vec3 at = new Vec3(c.center.getX() + Hex.cx(t.q, t.r) + 0.5, c.center.getY() + 1, c.center.getZ() + Hex.cz(t.q, t.r) + 0.5);
+            if (l.getNearestPlayer(at.x, at.y, at.z, 70, false) == null) continue;
+            long have = all.stream().filter(e -> e.role() == Citizen.WORKER && !e.isRemoved() && e.gather != null && e.gather.distanceToSqr(at) < 20 * 20).count();
+            if (have >= 3) continue;
+            BlockPos s = street(l, c, at, 6, 22);
+            if (s == null) continue;
+            Citizen e = spawnAt(l, Vec3.atBottomCenterOf(s), R.nextInt(SKINS), Citizen.WORKER);
+            if (e == null) continue;
+            e.gather = at.add(R.nextDouble() * 12 - 6, 0, R.nextDouble() * 12 - 6);
+            e.until = System.currentTimeMillis() + 120_000;
         }
     }
 

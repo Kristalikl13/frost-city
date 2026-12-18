@@ -72,7 +72,11 @@ public final class Tiles {
         }
     }
 
-    public static String nameFor(City.Tile t, DType type) { return nameFor(type, t.variant, t.dep); }
+    public static String nameFor(City.Tile t, DType type) {
+        if (type == DType.HOUSING && t.tall) return "housing_tall_" + (t.variant % 3);
+        if (type == DType.HOUSING && t.style > 0) return new String[]{"", "housing_eng_", "housing_hearth_", "housing_ward_"}[Math.min(3, t.style)] + (t.variant % 2);
+        return nameFor(type, t.variant, t.dep);
+    }
 
     public static String nameFor(DType type, int variant, Dep dep) {
         return switch (type) {

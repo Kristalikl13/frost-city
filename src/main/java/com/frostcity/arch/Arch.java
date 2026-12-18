@@ -138,7 +138,15 @@ public final class Arch {
 
     /** Тёплое окно: рама с переплётом, жёлтый свет изнутри, иней по углам. */
     public static class Window extends Shaped {
-        public Window(Properties p) { super(p, Block.box(0, 0, 6.5, 16, 16, 9.5), Block.box(6.5, 0, 0, 9.5, 16, 16)); }
+        /** Горит ли свет за окном: город гасит окна при нехватке тепла и в ветхих районах. */
+        public static final BooleanProperty LIT = BooleanProperty.create("lit");
+
+        public Window(Properties p) {
+            super(p, Block.box(0, 0, 6.5, 16, 16, 9.5), Block.box(6.5, 0, 0, 9.5, 16, 16));
+            registerDefaultState(stateDefinition.any().setValue(FACING, Direction.NORTH).setValue(LIT, true));
+        }
+
+        @Override protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> b) { b.add(FACING, LIT); }
     }
 
     /** Газовый фонарь на столбе. */
@@ -183,10 +191,14 @@ public final class Arch {
 
         @Override public VoxelShape getShape(BlockState s, BlockGetter l, BlockPos p, CollisionContext c) { return S; }
 
+        /** Решётка теплотрассы: при достатке тепла парит, при нехватке — пар редеет и оседает иней. */
         @Override
         public void animateTick(BlockState s, Level l, BlockPos p, RandomSource r) {
-            if (r.nextFloat() < 0.45F)
+            float k = HeatState.broken ? 0.3F : HeatState.ratio;
+            if (r.nextFloat() < 0.45F * Math.min(1F, k))
                 l.addParticle(ParticleTypes.CLOUD, p.getX() + 0.2 + r.nextDouble() * 0.6, p.getY() + 0.2, p.getZ() + 0.2 + r.nextDouble() * 0.6, 0, 0.03 + r.nextDouble() * 0.03, 0);
+            if (k < 0.85F && r.nextFloat() < (0.85F - k) * 0.6F)
+                l.addParticle(ParticleTypes.SNOWFLAKE, p.getX() + r.nextDouble(), p.getY() + 0.6, p.getZ() + r.nextDouble(), 0, -0.02, 0);
         }
     }
 

@@ -40,7 +40,7 @@ def roof_slab(m, t="bottom"):
 
 
 # ------------------------------------------------------------------ здание
-def building(p, x0, z0, x1, z1, floors, style, roof="mansard", rnd=None, shopfront=True, lit_chance=0.62):
+def building(p, x0, z0, x1, z1, floors, style, roof="mansard", rnd=None, shopfront=True, lit_chance=0.62, roofs=None):
     """Корпус на участке [x0..x1]×[z0..z1] (включительно). Этаж 4 блока, цоколь 5."""
     rnd = rnd or p.rnd
     wall, wm, pil = style
@@ -97,7 +97,7 @@ def building(p, x0, z0, x1, z1, floors, style, roof="mansard", rnd=None, shopfro
         p.b(mx, 2, z, "iron_door[facing=%s,half=upper]" % f)
         p.b(mx, 3, z, "polished_blackstone_bricks")
         p.b(mx, 4, z, "frostcity:gas_lamp")
-    rm = rnd.choice(ROOFS)
+    rm = rnd.choice(roofs or ROOFS)
     if roof == "mansard":
         mansard(p, x0, z0, x1, z1, top, rm, rnd)
     elif roof == "gable":
@@ -316,21 +316,34 @@ def skybridges(p, built, rnd, n=2):
 
 
 # ------------------------------------------------------------------ районы
-def housing2(v):
-    """Жилой квартал: 3–6 корпусов по 3–6 этажей, мансарды и плоские крыши с баками, переходы между корпусами."""
-    p = P(9100 + v)
+# облик кварталов по фракции (идея 6): стены, крыши, формы крыш
+STYLES = {
+    "eng": ([("polished_andesite", "polished_andesite", "frostcity:riveted_plate"), ("smooth_stone", "smooth_stone", "frostcity:riveted_plate"),
+             ("light_gray_terracotta", "stone", "polished_deepslate")], ["oxidized_cut_copper", "weathered_cut_copper"], ["flat", "flat", "mansard"]),
+    "hearth": ([("stripped_spruce_wood", "spruce", "spruce_log"), ("spruce_planks", "spruce", "stripped_dark_oak_wood"),
+                ("stripped_dark_oak_wood", "dark_oak", "spruce_log")], ["deepslate_tile"], ["gable", "gable", "mansard"]),
+    "ward": ([("stone_bricks", "stone_brick", "polished_blackstone_bricks"), ("deepslate_bricks", "deepslate_brick", "deepslate_tiles"),
+              ("polished_blackstone_bricks", "polished_blackstone_brick", "chiseled_polished_blackstone")], ["deepslate_tile"], ["flat", "mansard"]),
+}
+
+
+def housing2(v, floors_rng=None, style=None, seed=9100):
+    """Жилой квартал: 3–6 корпусов по 3–6 этажей, мансарды и плоские крыши с баками, переходы между корпусами.
+    floors_rng — этажность (высокие варианты — идея 1), style — облик фракции (идея 6)."""
+    p = P(seed + v)
     rnd = p.rnd
     paved(p)
-    floors_rng = [(2, 3), (3, 5), (4, 6)][v % 3]
+    floors_rng = floors_rng or [(2, 3), (3, 5), (4, 6)][v % 3]
+    walls, roofs, shapes = STYLES[style] if style else (WALLS, None, ["mansard", "mansard", "gable", "flat"])
     built = []
     oz = rnd.choice((-1, 0, 1)) * 3
     alleys = (lambda x, z: abs(z - oz) <= 1, lambda x, z: abs(x - (5 if v % 2 else -5)) <= 1 and z > oz)
     for l in pack(rnd, 6, 11, gap=0, alleys=alleys, tries=1500):
         x0, z0, x1, z1 = l
         fl = rnd.randint(*floors_rng)
-        style = rnd.choice(WALLS)
-        roof = rnd.choice(["mansard", "mansard", "gable", "flat"])
-        top = building(p, x0, z0, x1, z1, fl, style, roof, rnd)
+        st_ = rnd.choice(walls)
+        roof = rnd.choice(shapes)
+        top = building(p, x0, z0, x1, z1, fl, st_, roof, rnd, roofs=roofs)
         built.append((x0, z0, x1, z1, top))
     skybridges(p, built, rnd, n=2 + v % 2)
     snow_roofs(p, 0.7)
@@ -691,8 +704,83 @@ DENSE = ["hub_heating", "hub_institute", "hub_medical", "hub_watch", "hub_mainte
          "coal_mine", "oil_field", "materials_yard", "salvage_site"]
 
 
+def shelter():
+    """Убежище от мглы (идея 8): каменный павильон-вход с гермодверью, лестница вниз, бункер на 30 блоков под землёй."""
+    p = P(9960)
+    rnd = p.rnd
+    paved(p)
+    building(p, -6, -5, 6, 5, 1, ("polished_blackstone_bricks", "polished_blackstone_brick", "deepslate_tiles"), "flat", rnd, shopfront=False, lit_chance=0.9)
+    # спуск
+    for i in range(0, 12):
+        y = -i
+        for x in (-1, 0, 1):
+            p.b(x, y, -3 + i, st("polished_blackstone_brick", "south") if i < 11 else "polished_blackstone_bricks")
+            for h in range(1, 4):
+                p.b(x, y + h, -3 + i, "air")
+    # зал бункера
+    for x in range(-8, 9):
+        for z in range(2, 14):
+            for y in range(-12, -6):
+                edge = x in (-8, 8) or z in (2, 13) or y in (-12, -7)
+                if (x, y, z) in p.e and y > -12 and not edge:
+                    continue
+                p.b(x, y, z, "polished_deepslate" if edge else "air")
+    for i in range(0, 12):               # лестница сквозь потолок зала
+        for x in (-1, 0, 1):
+            for h in range(1, 4):
+                if -i + h > -12:
+                    p.b(x, -i + h, -3 + i, "air")
+    for x in range(-6, 7, 4):
+        p.b(x, -8, 7, "frostcity:gas_lamp")
+        for z in (4, 11):
+            p.b(x, -11, z, "white_wool"); p.b(x + 1, -11, z, "white_carpet")
+    for z in range(4, 12, 3):
+        p.b(-7, -11, z, "barrel[facing=up]")
+        p.b(7, -11, z, "frostcity:brazier")
+    p.b(0, -11, 12, "frostcity:heat_vent")
+    return p
+
+
+def windbreak():
+    """Ветролом (идея 9): дуга ледяной стены с контрфорсами и смотровой площадкой на краю города."""
+    p = P(9950)
+    rnd = p.rnd
+    paved(p, "farm")
+    for a in range(-70, 71, 2):
+        ar = math.radians(a + 90)
+        x, z = round(math.cos(ar) * 14), round(math.sin(ar) * 14) - 4
+        h = 9 + int(2 * math.sin(a * 0.3))
+        for y in range(1, h):
+            for d in (0, 1):
+                xx, zz = x, z + d
+                p.b(xx, y, zz, "packed_ice" if (y + a) % 5 else "blue_ice")
+        p.b(x, h, z, SNOW2)
+        if a % 20 == 0:
+            for y in range(1, h + 2):
+                p.b(x, y, z - 1, "polished_blackstone_bricks")
+    for x in range(-3, 4):
+        for z in range(3, 8):
+            p.b(x, 6, z, "spruce_planks")
+    for y in range(1, 6):
+        for x, z in ((-3, 3), (3, 3), (-3, 7), (3, 7)):
+            p.b(x, y, z, "spruce_log[axis=y]")
+    p.b(0, 7, 5, "frostcity:gas_lamp")
+    return p
+
+
 TEMPLATES = {
     "plaza": plaza,
+    "hub_shelter": shelter,
+    "hub_windbreak": windbreak,
+    "housing_tall_0": lambda: housing2(0, (6, 8), None, 9500),
+    "housing_tall_1": lambda: housing2(1, (6, 9), None, 9500),
+    "housing_tall_2": lambda: housing2(2, (7, 9), None, 9500),
+    "housing_eng_0": lambda: housing2(0, (3, 6), "eng", 9600),
+    "housing_eng_1": lambda: housing2(1, (4, 7), "eng", 9600),
+    "housing_hearth_0": lambda: housing2(0, (2, 4), "hearth", 9700),
+    "housing_hearth_1": lambda: housing2(1, (2, 4), "hearth", 9700),
+    "housing_ward_0": lambda: housing2(0, (3, 5), "ward", 9800),
+    "housing_ward_1": lambda: housing2(1, (3, 5), "ward", 9800),
     "generator": generator2,
     "housing_0": lambda: old_quarter(0),
     "housing_1": lambda: housing2(1),

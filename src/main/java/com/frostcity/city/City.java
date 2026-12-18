@@ -51,6 +51,9 @@ public final class City extends SavedData {
         public Hub hub;               // хаб на клетке (вместо района)
         public Faction owner;         // квартал фракции (null — общая клетка)
         public UUID sign;             // табличка над клеткой
+        public boolean tall;          // жильё перестроено в высокий вариант (район вырос)
+        public int style;             // облик по фракции: 0 обычный, 1 инженеры, 2 Очаг, 3 Блюстители
+        public boolean rubble;        // после сноса — завал
 
         public long key() { return Hex.key(q, r); }
 
@@ -63,6 +66,9 @@ public final class City extends SavedData {
             if (hub != null) t.putString("hub", hub.name());
             if (owner != null) t.putString("own", owner.name());
             if (sign != null) t.putUUID("sign", sign);
+            if (tall) t.putBoolean("tall", true);
+            if (style != 0) t.putInt("sty", style);
+            if (rubble) t.putBoolean("rub", true);
             return t;
         }
 
@@ -76,6 +82,7 @@ public final class City extends SavedData {
             if (t.contains("hub")) try { x.hub = Hub.valueOf(t.getString("hub")); } catch (Exception ignored) {}
             if (t.contains("own")) try { x.owner = Faction.valueOf(t.getString("own")); } catch (Exception ignored) {}
             if (t.hasUUID("sign")) x.sign = t.getUUID("sign");
+            x.tall = t.getBoolean("tall"); x.style = t.getInt("sty"); x.rubble = t.getBoolean("rub");
             return x;
         }
     }
@@ -168,6 +175,8 @@ public final class City extends SavedData {
     public final Society soc = new Society();
     /** Гражданская жизнь: требования, подполье, суд, газета, трибуна, Капитан, репутация. */
     public final Civic civ = new Civic();
+    /** Город и районы: рост ввысь, износ, гаснущие окна, стройки, трамвай, завалы, облик по фракциям. */
+    public final Urban urb = new Urban();
 
     /** Мгновенные расчёты (не хранятся): потоки в неделю и показатели. */
     public final double[] rate = new double[Res.values().length];
@@ -399,6 +408,8 @@ public final class City extends SavedData {
         else newDistrict(t, type);
         t.pending = type;
         t.state = TState.BUILDING;
+        if (type == DType.HOUSING) t.style = Urban.styleFor(this);
+        Urban.startBuild(this, p.serverLevel(), t);
         t.progress = 0;
         setDirty();
         broadcast((near != null ? "Расширение: " + near.name : "Новый район: " + type.ru.toLowerCase()) + " — стройка на клетке " + t.q + ":" + t.r, ChatFormatting.GOLD);
@@ -415,6 +426,7 @@ public final class City extends SavedData {
         t.hub = h;
         t.pending = null;
         t.state = TState.BUILDING;
+        Urban.startBuild(this, p.serverLevel(), t);
         t.progress = 0;
         setDirty();
         broadcast("Стройка хаба: " + h.ru + " на клетке " + t.q + ":" + t.r, ChatFormatting.GOLD);
@@ -567,7 +579,9 @@ public final class City extends SavedData {
             upkeep += up;
         }
         shelter *= e.shelterMul;
+        heatDemand *= 1 - 0.05 * Math.min(3, hubCount(Hub.WINDBREAK));
         workEff = workNeed <= 0 ? 1 : Math.min(1, workforce / workNeed);
+        workEff *= 1 - urb.avgWear(this) / 300;   // ветхие районы работают хуже
         boolean fuel = stock[Res.FUEL.ordinal()] > 0;
         int g2 = way(Idea.GEN2), g3 = way(Idea.GEN3);
         double heatK = (g2 == 0 ? 1.1 : 1) * (g3 == 0 ? 1.1 : 1), burnK = (g2 == 1 ? 0.9 : 1) * (g3 == 1 ? 0.9 : 1) * (hubCount(Hub.FUEL) > 0 ? 0.95 : 1);
@@ -623,6 +637,7 @@ public final class City extends SavedData {
     // ================================================================== ход времени
     public void tick(ServerLevel l) {
         if (l.getGameTime() % 20 == 0) civ.tick(this, l.getServer());
+        if (founded) urb.tick(this, l);
         long now = System.currentTimeMillis();
         if (lastMs == 0) lastMs = now;
         long dms = Math.min(60_000L, Math.max(0, now - lastMs));
@@ -649,7 +664,7 @@ public final class City extends SavedData {
                 case DEMOLISH -> {
                     t.progress += dw * daysPerWeek / 0.5;
                     if (t.sign != null) Signs.remove(l, t);
-                    if (t.progress >= 1) { t.progress = 1; if (Builder.demolishDone(l, this, t)) { t.state = TState.CLEAR; t.progress = 0; } }
+                    if (t.progress >= 1) { t.progress = 1; if (Builder.demolishDone(l, this, t)) { t.state = TState.CLEAR; t.progress = 0; Urban.rubble(this, l, t); } }
                 }
                 default -> {}
             }
@@ -700,6 +715,7 @@ public final class City extends SavedData {
             weekly();
             soc.weekly(this, l.getServer());
             civ.weekly(this, l.getServer());
+            urb.weekly(this, l);
         }
         setDirty();
     }
@@ -723,7 +739,7 @@ public final class City extends SavedData {
         for (int i = 0; i < 5; i++) trouble[i] += (target[i] - trouble[i]) * k;
         // люди: смерти от холода, голода, болезней; прирост, когда спокойно
         double die = 0;
-        if (trouble[0] > 40) die += (trouble[0] - 40) / 60 * 0.03;
+        if (trouble[0] > 40) die += (trouble[0] - 40) / 60 * 0.03 * (story.stormLevel >= 2 ? 1 - 0.25 * Math.min(2, hubCount(Hub.SHELTER)) : 1);
         if (trouble[1] > 40) die += (trouble[1] - 40) / 60 * 0.04;
         if (trouble[3] > 50) die += (trouble[3] - 50) / 50 * 0.02;
         double grow = (trouble[0] < 25 && trouble[1] < 20 && homeless < 0.05) ? 0.012 : 0;
@@ -819,6 +835,7 @@ public final class City extends SavedData {
         t.put("life", life.save());
         t.put("happen", happen.save());
         t.put("civ", civ.save());
+        t.put("urb", urb.save());
         t.put("eco", eco.save());
         t.putInt("auto", automatons);
         t.putLongArray("stations", stations.stream().mapToLong(Long::longValue).toArray());
@@ -876,6 +893,7 @@ public final class City extends SavedData {
         c.life.load(t.getCompound("life"));
         c.happen.load(t.getCompound("happen"));
         c.civ.load(t.getCompound("civ"));
+        c.urb.load(t.getCompound("urb"));
         c.eco.load(c, t.getCompound("eco"));
         c.automatons = t.getInt("auto");
         for (long v : t.getLongArray("stations")) c.stations.add(v);

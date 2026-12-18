@@ -1,18 +1,33 @@
 {
  "variants": {
-  "facing=north": {
+  "facing=north,lit=true": {
    "model": "frostcity:block/warm_window"
   },
-  "facing=east": {
+  "facing=east,lit=true": {
    "model": "frostcity:block/warm_window",
    "y": 90
   },
-  "facing=south": {
+  "facing=south,lit=true": {
    "model": "frostcity:block/warm_window",
    "y": 180
   },
-  "facing=west": {
+  "facing=west,lit=true": {
    "model": "frostcity:block/warm_window",
+   "y": 270
+  },
+  "facing=north,lit=false": {
+   "model": "frostcity:block/warm_window_dark"
+  },
+  "facing=east,lit=false": {
+   "model": "frostcity:block/warm_window_dark",
+   "y": 90
+  },
+  "facing=south,lit=false": {
+   "model": "frostcity:block/warm_window_dark",
+   "y": 180
+  },
+  "facing=west,lit=false": {
+   "model": "frostcity:block/warm_window_dark",
    "y": 270
   }
  }

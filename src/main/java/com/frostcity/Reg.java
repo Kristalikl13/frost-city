@@ -66,7 +66,7 @@ public final class Reg {
     public static final RegistryObject<Block> SMOKESTACK = block("smokestack", () -> new com.frostcity.arch.Arch.Chimney(stone().noOcclusion(), true));
     public static final RegistryObject<Block> STEAM_PIPE = block("steam_pipe", () -> new com.frostcity.arch.Arch.Pipe(metal().noOcclusion()));
     public static final RegistryObject<Block> BOILER_TANK = block("boiler_tank", () -> new com.frostcity.arch.Arch.Boiler(metal().noOcclusion()));
-    public static final RegistryObject<Block> WARM_WINDOW = block("warm_window", () -> new com.frostcity.arch.Arch.Window(BlockBehaviour.Properties.of().mapColor(MapColor.METAL).strength(1F).sound(SoundType.GLASS).noOcclusion().lightLevel(s -> 10)));
+    public static final RegistryObject<Block> WARM_WINDOW = block("warm_window", () -> new com.frostcity.arch.Arch.Window(BlockBehaviour.Properties.of().mapColor(MapColor.METAL).strength(1F).sound(SoundType.GLASS).noOcclusion().lightLevel(s -> s.getValue(com.frostcity.arch.Arch.Window.LIT) ? 10 : 0)));
     public static final RegistryObject<Block> GAS_LAMP = block("gas_lamp", () -> new com.frostcity.arch.Arch.Lamp(metal().noOcclusion().lightLevel(s -> 15)));
     public static final RegistryObject<Block> LAMP_POST = block("lamp_post", () -> new com.frostcity.arch.Arch.Post(metal().noOcclusion()));
     public static final RegistryObject<Block> HEAT_VENT = block("heat_vent", () -> new com.frostcity.arch.Arch.Vent(metal().noOcclusion().lightLevel(s -> 7)));
