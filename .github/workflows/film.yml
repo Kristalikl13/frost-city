@@ -7,7 +7,7 @@ on:
         description: сцена (pack1, pack2, …)
         default: pack1
   push:
-    branches: ["film-pack*"]
+    branches: ["film-pack*", "film-shader*"]
 
 permissions:
   contents: write
