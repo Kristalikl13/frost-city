@@ -132,10 +132,10 @@ public final class CityGen extends Feature<NoneFeatureConfiguration> {
         // постройки старого города, своя часть в этом чанке
         for (long k : cells) {
             int q = Hex.q(k), r = Hex.r(k);
-            if (!CityPlan.built(q, r)) continue;
+            if (!CityPlan.inOld(q, r)) continue;
             DType type = CityPlan.type(q, r);
             int v = CityPlan.variant(q, r);
-            String name = type == DType.GENERATOR ? "generator" : Tiles.nameFor(type, v, com.frostcity.city.Dep.COAL);
+            String name = type == null ? "plaza" : type == DType.GENERATOR ? "generator" : Tiles.nameFor(type, v, com.frostcity.city.Dep.COAL);
             Tiles.Template tp = Tiles.get(server, name);
             Mirror mx = (v & 16) != 0 ? Mirror.FRONT_BACK : Mirror.NONE, mz = (v & 32) != 0 ? Mirror.LEFT_RIGHT : Mirror.NONE;
             int cx = CityPlan.X + Hex.cx(q, r), cz = CityPlan.Z + Hex.cz(q, r);

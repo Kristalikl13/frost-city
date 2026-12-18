@@ -638,7 +638,35 @@ def colony():
     return p
 
 
+def plaza():
+    """Площадь у генератора (пустая клетка старого города): мощение кругами, кольцо тёплых решёток, жаровни, скамьи.
+    Только земля и мелочь — если здесь потом строят квартал, шаблон квартала ляжет поверх."""
+    p = P(9970)
+    rnd = p.rnd
+    paved(p)
+    for x, z in CELL:
+        if edge(x, z) < 3.5:
+            continue
+        r = math.hypot(x, z)
+        ring = int(r) % 4
+        p.b(x, 0, z, "polished_andesite" if ring == 0 else "stone_bricks" if ring in (1, 3) else "cobblestone")
+        p.b(x, 1, z, "air")
+        if 6.5 <= r < 7.5 and (x + z) % 2 == 0:
+            p.b(x, 1, z, "frostcity:heat_vent")
+    for a in range(0, 360, 60):
+        x, z = round(10 * math.cos(math.radians(a))), round(10 * math.sin(math.radians(a)))
+        p.b(x, 1, z, "frostcity:brazier" if a % 120 == 0 else "campfire[lit=true]")
+        bx, bz = round(12.5 * math.cos(math.radians(a + 30))), round(12.5 * math.sin(math.radians(a + 30)))
+        p.b(bx, 1, bz, st("spruce", "north" if bz > 0 else "south"))
+    p.b(0, 1, 0, "frostcity:gas_lamp")
+    for y in range(1, 4):
+        p.b(0, y, 0, "frostcity:lamp_post[base=%s]" % ("true" if y == 1 else "false"))
+    p.b(0, 4, 0, "frostcity:gas_lamp")
+    return p
+
+
 TEMPLATES = {
+    "plaza": plaza,
     "generator": generator2,
     "housing_0": lambda: old_quarter(0),
     "housing_1": lambda: housing2(1),
