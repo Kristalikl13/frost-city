@@ -1008,6 +1008,7 @@ final class Scenes {
         hud(false);
         run("hide", () -> mc().options.hideGui = true);
         com.frostcity.city.Wastes.Kind[] kinds = com.frostcity.city.Wastes.Kind.values();
+        final int[][] at = new int[kinds.length][];
         for (int k = 0; k < kinds.length; k++) {
             final int kk = k;
             final double a = Math.toRadians(20 + k * 45);
@@ -1025,11 +1026,16 @@ final class Scenes {
                 return null;
             }));
             until("built" + k, () -> Boolean.TRUE.equals(onServer(() -> !Builder.busy())), 60);
+            run("where" + k, () -> onServer(() -> {
+                for (com.frostcity.city.Wastes.Site st : City.get(sp().server).wastes.sites)
+                    if (st.kind == kinds[kk]) { at[kk] = new int[]{st.x, st.y, st.z}; break; }
+                return null;
+            }));
             cap("Пустошь", kinds[k].ru, "");
             run("look" + k, () -> {
-                int gy = srvGround(C.getX() + sx, C.getZ() + sz);
+                int[] w = at[kk];
                 double ca = Math.cos(a + 0.6), sa = Math.sin(a + 0.6);
-                pose(v(C.getX() + sx + ca * 30, gy + 16, C.getZ() + sz + sa * 30), v(C.getX() + sx, gy + 3, C.getZ() + sz));
+                pose(v(w[0] + ca * 30, w[1] + 17, w[2] + sa * 30), v(w[0], w[1] + 3, w[2]));
             });
             pause(6);
         }
