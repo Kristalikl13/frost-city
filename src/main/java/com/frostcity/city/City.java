@@ -272,12 +272,12 @@ public final class City extends SavedData {
             if (near != null) { near.tiles.add(t.key()); t.district = near.id; }
             else newDistrict(t, type);
         }
-        // гарантированные залежи в третьем кольце
+        // гарантированные залежи в четвёртом кольце
         Dep[] must = {Dep.COAL, Dep.MATERIALS, Dep.PREFABS, Dep.COAL, Dep.OIL};
         int k = 0;
         for (Tile t : order) {
             if (k >= must.length) break;
-            if (Hex.dist(t.q, t.r) == 3 && (t.q + 2 * t.r) % 3 == 0) { t.dep = must[k++]; t.depLeft = t.dep.amount; }
+            if (Hex.dist(t.q, t.r) == 4 && (t.q + 2 * t.r) % 3 == 0) { t.dep = must[k++]; t.depLeft = t.dep.amount; }
         }
         // население под жильё старого города (как в обычном начале: жилья чуть меньше, чем людей)
         pop = (int) (housing * DType.SHELTER * 1.06);

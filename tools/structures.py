@@ -89,7 +89,9 @@ def ground(p, inner="snow_block", street=("stone_bricks", "cobblestone", "andesi
         if e < 2.6:
             s = p.rnd.choice(street)
             p.b(x, 0, z, s)
-            if p.rnd.random() < 0.18:
+            if e < 0.75 and (x + z) % 2 == 0:
+                p.b(x, 1, z, "frostcity:heat_vent")       # тёплая решётка теплотрассы посреди улицы — светится
+            elif p.rnd.random() < 0.18:
                 p.b(x, 1, z, SNOW1)
         elif e < 3.5:
             p.b(x, 0, z, curb)
@@ -101,7 +103,7 @@ def ground(p, inner="snow_block", street=("stone_bricks", "cobblestone", "andesi
         street_lamps(p)
 
 
-def street_lamps(p, step=11):
+def street_lamps(p, step=7):
     done = []
     for x, z in sorted(CELL, key=lambda q: math.atan2(q[1], q[0])):
         e = edge(x, z)

@@ -11,7 +11,7 @@ public final class CityPlan {
     /** Центр города в мире «Город Стужи». */
     public static final int X = 0, Z = 0;
     /** Радиус города (колец клеток) и сколько колец уже застроено при создании мира. */
-    public static final int RADIUS = 5, PREBUILT = 2;
+    public static final int RADIUS = 5, PREBUILT = 3;
 
     /** Тип района клетки старого города; null — пустая площадь (CLEAR) или клетка вне старого города. */
     public static DType type(int q, int r) {
@@ -19,6 +19,7 @@ public final class CityPlan {
         if (d == 0) return DType.GENERATOR;
         if (d == 1) return RING1[ring1(q, r)];
         if (d == 2) return RING2[ring2(q, r)];
+        if (d == 3) return RING3[rank(q, r, 3)];
         return null;
     }
 
@@ -43,6 +44,21 @@ public final class CityPlan {
     // второе кольцо (12 клеток по кругу): жильё вперемешку с промышленностью, теплицами и складами
     private static final DType[] RING2 = {DType.HOUSING, DType.INDUSTRIAL, DType.HOUSING, DType.FOOD, DType.HOUSING, DType.LOGISTICS,
             DType.HOUSING, DType.HOUSING, DType.INDUSTRIAL, DType.FOOD, DType.HOUSING, DType.HOUSING};
+
+    // третье кольцо (18 клеток): ещё жильё, цеха, теплицы, две шахты и депо
+    private static final DType[] RING3 = {DType.HOUSING, DType.INDUSTRIAL, DType.HOUSING, DType.FOOD, DType.HOUSING, DType.HOUSING,
+            DType.EXTRACTION, DType.HOUSING, DType.FOOD, DType.HOUSING, DType.INDUSTRIAL, DType.HOUSING, DType.LOGISTICS, DType.HOUSING,
+            DType.FOOD, DType.HOUSING, DType.INDUSTRIAL, DType.EXTRACTION};
+
+    /** Порядковый номер клетки кольца d по углу её центра (0..6d−1). */
+    static int rank(int q, int r, int d) {
+        double a = Math.atan2(Hex.cz(q, r), Hex.cx(q, r));
+        int n = 0;
+        for (int qq = -d; qq <= d; qq++)
+            for (int rr = -d; rr <= d; rr++)
+                if (Hex.dist(qq, rr) == d && Math.atan2(Hex.cz(qq, rr), Hex.cx(qq, rr)) < a) n++;
+        return n;
+    }
 
     static int ring1(int q, int r) {
         for (int i = 0; i < 6; i++) if (Hex.NEIGH[i][0] == q && Hex.NEIGH[i][1] == r) return i;

@@ -13,6 +13,8 @@ from hexlib import CELL, nearest
 M = (1 << 64) - 1
 NEIGH = [(1, 0), (-1, 0), (0, 1), (0, -1), (1, -1), (-1, 1)]
 RING1 = ["HOUSING", "HOUSING", "FOOD", "EXTRACTION", "HOUSING", None]
+RING3 = ["HOUSING", "INDUSTRIAL", "HOUSING", "FOOD", "HOUSING", "HOUSING", "EXTRACTION", "HOUSING", "FOOD", "HOUSING", "INDUSTRIAL",
+         "HOUSING", "LOGISTICS", "HOUSING", "FOOD", "HOUSING", "INDUSTRIAL", "EXTRACTION"]
 RING2 = ["HOUSING", "INDUSTRIAL", "HOUSING", "FOOD", "HOUSING", "LOGISTICS", "HOUSING", "HOUSING", "INDUSTRIAL", "FOOD", "HOUSING", "HOUSING"]
 
 
@@ -42,6 +44,10 @@ def ptype(q, r):
         x, z = center(q, r)
         i = math.floor((math.atan2(z, x) + math.pi) / (2 * math.pi) * 12 + 0.5) % 12
         return RING2[i]
+    if d == 3:
+        a = math.atan2(center(q, r)[1], center(q, r)[0])
+        n = sum(1 for qq in range(-3, 4) for rr in range(-3, 4) if dist(qq, rr) == 3 and math.atan2(*center(qq, rr)[::-1]) < a)
+        return RING3[n]
     return None
 
 
@@ -64,7 +70,7 @@ def template(n):
     return _cache[n]
 
 
-def build(rings=2, ice=3, crater=True):
+def build(rings=3, ice=4, crater=True):
     world = {}
     rnd = random.Random(4)
     for q in range(-ice, ice + 1):
