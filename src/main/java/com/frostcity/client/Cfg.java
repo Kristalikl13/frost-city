@@ -20,7 +20,7 @@ public final class Cfg {
             try (var r = Files.newBufferedReader(FILE, StandardCharsets.UTF_8)) { p.load(r); }
             scale = f(p, "scale", 1F); snow = f(p, "snow", 1F); crowd = f(p, "crowd", 1F);
             story = b(p, "story"); scout = b(p, "scout"); body = b(p, "body"); grade = b(p, "grade");
-            CityHud.shown = b(p, "panel");
+            CityHud.shown = "true".equals(p.getProperty("panel", "false"));
             Tablet.toastsOn = b(p, "toasts");
             Tablet.soundOn = b(p, "sounds");
         } catch (Exception ignored) {}

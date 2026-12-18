@@ -39,7 +39,7 @@ public class SettingsScreen extends Screen {
         row(g, "Размер панели", lx, yy);
         for (int i = 0; i < SCALES.length; i++) chip(g, vx + i * 34, yy, 32, Math.round(SCALES[i] * 100) + "%", Cfg.scale == SCALES[i], 100 + i, mx, my);
         yy += 16;
-        row(g, "Панель города (H)", lx, yy); chip(g, vx, yy, 60, CityHud.shown ? "вкл" : "выкл", CityHud.shown, 200, mx, my); yy += 16;
+        row(g, "Большая панель города (H)", lx, yy); chip(g, vx, yy, 60, CityHud.shown ? "вкл" : "выкл", CityHud.shown, 200, mx, my); yy += 16;
         row(g, "Глава и задачи", lx, yy); chip(g, vx, yy, 60, Cfg.story ? "вкл" : "выкл", Cfg.story, 201, mx, my); yy += 16;
         row(g, "Задание разведки", lx, yy); chip(g, vx, yy, 60, Cfg.scout ? "вкл" : "выкл", Cfg.scout, 202, mx, my); yy += 16;
         row(g, "Тепло тела внизу", lx, yy); chip(g, vx, yy, 60, Cfg.body ? "вкл" : "выкл", Cfg.body, 203, mx, my); yy += 16;

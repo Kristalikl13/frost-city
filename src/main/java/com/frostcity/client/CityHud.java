@@ -14,7 +14,8 @@ import net.minecraftforge.client.gui.overlay.ForgeGui;
 public final class CityHud {
     private CityHud() {}
 
-    public static boolean shown = true;
+    /** Большая панель (H). По умолчанию — маленький уголок, всё остальное в планшете (B). */
+    public static boolean shown = false;
     static final String[] RU = {"Топливо", "Еда", "Материалы", "Товары", "Префабы", "Теплоталоны", "Ядра"};
 
     public static String num(double v) {
@@ -40,8 +41,15 @@ public final class CityHud {
         SurvivalFx.overlay(g, w, h);
         Tablet.hud(g, w, h);
         season(g, mc.font, w, h, d);
-        if (!shown) return;
         float k = Cfg.scale;
+        if (!shown) {
+            g.pose().pushPose();
+            g.pose().scale(k, k, 1);
+            compact(g, mc.font, (int) (w / k), d);
+            if (Cfg.body) body(g, mc.font, (int) (w / k), (int) (h / k), d);
+            g.pose().popPose();
+            return;
+        }
         int sw = (int) (w / k), shh = (int) (h / k);
         g.pose().pushPose();
         g.pose().scale(k, k, 1);
@@ -85,6 +93,37 @@ public final class CityHud {
         Ui.panel(g, bx, by, bw, 18);
         g.fill(bx + 6, by + 15, bx + 6 + (int) ((bw - 12) * pulse), by + 16, 0x80F2C46B);
         Ui.small(g, f, s, bx + 12, by + 6, d.season == com.frostcity.city.Season.LOBBY ? Ui.ICE : Ui.GOLD, 0.75F);
+    }
+
+    /** Маленький уголок слева сверху: мороз, погода, неделя; тревоги — только когда они есть; ближайшая задача. */
+    static void compact(GuiGraphics g, Font f, int w, Net.Hud d) {
+        int x = 4, y = 4;
+        String weather = d.storm > 0 ? "буря " + d.storm : com.frostcity.city.Story.WEATHER[Math.min(3, Math.max(0, d.weather))].toLowerCase();
+        String line1 = Math.round(d.temp) + "°", line2 = weather + " · нед. " + d.week + " · " + time(d.msLeft);
+        String alarm = d.broken ? "АВАРИЯ ГЕНЕРАТОРА · вентилей " + d.valvesLeft
+                : d.heatSupply < d.heatDemand * 0.98 ? "тепла не хватает: " + num(d.heatSupply) + "/" + num(d.heatDemand)
+                : d.pop > d.shelter ? "без крова " + num(d.pop - d.shelter) : "";
+        String goal = "";
+        for (String gl : d.goals) if (!gl.startsWith("✔")) { goal = gl.substring(2); break; }
+        if (!d.dilemma.isEmpty()) goal = "⚑ " + d.dilemma + " (K)";
+        int bw = Math.max(118, (int) (Math.max(f.width(line2) * 0.55F, Math.max(f.width(alarm), f.width(goal)) * 0.55F)) + 36);
+        bw = Math.min(bw, 190);
+        int bh = 26 + (alarm.isEmpty() ? 0 : 8) + (goal.isEmpty() ? 0 : 8);
+        g.fill(x, y, x + bw, y + bh, 0x99080C12);
+        g.fill(x, y, x + 2, y + bh, 0xFFF5A842);
+        g.fill(x + 2, y, x + bw, y + 1, 0x405D6B78);
+        Ui.gauge(g, x + 4, y + 3, 20, d.temp);
+        int tc = d.temp > -25 ? 0xFFBFE2FF : d.temp > -40 ? Ui.ICE : 0xFF7FB2FF;
+        Ui.small(g, f, line1, x + 27, y + 4, tc, 0.9F);
+        Ui.small(g, f, line2, x + 27, y + 14, 0xFF9FB8CC, 0.55F);
+        int yy = y + 25;
+        if (!alarm.isEmpty()) {
+            boolean blink = !d.broken || (System.currentTimeMillis() / 400) % 2 == 0;
+            if (blink) Ui.small(g, f, f.plainSubstrByWidth(alarm, (int) ((bw - 10) / 0.55F)), x + 6, yy, Ui.RED, 0.55F);
+            yy += 8;
+        }
+        if (!goal.isEmpty()) Ui.small(g, f, "› " + f.plainSubstrByWidth(goal, (int) ((bw - 14) / 0.55F)), x + 6, yy, Ui.CREAM, 0.55F);
+        Ui.small(g, f, "B", x + bw - 8, y + 4, 0x805D6B78, 0.5F);
     }
 
     /** Верхняя панель (её же рисуют экраны). Возвращает нижний край. */
