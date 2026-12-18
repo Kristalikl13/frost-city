@@ -11,7 +11,7 @@ void main() {
     vec3 c = texture(DiffuseSampler, texCoord).rgb;
     float l = luma(c);
     // сжатие светов: белый снег становится серо-голубым, а не слепящим
-    float lc = l < 0.45 ? l : 0.45 + (l - 0.45) * 0.52;
+    float lc = l < 0.40 ? l : 0.40 + (l - 0.40) * 0.42;
     c *= lc / max(l, 1e-4);
     // приглушить насыщенность, кроме тёплых огней
     float warm = smoothstep(0.08, 0.35, c.r - c.b) * smoothstep(0.25, 0.6, l);
