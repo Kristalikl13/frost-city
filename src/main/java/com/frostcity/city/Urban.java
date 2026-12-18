@@ -134,7 +134,7 @@ public final class Urban {
         return Math.max(0, Math.min(0.95, k));
     }
 
-    void windows(City c, ServerLevel l) {
+    public void windows(City c, ServerLevel l) {
         List<City.Tile> built = new ArrayList<>();
         for (City.Tile t : c.tiles.values()) if (t.state == City.TState.BUILT) built.add(t);
         if (built.isEmpty()) return;
@@ -221,7 +221,7 @@ public final class Urban {
     }
 
     // ------------------------------------------------------------------ 5. завал после сноса
-    static void rubble(City c, ServerLevel l, City.Tile t) {
+    public static void rubble(City c, ServerLevel l, City.Tile t) {
         t.rubble = true;
         int y0 = c.center.getY();
         BlockState[] bits = {Blocks.GRAVEL.defaultBlockState(), Blocks.COBBLESTONE.defaultBlockState(), Blocks.BRICKS.defaultBlockState(),

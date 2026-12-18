@@ -36,6 +36,7 @@ final class Scenes {
             case "pack18" -> pack18();
             case "pack19" -> pack19();
             case "pack20" -> pack20();
+            case "pack21" -> pack21();
             default -> pack1();
         }
     }
@@ -995,6 +996,100 @@ final class Scenes {
     static Vec3 G(double x, double y, double z) { return v(C.getX() + x + 0.5, C.getY() + y, C.getZ() + z + 0.5); }
 
     static BlockPos GB(int x, int y, int z) { return new BlockPos(C.getX() + x, C.getY() + y, C.getZ() + z); }
+
+    /** Пакет 21: идеи 1–10 и 22–30 — трамвай, стройка в лесах, завал, рост района ввысь, гаснущие окна, стража, суд, газета. */
+    static void pack21() {
+        mode("survival");
+        tough();
+        cmd("time set 13000", "weather clear", "gamerule doDaylightCycle false", "city weather 0");
+        until("prep", () -> Boolean.TRUE.equals(onServer(() -> City.get(sp().server).founded && !Builder.busy())), 240);
+        until("tram", () -> Boolean.TRUE.equals(onServer(() -> City.get(sp().server).urb.tram && !Builder.busy())), 120);
+        run("no screen", () -> { if (mc().screen != null) mc().setScreen(null); });
+        run("center", () -> { City c = city(); if (c != null) C = c.center; mark("CENTER " + C); });
+        run("main", () -> { slow(); mark("MAIN_START|" + Film.SLOW); });
+        mode("spectator");
+        cap("Город", "Надземный трамвай", "Кольцо над крышами между первым и вторым кругом, шесть станций с лестницами.");
+        move(() -> G(70, 40, 0), () -> G(0, 40, 70), () -> G(0, 26, 0), 12);
+        run("tram close", () -> pose(G(51 * Math.cos(0.4) + 6, 30, 51 * Math.sin(0.4) + 6), G(51 * Math.cos(0.7), 26, 51 * Math.sin(0.7))));
+        pause(6);
+        // стройка в лесах на клетке четвёртого кольца
+        final int[] tq = new int[2];
+        run("build", () -> onServer(() -> {
+            City c = City.get(sp().server);
+            for (City.Tile t : c.tiles.values()) if (Hex.dist(t.q, t.r) == 4 && t.state == City.TState.ICE && t.dep == com.frostcity.city.Dep.NONE) {
+                t.state = City.TState.CLEAR; t.prepared = true;
+                Builder.breakNow(sp().serverLevel(), c, t);
+                c.stock[com.frostcity.city.Res.HEATSTAMPS.ordinal()] += 500; c.stock[com.frostcity.city.Res.PREFABS.ordinal()] += 500;
+                c.build(sp(), t, com.frostcity.city.DType.HOUSING);
+                tq[0] = t.q; tq[1] = t.r;
+                mark("BUILD " + t.q + ":" + t.r);
+                break;
+            }
+            return null;
+        }));
+        until("scaf", () -> Boolean.TRUE.equals(onServer(() -> !Builder.busy())), 60);
+        cap("Город", "Живая стройка", "Леса, башенный кран, строители у лесов.");
+        run("look build", () -> { double x = 30 * tq[0], z = 34 * tq[1] + 17 * tq[0]; pose(G(x + 26, 22, z + 26), G(x, 8, z)); });
+        pause(8);
+        // завал на соседней клетке
+        run("rubble", () -> onServer(() -> {
+            City c = City.get(sp().server);
+            for (City.Tile t : c.tiles.values()) if (Hex.dist(t.q, t.r) == 4 && t.state == City.TState.ICE && t.dep == com.frostcity.city.Dep.NONE && Hex.dist(t.q - tq[0], t.r - tq[1]) == 1) {
+                Builder.breakNow(sp().serverLevel(), c, t);
+                t.state = City.TState.CLEAR;
+                com.frostcity.city.Urban.rubble(c, sp().serverLevel(), t);
+                tq[0] = t.q; tq[1] = t.r;
+                break;
+            }
+            return null;
+        }));
+        cap("Город", "Завал после сноса", "Новая стройка разберёт его и вернёт префабы.");
+        run("look rubble", () -> { double x = 30 * tq[0], z = 34 * tq[1] + 17 * tq[0]; pose(G(x + 20, 14, z + 20), G(x, 1, z)); });
+        pause(6);
+        // рост района ввысь
+        run("grow", () -> onServer(() -> { City c = City.get(sp().server); c.urb.weekly(c, sp().serverLevel()); return null; }));
+        until("grown", () -> Boolean.TRUE.equals(onServer(() -> !Builder.busy())), 90);
+        cap("Город", "Район растёт ввысь", "Большой жилой район перестраивает старые дома в высокие.");
+        run("look tall", () -> onServer(() -> {
+            City c = City.get(sp().server);
+            for (City.Tile t : c.tiles.values()) if (t.tall) { mark("TALL " + t.q + ":" + t.r); tq[0] = t.q; tq[1] = t.r; break; }
+            return null;
+        }));
+        run("pose tall", () -> { double x = 30 * tq[0], z = 34 * tq[1] + 17 * tq[0]; pose(G(x + 40, 30, z + 40), G(x, 18, z)); });
+        pause(8);
+        // гаснущие окна
+        cap("Город", "Гаснут окна", "Угля нет — окна кварталов гаснут, город темнеет на глазах.");
+        run("dark", () -> onServer(() -> { City c = City.get(sp().server); c.stock[com.frostcity.city.Res.FUEL.ordinal()] = 0; return null; }));
+        cmd("time set 16000");
+        run("over", () -> pose(G(90, 50, 60), G(0, 15, 0)));
+        pause(16);
+        run("light", () -> onServer(() -> { City c = City.get(sp().server); c.stock[com.frostcity.city.Res.FUEL.ordinal()] = 20000; return null; }));
+        pause(10);
+        // стража и комендантский час
+        mode("survival");
+        run("laws", () -> onServer(() -> {
+            City c = City.get(sp().server);
+            c.soc.laws.put("Порядок", com.frostcity.city.Law.WATCH);
+            c.soc.laws.put("Суд", com.frostcity.city.Law.TRIBUNAL);
+            c.civ.weekly(c, sp().server);
+            c.civ.weekly(c, sp().server);
+            return null;
+        }));
+        cmd("time set 6000");
+        tpR(() -> G(4, 1, 20), 200, 5);
+        cap("Общество", "Городская стража", "При законе «Городская стража» по улицам ходят патрули и ловят карманников.");
+        pause(14);
+        cap("Общество", "Газета и требования", "В планшете: «Вести Предела», требования фракций со сроком, моя репутация.");
+        run("tablet", com.frostcity.client.Tablet::open);
+        pause(2);
+        tabletTab(8);
+        pause(8);
+        closeScreen();
+        cap("Общество", "Трибунал", "Распорядитель сажает нарушителя в камеру под площадью.");
+        cmd("city jail " + "@s" + " 1 нарушение порядка");
+        pause(8);
+        free();
+    }
 
     /** Пакет 20: места Пустоши вблизи (для съёмки каждое переносим поближе к кратеру). */
     static void pack20() {

@@ -40,6 +40,15 @@ public final class Builder {
 
     static void enqueue(Task t) { QUEUE.add(t); }
 
+    /** Сразу растопить лёд клетки (для съёмки и админа). */
+    public static void breakNow(ServerLevel l, City c, City.Tile t) {
+        DONE.remove(t.key());
+        int[] b = {Integer.MAX_VALUE};
+        breakTo(l, c, t, 1, b);
+        DONE.remove(t.key());
+        ORDER.remove(t.key());
+    }
+
     /** Перестроить готовую клетку другим шаблоном (район вырос ввысь): расчистить и поставить заново. */
     static void rebuild(ServerLevel l, City c, City.Tile t, DType type) {
         DONE.remove(t.key());
