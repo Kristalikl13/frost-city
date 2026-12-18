@@ -371,8 +371,8 @@ public final class Builder {
         QUEUE.add((lv, b) -> {
             if (base[0] == Integer.MIN_VALUE) {
                 // чанк места мог быть не загружен — тогда высота «дна мира»; грузим чанки вокруг места
-                for (int cx = (s.x - 16) >> 4; cx <= (s.x + 16) >> 4; cx++)
-                    for (int cz = (s.z - 16) >> 4; cz <= (s.z + 16) >> 4; cz++) lv.getChunk(cx, cz);
+                for (int cx = (s.x - 27) >> 4; cx <= (s.x + 27) >> 4; cx++)
+                    for (int cz = (s.z - 27) >> 4; cz <= (s.z + 27) >> 4; cz++) lv.getChunk(cx, cz);
                 if (s.y != 0 && s.y > lv.getMinBuildHeight() + 2) base[0] = s.y;
                 else if (relicsOnly) {   // место уже стоит: земля — самая низкая точка по краю
                     int m = Integer.MAX_VALUE;
