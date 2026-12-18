@@ -364,7 +364,7 @@ public final class Builder {
     }
 
     /** Поставить постройку места в мире (на уровне земли) и наполнить ящики добычей. */
-    static void placeSite(ServerLevel l, City c, Wastes.Site s, boolean relicsOnly) {
+    public static void placeSite(ServerLevel l, City c, Wastes.Site s, boolean relicsOnly) {
         Tiles.Template tp = Tiles.get(l.getServer(), s.kind.tile);
         int[] i = {0};
         int[] base = {Integer.MIN_VALUE};

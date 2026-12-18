@@ -35,6 +35,7 @@ final class Scenes {
             case "pack17" -> pack17();
             case "pack18" -> pack18();
             case "pack19" -> pack19();
+            case "pack20" -> pack20();
             default -> pack1();
         }
     }
@@ -994,6 +995,47 @@ final class Scenes {
     static Vec3 G(double x, double y, double z) { return v(C.getX() + x + 0.5, C.getY() + y, C.getZ() + z + 0.5); }
 
     static BlockPos GB(int x, int y, int z) { return new BlockPos(C.getX() + x, C.getY() + y, C.getZ() + z); }
+
+    /** Пакет 20: места Пустоши вблизи (для съёмки каждое переносим поближе к кратеру). */
+    static void pack20() {
+        mode("spectator");
+        tough();
+        cmd("time set 5000", "weather clear", "gamerule doDaylightCycle false", "city weather 1");
+        until("prep", () -> Boolean.TRUE.equals(onServer(() -> City.get(sp().server).founded && !Builder.busy())), 240);
+        run("no screen", () -> { if (mc().screen != null) mc().setScreen(null); });
+        run("center", () -> { City c = city(); if (c != null) C = c.center; mark("CENTER " + C); });
+        run("main", () -> { slow(); mark("MAIN_START|" + Film.SLOW); });
+        hud(false);
+        run("hide", () -> mc().options.hideGui = true);
+        com.frostcity.city.Wastes.Kind[] kinds = com.frostcity.city.Wastes.Kind.values();
+        for (int k = 0; k < kinds.length; k++) {
+            final int kk = k;
+            final double a = Math.toRadians(20 + k * 45);
+            final int sx = (int) (Math.cos(a) * 330), sz = (int) (Math.sin(a) * 330);
+            tpR(() -> G(sx * 0.85, 60, sz * 0.85), 0, 30);
+            run("place" + k, () -> onServer(() -> {
+                City c = City.get(sp().server);
+                for (com.frostcity.city.Wastes.Site st : c.wastes.sites)
+                    if (st.kind == kinds[kk]) {
+                        st.x = c.center.getX() + sx; st.z = c.center.getZ() + sz; st.y = 0;
+                        Builder.placeSite(sp().serverLevel(), c, st, false);
+                        mark("SITE " + st.kind + " " + st.x + " " + st.z);
+                        break;
+                    }
+                return null;
+            }));
+            until("built" + k, () -> Boolean.TRUE.equals(onServer(() -> !Builder.busy())), 60);
+            cap("Пустошь", kinds[k].ru, "");
+            run("look" + k, () -> {
+                int gy = srvGround(C.getX() + sx, C.getZ() + sz);
+                double ca = Math.cos(a + 0.6), sa = Math.sin(a + 0.6);
+                pose(v(C.getX() + sx + ca * 30, gy + 16, C.getZ() + sz + sa * 30), v(C.getX() + sx, gy + 3, C.getZ() + sz));
+            });
+            pause(6);
+        }
+        run("show", () -> mc().options.hideGui = false);
+        free();
+    }
 
     /** Пакет 19: облёт большого города (три кольца) — орбита в сумерках, проспекты с теплотрассами, ночь, вид из пустоши. */
     static void pack19() {
