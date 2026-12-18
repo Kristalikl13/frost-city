@@ -31,11 +31,16 @@ jobs:
           name: frostcity-jar
           path: build/libs/*.jar
           retention-days: 2
+      - name: Shaderpack
+        if: github.ref == 'refs/heads/main'
+        run: (cd shaderpack && zip -q -r ../build/libs/FrostCity-Shaders.zip .)
       - name: Release
         if: github.ref == 'refs/heads/main'
         uses: softprops/action-gh-release@v2
         with:
           tag_name: build-${{ github.run_number }}
           name: Город Стужи — сборка ${{ github.run_number }}
-          body: Версия мода — в имени файла (сборка N → версия N÷11.N%11.0). Скачай frostcity-*.jar и положи в папку mods (Forge 1.20.1).
-          files: build/libs/*.jar
+          body: Версия мода — в имени файла (сборка N → версия N÷11.N%11.0). Скачай frostcity-*.jar и положи в папку mods (Forge 1.20.1). По желанию — FrostCity-Shaders.zip в папку shaderpacks (нужен Oculus).
+          files: |
+            build/libs/*.jar
+            build/libs/FrostCity-Shaders.zip
